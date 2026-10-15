@@ -5,10 +5,11 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Source of truth for whether the user has an active ChefMate Premium subscription.
  *
- * Deliberately read-only: entitlement comes from the store (App Store / Play) or from a premium
- * grant an admin issued in the admin dashboard (the Supabase `premium_grants` table), never from
- * the app itself. Until a real billing SDK lands, the store half is the Developer Settings override
- * — see `StubSubscriptionRepository`. Callers here stay unchanged when it does.
+ * Deliberately read-only: entitlement comes from the store (App Store / Play via RevenueCat) or from
+ * a premium grant an admin issued in the admin dashboard (the Supabase `premium_grants` table),
+ * never from the app itself — purchases happen in `PremiumRequiredDialog`'s paywall and surface
+ * here through the SDK's customer-info updates. See `RevenueCatSubscriptionRepository`, which also
+ * honors the Developer Settings override in debug builds.
  */
 interface SubscriptionRepository {
     /**
