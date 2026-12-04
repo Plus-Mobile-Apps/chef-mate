@@ -40,11 +40,11 @@ import chefmate.client.settings.public.generated.resources.app_settings_default_
 import chefmate.client.settings.public.generated.resources.app_settings_grocery_autocomplete
 import chefmate.client.settings.public.generated.resources.app_settings_grocery_category_rules
 import chefmate.client.settings.public.generated.resources.app_settings_grocery_section
+import chefmate.client.settings.public.generated.resources.app_settings_legacy_ui
+import chefmate.client.settings.public.generated.resources.app_settings_legacy_ui_description
 import chefmate.client.settings.public.generated.resources.app_settings_navigation_section
 import chefmate.client.settings.public.generated.resources.app_settings_recipe_categories
 import chefmate.client.settings.public.generated.resources.app_settings_recipes_section
-import chefmate.client.settings.public.generated.resources.app_settings_swiftui_redesign
-import chefmate.client.settings.public.generated.resources.app_settings_swiftui_redesign_description
 import chefmate.client.settings.public.generated.resources.app_settings_title
 import chefmate.client.settings.public.generated.resources.export_recipes
 import chefmate.client.settings.public.generated.resources.import_recipes
@@ -151,11 +151,11 @@ fun AppSettingsScreen(bloc: AppSettingsBloc, modifier: Modifier = Modifier) {
                 HorizontalDivider()
                 SectionHeader(name = Res.string.app_settings_beta_section.asTextData())
                 DescribedToggleRow(
-                    name = Res.string.app_settings_swiftui_redesign.asTextData(),
-                    description = Res.string.app_settings_swiftui_redesign_description.asTextData(),
-                    checked = state.isSwiftUiRedesignEnabled,
-                    onCheckedChange = bloc::onSwiftUiRedesignChanged,
-                    modifier = Modifier.testTag(SettingsTestTags.SWIFTUI_REDESIGN_TOGGLE),
+                    name = Res.string.app_settings_legacy_ui.asTextData(),
+                    description = Res.string.app_settings_legacy_ui_description.asTextData(),
+                    checked = state.isLegacyUiEnabled,
+                    onCheckedChange = bloc::onLegacyUiChanged,
+                    modifier = Modifier.testTag(SettingsTestTags.LEGACY_UI_TOGGLE),
                 )
             }
         },

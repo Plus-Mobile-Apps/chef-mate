@@ -57,19 +57,19 @@ struct AppSettingsView: View {
             if state.showBetaSection {
                 Section {
                     Toggle(isOn: Binding(
-                        get: { model.current.isSwiftUiRedesignEnabled },
-                        set: { bloc.onSwiftUiRedesignChanged(enabled: $0) }
+                        get: { model.current.isLegacyUiEnabled },
+                        set: { bloc.onLegacyUiChanged(enabled: $0) }
                     )) {
                         Label {
-                            Text(ComposeStrings["app_settings_swiftui_redesign"])
+                            Text(ComposeStrings["app_settings_legacy_ui"])
                         } icon: {
-                            Image(systemName: "sparkles").foregroundStyle(ChefTheme.primary)
+                            Image(systemName: "clock.arrow.circlepath").foregroundStyle(ChefTheme.primary)
                         }
                     }
                 } header: {
                     Text(ComposeStrings["app_settings_beta_section"])
                 } footer: {
-                    Text(ComposeStrings["app_settings_swiftui_redesign_description"])
+                    Text(ComposeStrings["app_settings_legacy_ui_description"])
                 }
             }
         }
