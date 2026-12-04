@@ -44,9 +44,11 @@ object RootBlocProvider {
         get() = if (::watchDataBridge.isInitialized) watchDataBridge else null
 
     /**
-     * Whether Swift should launch the native SwiftUI shell instead of the Compose UI (the Settings
-     * → Beta toggle, [com.plusmobileapps.chefmate.settings.BetaPreferences]). Snapshotted once by
-     * [buildRootBloc], so the shell never swaps mid-session; a change lands on the next cold start.
+     * Whether Swift should launch the native SwiftUI shell (the default) instead of the legacy
+     * Compose UI (the Settings → Use legacy UI toggle,
+     * [com.plusmobileapps.chefmate.settings.BetaPreferences.isLegacyUiEnabled]). Snapshotted once
+     * by [buildRootBloc], so the shell never swaps mid-session; a change lands on the next cold
+     * start.
      */
     var useSwiftUiRedesign: Boolean = false
         private set
@@ -61,7 +63,7 @@ object RootBlocProvider {
         toastService = applicationComponent.toastService
         inAppReviewService = applicationComponent.inAppReviewService
         watchDataBridge = applicationComponent.watchDataBridge
-        useSwiftUiRedesign = applicationComponent.betaPreferences.isSwiftUiRedesignEnabled.value
+        useSwiftUiRedesign = !applicationComponent.betaPreferences.isLegacyUiEnabled.value
         return applicationComponent.rootBlocFactory.create(
             context = DefaultBlocContext(componentContext = componentContext),
             deepLink = DeepLink.parse(deepLinkUrl),

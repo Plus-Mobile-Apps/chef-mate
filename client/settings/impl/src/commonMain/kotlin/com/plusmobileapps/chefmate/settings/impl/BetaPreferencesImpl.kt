@@ -10,21 +10,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal const val BETA_SWIFTUI_REDESIGN_KEY = "beta.swiftui_redesign"
+internal const val LEGACY_UI_KEY = "settings.use_legacy_ui"
 
 @Inject
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class BetaPreferencesImpl(private val settings: Settings) : BetaPreferences {
 
-    private val _isSwiftUiRedesignEnabled =
-        MutableStateFlow(settings.getBoolean(BETA_SWIFTUI_REDESIGN_KEY, defaultValue = false))
+    private val _isLegacyUiEnabled =
+        MutableStateFlow(settings.getBoolean(LEGACY_UI_KEY, defaultValue = false))
 
-    override val isSwiftUiRedesignEnabled: StateFlow<Boolean> =
-        _isSwiftUiRedesignEnabled.asStateFlow()
+    override val isLegacyUiEnabled: StateFlow<Boolean> = _isLegacyUiEnabled.asStateFlow()
 
-    override fun setSwiftUiRedesignEnabled(enabled: Boolean) {
-        settings.putBoolean(BETA_SWIFTUI_REDESIGN_KEY, enabled)
-        _isSwiftUiRedesignEnabled.value = enabled
+    override fun setLegacyUiEnabled(enabled: Boolean) {
+        settings.putBoolean(LEGACY_UI_KEY, enabled)
+        _isLegacyUiEnabled.value = enabled
     }
 }

@@ -45,7 +45,7 @@ private fun appSettingsBloc(model: AppSettingsBloc.Model): AppSettingsBloc =
 
         override fun onGroceryCategoryRulesClicked() = Unit
 
-        override fun onSwiftUiRedesignChanged(enabled: Boolean) = Unit
+        override fun onLegacyUiChanged(enabled: Boolean) = Unit
     }
 
 val previewAppSettingsBloc: AppSettingsBloc =
@@ -57,14 +57,14 @@ val previewAppSettingsBloc: AppSettingsBloc =
         ),
     )
 
-/** As on iOS, where the Beta section (SwiftUI redesign toggle) is shown. */
+/** As on iOS, where the Beta section (Use legacy UI toggle) is shown. */
 val previewAppSettingsBetaBloc: AppSettingsBloc =
     appSettingsBloc(
         AppSettingsBloc.Model(
             isHistoryEnabled = true,
             selectedSearchEngine = SearchEngine.GOOGLE,
             showBetaSection = true,
-            isSwiftUiRedesignEnabled = true,
+            isLegacyUiEnabled = false,
         ),
     )
 

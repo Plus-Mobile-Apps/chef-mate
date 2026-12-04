@@ -177,16 +177,16 @@ class AppSettingsBlocImplTest {
     }
 
     @Test
-    fun initial_state_reflects_swiftui_redesign_preference() {
-        betaPreferences.setSwiftUiRedesignEnabled(true)
-        createBloc().state.value.isSwiftUiRedesignEnabled shouldBe true
+    fun initial_state_reflects_legacy_ui_preference() {
+        betaPreferences.setLegacyUiEnabled(true)
+        createBloc().state.value.isLegacyUiEnabled shouldBe true
     }
 
     @Test
-    fun When_swiftui_redesign_toggled_on_Then_preference_updated() {
+    fun When_legacy_ui_toggled_on_Then_preference_updated() {
         val bloc = createBloc()
-        bloc.onSwiftUiRedesignChanged(true)
-        betaPreferences.isSwiftUiRedesignEnabled.value shouldBe true
-        bloc.state.value.isSwiftUiRedesignEnabled shouldBe true
+        bloc.onLegacyUiChanged(true)
+        betaPreferences.isLegacyUiEnabled.value shouldBe true
+        bloc.state.value.isLegacyUiEnabled shouldBe true
     }
 }
