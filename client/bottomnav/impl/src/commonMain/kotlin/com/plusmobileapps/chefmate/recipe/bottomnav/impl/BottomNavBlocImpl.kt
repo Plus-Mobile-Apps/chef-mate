@@ -249,6 +249,7 @@ class BottomNavBlocImpl(
             SettingsBloc.Output.OpenAiChat -> BottomNavBloc.Output.OpenAiChat
             SettingsBloc.Output.OpenDeveloperSettings -> BottomNavBloc.Output.OpenDeveloperSettings
             SettingsBloc.Output.OpenOnboarding -> BottomNavBloc.Output.OpenOnboarding
+            SettingsBloc.Output.OpenWhatsNew -> BottomNavBloc.Output.OpenWhatsNew
             is SettingsBloc.Output.OpenUrl -> BottomNavBloc.Output.OpenUrl(output.url)
         }.let { this.output.onNext(it) }
     }

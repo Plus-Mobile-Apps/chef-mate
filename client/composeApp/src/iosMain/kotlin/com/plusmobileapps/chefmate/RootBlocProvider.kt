@@ -2,6 +2,7 @@ package com.plusmobileapps.chefmate
 
 import com.arkivanov.decompose.ComponentContext
 import com.plusmobileapps.chefmate.di.IosApplicationComponent
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import com.plusmobileapps.chefmate.review.InAppReviewService
 import com.plusmobileapps.chefmate.root.DeepLink
 import com.plusmobileapps.chefmate.root.RootBloc
@@ -24,6 +25,13 @@ object RootBlocProvider {
      * [toastService] so the review host observes the instance ViewModels report milestones to.
      */
     lateinit var inAppReviewService: InAppReviewService
+        private set
+
+    /**
+     * The app-scoped [WhatsNewService], threaded the same way so the What's New host (Compose or
+     * the SwiftUI shell's) observes the instance the root BLoC checks on launch.
+     */
+    lateinit var whatsNewService: WhatsNewService
         private set
 
     /**
@@ -60,6 +68,7 @@ object RootBlocProvider {
             createGraphFactory<IosApplicationComponent.Factory>().create(application)
         toastService = applicationComponent.toastService
         inAppReviewService = applicationComponent.inAppReviewService
+        whatsNewService = applicationComponent.whatsNewService
         watchDataBridge = applicationComponent.watchDataBridge
         useSwiftUiRedesign = applicationComponent.betaPreferences.isSwiftUiRedesignEnabled.value
         return applicationComponent.rootBlocFactory.create(

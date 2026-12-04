@@ -7235,6 +7235,46 @@
         }
       }
     },
+    "release_notes_empty_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Highlights from each update will show up here." }
+        }
+      }
+    },
+    "release_notes_empty_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No release notes yet" }
+        }
+      }
+    },
+    "release_notes_error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn’t load release notes." }
+        }
+      }
+    },
+    "release_notes_retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Try again" }
+        }
+      }
+    },
+    "release_notes_version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Version {version}" }
+        }
+      }
+    },
     "review_prompt_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7320,6 +7360,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "View Onboarding Again" }
+        }
+      }
+    },
+    "settings_whats_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "What’s New" }
         }
       }
     },
@@ -7496,6 +7544,22 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "What’s Cooking" }
+        }
+      }
+    },
+    "whats_new_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Got it" }
+        }
+      }
+    },
+    "whats_new_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "What’s new" }
         }
       }
     }

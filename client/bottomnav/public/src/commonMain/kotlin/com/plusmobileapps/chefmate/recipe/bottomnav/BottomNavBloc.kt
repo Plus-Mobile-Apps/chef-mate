@@ -112,6 +112,9 @@ interface BottomNavBloc : BackHandlerOwner, BackClickBloc, ComposeScreen {
         /** Replay the onboarding flow, launched from the More tab. */
         data object OpenOnboarding : Output()
 
+        /** Open the release-notes history, launched from the More tab. */
+        data object OpenWhatsNew : Output()
+
         data class OpenUrl(val url: String) : Output()
 
         data class OpenMealPlanner(val props: MealPlannerRootBloc.Props) : Output()

@@ -45,6 +45,7 @@ class DesktopWindowLifecycleUiTest {
                 rootBloc = app.createRootBloc(lifecycle = lifecycle),
                 toastService = app.toastService,
                 inAppReviewService = app.inAppReviewService,
+                whatsNewService = app.whatsNewService,
             )
         }
 
