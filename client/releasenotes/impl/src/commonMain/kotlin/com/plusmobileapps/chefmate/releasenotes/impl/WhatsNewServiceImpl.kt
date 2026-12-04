@@ -6,6 +6,7 @@ import com.plusmobileapps.chefmate.di.AppScope
 import com.plusmobileapps.chefmate.di.OnboardingRepository
 import com.plusmobileapps.chefmate.releasenotes.ReleaseNotes
 import com.plusmobileapps.chefmate.releasenotes.ReleaseNotesRepository
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewCheckResult
 import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.nullableString
@@ -50,19 +51,38 @@ internal constructor(
             lastSeenVersion = currentVersion
             return
         }
+        val result = fetchAndShow()
+        if (result is WhatsNewCheckResult.Failed) {
+            log.w {
+                "Couldn't check for release notes; trying again next launch. ${result.message}"
+            }
+        }
+    }
+
+    override suspend fun resetAndCheck(): WhatsNewCheckResult {
+        lastSeenVersion = null
+        return fetchAndShow()
+    }
+
+    /**
+     * Fetches the running version's notes and, if there are any, marks the version seen and raises
+     * the sheet. No notes (yet) or a failure leave it unseen, so a later launch tries again.
+     */
+    private suspend fun fetchAndShow(): WhatsNewCheckResult {
         val notes =
             try {
                 repository.forVersion(currentVersion)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log.w(e) { "Couldn't check for release notes; trying again next launch." }
-                return
+                return WhatsNewCheckResult.Failed(e.message ?: e.toString())
             }
-        // No notes (yet) for this version: leave it unseen so notes published later still show.
-        if (notes == null || notes.items.isEmpty()) return
+        if (notes == null || notes.items.isEmpty()) {
+            return WhatsNewCheckResult.NoNotes(currentVersion)
+        }
         lastSeenVersion = currentVersion
         _pending.value = notes
+        return WhatsNewCheckResult.Shown
     }
 
     override fun onDismissed() {

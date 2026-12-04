@@ -1,6 +1,7 @@
 package com.plusmobileapps.chefmate.releasenotes.testing
 
 import com.plusmobileapps.chefmate.releasenotes.ReleaseNotes
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewCheckResult
 import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,5 +22,17 @@ class FakeWhatsNewService(var notesOnCheck: ReleaseNotes? = null) : WhatsNewServ
 
     override fun onDismissed() {
         _pending.value = null
+    }
+
+    var resetCount = 0
+        private set
+
+    /** What [resetAndCheck] reports; it also shows [notesOnCheck] when that is set. */
+    var resetResult: WhatsNewCheckResult = WhatsNewCheckResult.Shown
+
+    override suspend fun resetAndCheck(): WhatsNewCheckResult {
+        resetCount++
+        notesOnCheck?.let { _pending.value = it }
+        return resetResult
     }
 }

@@ -25,4 +25,23 @@ interface WhatsNewService {
 
     /** The sheet was closed — its button, a drag down, or a tap outside. */
     fun onDismissed()
+
+    /**
+     * Developer settings: forget that this version's sheet was seen and check again right away,
+     * skipping the onboarding rule, so the sheet can be tested on demand. Reports the outcome,
+     * including the failure a normal launch check only logs.
+     */
+    suspend fun resetAndCheck(): WhatsNewCheckResult
+}
+
+/** What [WhatsNewService.resetAndCheck] found. */
+sealed interface WhatsNewCheckResult {
+    /** The running version's notes are now showing. */
+    data object Shown : WhatsNewCheckResult
+
+    /** No published notes (or none with items) for [version] on this platform. */
+    data class NoNotes(val version: String) : WhatsNewCheckResult
+
+    /** The fetch failed, e.g. offline or the `release_notes` table is missing. */
+    data class Failed(val message: String) : WhatsNewCheckResult
 }

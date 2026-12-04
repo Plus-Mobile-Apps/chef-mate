@@ -5,6 +5,7 @@ package com.plusmobileapps.chefmate.releasenotes.impl
 import com.plusmobileapps.chefmate.di.OnboardingRepository
 import com.plusmobileapps.chefmate.releasenotes.ReleaseNoteItem
 import com.plusmobileapps.chefmate.releasenotes.ReleaseNotes
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewCheckResult
 import com.plusmobileapps.chefmate.releasenotes.testing.FakeReleaseNotesRepository
 import com.russhwolf.settings.MapSettings
 import io.kotest.matchers.shouldBe
@@ -126,5 +127,43 @@ class WhatsNewServiceImplTest {
         service.checkForNewRelease()
 
         service.pending.value shouldBe null
+    }
+
+    @Test
+    fun Given_sheet_already_seen_When_reset_Then_it_shows_again() = runTest {
+        val service = service()
+        service.checkForNewRelease()
+        service.onDismissed()
+
+        service.resetAndCheck() shouldBe WhatsNewCheckResult.Shown
+
+        service.pending.value shouldBe notes
+    }
+
+    @Test
+    fun Given_fresh_install_onboarding_skipped_it_When_reset_Then_it_shows() = runTest {
+        val freshSettings = MapSettings()
+        val fresh = OnboardingRepository(freshSettings)
+        val service = WhatsNewServiceImpl(repository, fresh, freshSettings, "1.11.0")
+        service.checkForNewRelease()
+
+        service.resetAndCheck() shouldBe WhatsNewCheckResult.Shown
+
+        service.pending.value shouldBe notes
+    }
+
+    @Test
+    fun Given_no_notes_for_this_version_When_reset_Then_reports_no_notes() = runTest {
+        repository.releases = emptyList()
+
+        service().resetAndCheck() shouldBe WhatsNewCheckResult.NoNotes("1.11.0")
+    }
+
+    @Test
+    fun Given_fetch_fails_When_reset_Then_reports_the_error() = runTest {
+        repository.failure = IllegalStateException("relation release_notes does not exist")
+
+        service().resetAndCheck() shouldBe
+            WhatsNewCheckResult.Failed("relation release_notes does not exist")
     }
 }
