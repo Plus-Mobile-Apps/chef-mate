@@ -3,8 +3,10 @@ package com.plusmobileapps.chefmate.recipe.core.impl.addgrocery
 import com.plusmobileapps.chefmate.ViewModel
 import com.plusmobileapps.chefmate.combineStates
 import com.plusmobileapps.chefmate.di.Main
+import com.plusmobileapps.chefmate.grocery.data.GroceryListSelectionRepository
 import com.plusmobileapps.chefmate.grocery.data.GroceryRepository
 import com.plusmobileapps.chefmate.grocery.data.IngredientParser
+import com.plusmobileapps.chefmate.grocery.data.resolveSelectedGroceryList
 import com.plusmobileapps.chefmate.recipe.core.addgrocery.AddRecipeToGroceryListBloc.GroceryListItem
 import com.plusmobileapps.chefmate.recipe.core.addgrocery.AddRecipeToGroceryListBloc.IngredientGroup
 import com.plusmobileapps.chefmate.recipe.core.addgrocery.AddRecipeToGroceryListBloc.ListItem
@@ -15,7 +17,6 @@ import com.plusmobileapps.chefmate.recipe.data.IngredientSection
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.recipe.data.RecipeRepository
 import com.plusmobileapps.chefmate.ui.text.withoutLineBreakTags
-import com.russhwolf.settings.Settings
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -25,6 +26,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -37,7 +39,7 @@ class AddRecipeToGroceryListViewModel(
     private val recipeRepository: RecipeRepository,
     private val groceryRepository: GroceryRepository,
     private val scalePreferences: IngredientScalePreferences,
-    private val settings: Settings,
+    private val selectionRepository: GroceryListSelectionRepository,
 ) : ViewModel(mainContext) {
     private val _output = Channel<Output>(Channel.BUFFERED)
     val output: Flow<Output> = _output.receiveAsFlow()
@@ -91,10 +93,13 @@ class AddRecipeToGroceryListViewModel(
         scalePreferences.setScale(recipeId, scale)
     }
 
+    /**
+     * Picking a list here changes the app-wide current list, so the grocery tab opens on the list
+     * these ingredients went to (and vice versa) instead of each screen remembering its own.
+     */
     fun onGroceryListSelected(listId: Long) {
-        val list = _state.value.groceryLists.firstOrNull { it.id == listId } ?: return
-        _state.update { it.copy(selectedGroceryList = list) }
-        settings.putLong(KEY_LAST_GROCERY_LIST_ID, listId)
+        if (_state.value.groceryLists.none { it.id == listId }) return
+        selectionRepository.select(listId)
     }
 
     fun save() {
@@ -121,27 +126,31 @@ class AddRecipeToGroceryListViewModel(
     private fun loadGroceryLists() {
         scope.launch {
             groceryRepository.ensureDefaultList()
-            groceryRepository.getGroceryLists().collect { lists ->
-                val groceryListItems = lists.map {
-                    GroceryListItem(
-                        id = it.id,
-                        name = it.name,
-                        familyId = it.familyId,
-                        familyName = it.familyName,
-                        isShared = it.isShared,
-                    )
+            combine(groceryRepository.getGroceryLists(), selectionRepository.selectedListId) {
+                    lists,
+                    storedId ->
+                    lists to resolveSelectedGroceryList(lists, storedId)?.id
                 }
-                val lastSelectedId = settings.getLongOrNull(KEY_LAST_GROCERY_LIST_ID)
-                val selected =
-                    groceryListItems.firstOrNull { it.id == lastSelectedId }
-                        ?: groceryListItems.firstOrNull()
-                _state.update {
-                    it.copy(
-                        groceryLists = groceryListItems,
-                        selectedGroceryList = it.selectedGroceryList ?: selected,
-                    )
+                .collect { (lists, selectedId) ->
+                    val groceryListItems = lists.map {
+                        GroceryListItem(
+                            id = it.id,
+                            name = it.name,
+                            familyId = it.familyId,
+                            familyName = it.familyName,
+                            isShared = it.isShared,
+                        )
+                    }
+                    _state.update {
+                        it.copy(
+                            groceryLists = groceryListItems,
+                            selectedGroceryList =
+                                groceryListItems.firstOrNull { item ->
+                                    item.id == selectedId
+                                },
+                        )
+                    }
                 }
-            }
         }
     }
 
@@ -217,9 +226,5 @@ class AddRecipeToGroceryListViewModel(
     @AssistedFactory
     fun interface Factory {
         fun create(recipeId: Long): AddRecipeToGroceryListViewModel
-    }
-
-    companion object {
-        private const val KEY_LAST_GROCERY_LIST_ID = "last_grocery_list_id"
     }
 }

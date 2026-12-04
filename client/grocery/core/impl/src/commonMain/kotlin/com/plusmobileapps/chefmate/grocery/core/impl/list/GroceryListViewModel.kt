@@ -22,6 +22,7 @@ import com.plusmobileapps.chefmate.grocery.data.GroceryListSelectionRepository
 import com.plusmobileapps.chefmate.grocery.data.GroceryRepository
 import com.plusmobileapps.chefmate.grocery.data.IngredientParser
 import com.plusmobileapps.chefmate.grocery.data.ListRole
+import com.plusmobileapps.chefmate.grocery.data.resolveSelectedGroceryList
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
 import com.plusmobileapps.chefmate.text.ResourceString
@@ -61,7 +62,8 @@ class GroceryListViewModel(
 
     private val _state = MutableStateFlow(State(sort = initialSort, filter = initialFilter))
     private val _newGroceryItemName = MutableStateFlow("")
-    // Starts on the list the user last picked; falls back below if it no longer exists.
+    // The list whose items are shown: the shared selection, resolved against the lists that exist
+    // (see the lists collector below). Seeded from the shared selection so items load right away.
     private val selectedListId = MutableStateFlow(selectionRepository.lastSelectedListId)
     private val _sort = MutableStateFlow(initialSort)
     private val _filter = MutableStateFlow(initialFilter)
@@ -84,28 +86,29 @@ class GroceryListViewModel(
         coachMarkController.request(CoachMarkId.GROCERY_LIST_SYNC)
 
         scope.launch {
+            // Show the default list's items until the lists load and the shared selection resolves.
             val defaultListId = repository.ensureDefaultList()
-            if (selectedListId.value == null) {
-                selectedListId.value = defaultListId
-            }
+            if (selectedListId.value == null) selectedListId.value = defaultListId
         }
 
+        // The selection is shared app-wide (the add-to-grocery sheet writes it too), so follow it
+        // rather than keeping a private copy that could drift from what other screens target.
         scope.launch {
-            repository.getGroceryLists().collect { lists ->
-                _state.update { currentState ->
-                    val currentSelectedId = selectedListId.value
-                    val updatedSelected =
-                        lists.firstOrNull { it.id == currentSelectedId } ?: lists.firstOrNull()
-                    if (updatedSelected != null && selectedListId.value != updatedSelected.id) {
-                        selectedListId.value = updatedSelected.id
-                    }
-                    currentState.copy(
-                        lists = lists,
-                        selectedList = updatedSelected,
-                        currentUserRole = updatedSelected?.role ?: currentState.currentUserRole,
-                    )
+            combine(repository.getGroceryLists(), selectionRepository.selectedListId) {
+                    lists,
+                    storedId ->
+                    lists to resolveSelectedGroceryList(lists, storedId)
                 }
-            }
+                .collect { (lists, updatedSelected) ->
+                    if (updatedSelected != null) selectedListId.value = updatedSelected.id
+                    _state.update { currentState ->
+                        currentState.copy(
+                            lists = lists,
+                            selectedList = updatedSelected,
+                            currentUserRole = updatedSelected?.role ?: currentState.currentUserRole,
+                        )
+                    }
+                }
         }
 
         scope.launch {
@@ -185,7 +188,7 @@ class GroceryListViewModel(
                                                 recipeFiltered
                                                     .sortedBy { it.displayName.lowercase() }
                                                     .toImmutableList(),
-                                        )
+                                        ),
                                     )
                                     .filter { it.items.isNotEmpty() }
                         }
@@ -307,7 +310,6 @@ class GroceryListViewModel(
         _state.update { it.copy(showCreateListDialog = false) }
         scope.launch {
             val newId = repository.createGroceryList(name)
-            selectedListId.value = newId
             selectionRepository.select(newId)
         }
     }
@@ -386,7 +388,7 @@ class GroceryListViewModel(
                     pendingInvitations =
                         it.pendingInvitations.filterNot { pending ->
                             pending.memberId == invite.memberId
-                        }
+                        },
                 )
             }
             repository.syncAllUnsynced()
@@ -401,7 +403,7 @@ class GroceryListViewModel(
                     pendingInvitations =
                         it.pendingInvitations.filterNot { pending ->
                             pending.memberId == invite.memberId
-                        }
+                        },
                 )
             }
         }
