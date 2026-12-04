@@ -26,6 +26,10 @@ private fun notificationsBloc(model: Model): NotificationsBloc =
         override fun onSignInClicked() = Unit
 
         override fun onSignUpClicked() = Unit
+
+        override fun onDefaultListSelected(listId: Long) = Unit
+
+        override fun onDefaultListPromptDismissed() = Unit
     }
 
 val previewNotificationsBloc: NotificationsBloc =
@@ -50,7 +54,7 @@ val previewNotificationsBloc: NotificationsBloc =
                     ),
                 ),
             isLoading = false,
-        )
+        ),
     )
 
 val previewNotificationsProcessingBloc: NotificationsBloc =
@@ -62,11 +66,32 @@ val previewNotificationsProcessingBloc: NotificationsBloc =
                         memberId = "g1",
                         listName = "Weeknight Dinners",
                         role = ListRole.EDITOR,
-                    )
+                    ),
                 ),
             isLoading = false,
             processing = kotlinx.collections.immutable.persistentSetOf("grocery:g1"),
-        )
+        ),
+    )
+
+val previewNotificationsDefaultListBloc: NotificationsBloc =
+    notificationsBloc(
+        Model(
+            isLoading = false,
+            defaultListPrompt =
+                NotificationsBloc.DefaultListPrompt(
+                    familyName = "The Smiths",
+                    options =
+                        persistentListOf(
+                            NotificationsBloc.DefaultListOption(
+                                id = 2L,
+                                name = "Family Groceries",
+                                familyName = "The Smiths",
+                            ),
+                            NotificationsBloc.DefaultListOption(id = 1L, name = "My Grocery List"),
+                        ),
+                    currentListId = 1L,
+                ),
+        ),
     )
 
 val previewNotificationsEmptyBloc: NotificationsBloc = notificationsBloc(Model(isLoading = false))
@@ -90,4 +115,10 @@ internal fun NotificationsEmptyPreview() {
 @Composable
 internal fun NotificationsSignedOutPreview() {
     ChefMateTheme { previewNotificationsSignedOutBloc.Content(Modifier) }
+}
+
+@Preview
+@Composable
+internal fun NotificationsDefaultListPreview() {
+    ChefMateTheme { previewNotificationsDefaultListBloc.Content(Modifier) }
 }

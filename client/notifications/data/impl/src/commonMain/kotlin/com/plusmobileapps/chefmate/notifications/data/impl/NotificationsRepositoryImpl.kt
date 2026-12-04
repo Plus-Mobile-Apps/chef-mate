@@ -87,6 +87,7 @@ class NotificationsRepositoryImpl(
                                 memberId = it.memberId,
                                 familyName = it.familyName,
                                 role = it.role,
+                                familyId = it.familyId,
                             )
                         }
                 }

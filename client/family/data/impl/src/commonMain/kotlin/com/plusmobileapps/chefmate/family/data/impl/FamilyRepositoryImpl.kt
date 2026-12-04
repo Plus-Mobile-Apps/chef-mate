@@ -85,6 +85,7 @@ class FamilyRepositoryImpl(
                     memberId = it.memberId,
                     familyName = it.familyName,
                     role = FamilyRole.fromWire(it.role),
+                    familyId = it.familyId,
                 )
             }
         }
