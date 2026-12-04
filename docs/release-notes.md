@@ -51,8 +51,12 @@ Writes require an admin (a row in `admins`, the same allow-list as feature flags
    launch checks again. Notes published a day after a release still reach users on their next
    launch.
 
-The last-seen version is stored in `Settings` under `whats_new.last_seen_version`. To see the
-sheet again while testing, clear that key or the app's data.
+The last-seen version is stored in `Settings` under `whats_new.last_seen_version`. To test the
+sheet, use **Developer settings → Reset What's New** (debug builds). It forgets the running
+version, skips the onboarding rule, and checks again immediately: the sheet opens if there are
+notes, otherwise a toast says there are none for this version or shows the error (for example, a
+missing `release_notes` table). A normal launch check only logs that error, under the `WhatsNew`
+tag.
 
 ## Where the code lives
 

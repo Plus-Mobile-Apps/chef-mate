@@ -1793,6 +1793,14 @@
         }
       }
     },
+    "dev_reset_whats_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reset What’s New" }
+        }
+      }
+    },
     "dev_restart_required_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1846,6 +1854,22 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "User {index}: {email}" }
+        }
+      }
+    },
+    "dev_whats_new_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn’t load release notes: {error}" }
+        }
+      }
+    },
+    "dev_whats_new_no_notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No published release notes for version {version} on this platform." }
         }
       }
     },

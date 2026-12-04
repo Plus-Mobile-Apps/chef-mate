@@ -1,5 +1,9 @@
 package com.plusmobileapps.chefmate.devsettings.impl
 
+import androidx.compose.material3.SnackbarDuration
+import chefmate.client.developer_settings.public.generated.resources.Res
+import chefmate.client.developer_settings.public.generated.resources.dev_whats_new_failed
+import chefmate.client.developer_settings.public.generated.resources.dev_whats_new_no_notes
 import com.plusmobileapps.chefmate.Environment
 import com.plusmobileapps.chefmate.ViewModel
 import com.plusmobileapps.chefmate.auth.data.AuthState
@@ -10,6 +14,11 @@ import com.plusmobileapps.chefmate.devsettings.DeveloperSettingsBloc
 import com.plusmobileapps.chefmate.devsettings.TestUser
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.Main
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewCheckResult
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
+import com.plusmobileapps.chefmate.text.FixedString
+import com.plusmobileapps.chefmate.text.PhraseModel
+import com.plusmobileapps.chefmate.toast.ToastService
 import dev.zacsweers.metro.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.collections.immutable.toImmutableList
@@ -31,11 +40,13 @@ class DeveloperSettingsViewModel(
     private val signOutUseCase: SignOutUseCase,
     private val fakeRecipeSeeder: FakeRecipeSeeder,
     private val coachMarkController: CoachMarkController,
+    private val whatsNewService: WhatsNewService,
+    private val toastService: ToastService,
 ) : ViewModel(mainContext) {
 
     private val _state =
         MutableStateFlow(
-            DeveloperSettingsBloc.Model(availableUsers = testUserProvider.users.toImmutableList())
+            DeveloperSettingsBloc.Model(availableUsers = testUserProvider.users.toImmutableList()),
         )
     val state: StateFlow<DeveloperSettingsBloc.Model> = _state.asStateFlow()
 
@@ -141,5 +152,27 @@ class DeveloperSettingsViewModel(
 
     fun dismissCoachMarksResetConfirmation() {
         _state.update { it.copy(showCoachMarksResetConfirmation = false) }
+    }
+
+    /** Re-run the What's New check as if this version had never been seen. */
+    fun resetWhatsNew() {
+        scope.launch {
+            val message =
+                when (val result = whatsNewService.resetAndCheck()) {
+                    // The sheet itself is the confirmation.
+                    WhatsNewCheckResult.Shown -> return@launch
+                    is WhatsNewCheckResult.NoNotes ->
+                        PhraseModel(
+                            Res.string.dev_whats_new_no_notes,
+                            "version" to FixedString(result.version),
+                        )
+                    is WhatsNewCheckResult.Failed ->
+                        PhraseModel(
+                            Res.string.dev_whats_new_failed,
+                            "error" to FixedString(result.message),
+                        )
+                }
+            toastService.show(message = message, duration = SnackbarDuration.Long)
+        }
     }
 }

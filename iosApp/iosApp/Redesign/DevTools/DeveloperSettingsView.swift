@@ -52,6 +52,7 @@ struct DeveloperSettingsView: View {
                     }
                 }
                 DevRow(ComposeStrings["dev_reset_coach_marks"], systemImage: "lightbulb", action: bloc.onClearCoachMarksClicked)
+                DevRow(ComposeStrings["dev_reset_whats_new"], systemImage: "sparkles", action: bloc.onResetWhatsNewClicked)
             }
         }
         .listStyle(.insetGrouped)
