@@ -39,13 +39,13 @@ class AppSettingsViewModel(
         browserPreferences.defaultSearchEngine
             .onEach { engine -> _state.update { it.copy(selectedSearchEngine = engine) } }
             .launchIn(scope)
-        betaPreferences.isSwiftUiRedesignEnabled
-            .onEach { enabled -> _state.update { it.copy(isSwiftUiRedesignEnabled = enabled) } }
+        betaPreferences.isLegacyUiEnabled
+            .onEach { enabled -> _state.update { it.copy(isLegacyUiEnabled = enabled) } }
             .launchIn(scope)
     }
 
-    fun setSwiftUiRedesignEnabled(enabled: Boolean) {
-        betaPreferences.setSwiftUiRedesignEnabled(enabled)
+    fun setLegacyUiEnabled(enabled: Boolean) {
+        betaPreferences.setLegacyUiEnabled(enabled)
     }
 
     fun setHistoryEnabled(enabled: Boolean) {

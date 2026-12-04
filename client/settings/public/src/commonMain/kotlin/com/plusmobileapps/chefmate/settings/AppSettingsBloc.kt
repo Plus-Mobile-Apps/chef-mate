@@ -48,7 +48,7 @@ interface AppSettingsBloc : BackHandlerOwner, ComposeScreen {
 
     fun onGroceryCategoryRulesClicked()
 
-    fun onSwiftUiRedesignChanged(enabled: Boolean)
+    fun onLegacyUiChanged(enabled: Boolean)
 
     data class Model(
         val isHistoryEnabled: Boolean = true,
@@ -58,8 +58,11 @@ interface AppSettingsBloc : BackHandlerOwner, ComposeScreen {
         val showSearchEnginePicker: Boolean = false,
         /** Whether the Beta section is shown — it only holds iOS-only toggles today. */
         val showBetaSection: Boolean = false,
-        /** iOS: launch the native SwiftUI shell. Takes effect on the next cold start. */
-        val isSwiftUiRedesignEnabled: Boolean = false,
+        /**
+         * iOS: launch the legacy Compose UI instead of SwiftUI. Takes effect on the next cold
+         * start.
+         */
+        val isLegacyUiEnabled: Boolean = false,
     )
 
     sealed class Output {

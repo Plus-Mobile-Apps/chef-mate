@@ -1,6 +1,7 @@
 # iOS SwiftUI Redesign
 
-Rebuild the iOS UI natively in SwiftUI, one screen per PR, behind a Beta toggle in Settings.
+Rebuild the iOS UI natively in SwiftUI, one screen per PR. SwiftUI is now the default iOS UI; the
+previous Compose UI stays reachable through a **Use legacy UI** toggle in Settings.
 The look follows the Android (Material 3) app — same layouts, hierarchy, copy, and colors — but uses
 native iOS chrome: a `NavigationStack` for push/pop and the edge-swipe back gesture, `TabView` for
 the bottom nav, and Liquid Glass on toolbars, the tab bar, sheets, and floating controls.
@@ -8,19 +9,20 @@ the bottom nav, and Liquid Glass on toolbars, the tab bar, sheets, and floating 
 Business logic does **not** move. Every screen keeps binding to its existing Kotlin BLoC; only the
 rendering layer changes on iOS. Android, desktop, and web keep their Compose UI.
 
-## Beta toggle
+## Use legacy UI toggle
 
 | | |
 |---|---|
-| Setting | **Settings → Beta → New iOS design** (iOS only) |
-| Storage | `BetaPreferences.isSwiftUiRedesignEnabled` (device-local `Settings` key `beta.swiftui_redesign`) |
-| Default | `false` |
-| Read | once, in `RootBlocProvider.buildRootBloc`, into `RootBlocProvider.useSwiftUiRedesign` |
+| Setting | **Settings → Beta → Use legacy UI** (iOS only) |
+| Storage | `BetaPreferences.isLegacyUiEnabled` (device-local `Settings` key `settings.use_legacy_ui`) |
+| Default | `false` — the SwiftUI shell launches |
+| Read | once, in `RootBlocProvider.buildRootBloc`, into `RootBlocProvider.useSwiftUiRedesign` (`!isLegacyUiEnabled`) |
 | Consumed | `ContentView.swift` picks `RedesignRootView` vs the Compose root |
 
 The value is snapshotted at launch, so the shell never swaps mid-session; a change takes effect on
-the next cold start. Both the Compose and the SwiftUI app settings screens show the Beta section on
-iOS, so the redesign can always be turned back off from inside it.
+the next cold start. Both the Compose and the SwiftUI app settings screens show the toggle on iOS, so
+the user can always switch between the two from inside either UI. The old opt-in key
+(`beta.swiftui_redesign`) is no longer read, so everyone lands on SwiftUI after updating.
 
 ## Architecture
 
@@ -208,7 +210,7 @@ fakes from the feature's `Previews.kt`, and check the toggle off and on in the s
 | 18 | Manage family | `FamilyListScreen`, `FamilyDetailScreen` | Done (first cut): ManageFamily flattened into the root stack, both screens native. Form dialogs (new/rename family, invite, create/rename shared grocery list or recipe book) are sheets; confirmations are alerts; member and collection actions are menus. |
 | 19 | Recipe books & misc | `EditRecipeBookScreen`, `RecipeCategoriesScreen`, `ExportRecipesScreen`, `ImportRecipesScreen`, public recipe | Done (first cut): SettingsRoot flattened, EditRecipeBook as the first native sheet (Form: name, collaborators by role, invite, delete/leave), categories with inline create, context menu / swipe rename-delete and bulk selection, import/export via `fileImporter` / `fileExporter` (bytes cross through `NativeBytes`), public recipe with a floating Save. Export opened from the recipe list is native too. |
 | 20 | Dev tools | `DeveloperSettingsScreen`, `FeatureFlagsScreen` | Done (first cut): developer settings with environment / test-user pickers as sheets, premium toggle, coach-mark reset and restart alerts. Feature flags: Default / On / Off segmented control per boolean flag, text field with Reset / Save for string flags, Reset all in the nav bar. Still reachable from More → Developer settings. |
-| 21 | Rollout + cleanup | — | Once the Beta toggle has had enough use, delete the hosted fallback and the Compose iOS path. |
+| 21 | Rollout + cleanup | — | Once SwiftUI as the default has had enough use, delete the hosted fallback and the Compose iOS path. |
 
 ## Open questions
 

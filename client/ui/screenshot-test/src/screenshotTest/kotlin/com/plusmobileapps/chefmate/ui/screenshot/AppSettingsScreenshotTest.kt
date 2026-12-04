@@ -27,7 +27,7 @@ fun AppSettingsDarkScreenshot() {
     ChefMateTheme(darkTheme = true) { previewAppSettingsBloc.Content() }
 }
 
-// iOS variant: the Beta section with the SwiftUI redesign toggle sits at the bottom, so the shot is
+// iOS variant: the Beta section with the Use legacy UI toggle sits at the bottom, so the shot is
 // tall enough to include it.
 @PreviewTest
 @Preview(showBackground = true, heightDp = 1100)

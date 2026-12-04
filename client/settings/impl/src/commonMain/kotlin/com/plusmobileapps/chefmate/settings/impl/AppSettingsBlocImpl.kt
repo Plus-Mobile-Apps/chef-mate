@@ -87,7 +87,7 @@ class AppSettingsBlocImpl(
         output.onNext(Output.OpenGroceryCategoryRules)
     }
 
-    override fun onSwiftUiRedesignChanged(enabled: Boolean) {
-        viewModel.setSwiftUiRedesignEnabled(enabled)
+    override fun onLegacyUiChanged(enabled: Boolean) {
+        viewModel.setLegacyUiEnabled(enabled)
     }
 }

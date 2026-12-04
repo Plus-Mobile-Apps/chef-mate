@@ -505,6 +505,22 @@
         }
       }
     },
+    "app_settings_legacy_ui" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Use legacy UI" }
+        }
+      }
+    },
+    "app_settings_legacy_ui_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Switch back to the previous iOS design. Takes effect the next time you open the app." }
+        }
+      }
+    },
     "app_settings_navigation_section" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -526,22 +542,6 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Recipes" }
-        }
-      }
-    },
-    "app_settings_swiftui_redesign" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "New iOS design" }
-        }
-      }
-    },
-    "app_settings_swiftui_redesign_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Try the redesigned native iOS app. Takes effect the next time you open the app." }
         }
       }
     },
