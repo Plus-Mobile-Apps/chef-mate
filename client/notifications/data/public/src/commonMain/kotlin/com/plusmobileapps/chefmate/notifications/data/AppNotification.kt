@@ -33,9 +33,16 @@ sealed interface AppNotification {
             get() = "recipe_book:$memberId"
     }
 
-    /** A pending invite to join the family named [familyName]. */
-    data class FamilyInvite(val memberId: String, val familyName: String, val role: FamilyRole) :
-        AppNotification {
+    /**
+     * A pending invite to join the family named [familyName]. [familyId] (when known) identifies
+     * the family's shared lists once the invite is accepted.
+     */
+    data class FamilyInvite(
+        val memberId: String,
+        val familyName: String,
+        val role: FamilyRole,
+        val familyId: String? = null,
+    ) : AppNotification {
         override val key: String
             get() = "family:$memberId"
     }

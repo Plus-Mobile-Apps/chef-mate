@@ -8,7 +8,11 @@ import chefmate.client.notifications.public.generated.resources.notifications_ac
 import com.plusmobileapps.chefmate.auth.data.AuthState
 import com.plusmobileapps.chefmate.auth.data.ChefMateUser
 import com.plusmobileapps.chefmate.auth.data.testing.FakeAuthenticationRepository
+import com.plusmobileapps.chefmate.family.data.FamilyRole
+import com.plusmobileapps.chefmate.grocery.data.GroceryListModel
 import com.plusmobileapps.chefmate.grocery.data.ListRole
+import com.plusmobileapps.chefmate.grocery.data.testing.FakeGroceryListSelectionRepository
+import com.plusmobileapps.chefmate.grocery.data.testing.FakeGroceryRepository
 import com.plusmobileapps.chefmate.notifications.NotificationsBloc
 import com.plusmobileapps.chefmate.notifications.data.AppNotification
 import com.plusmobileapps.chefmate.notifications.data.testing.FakeNotificationsRepository
@@ -41,11 +45,13 @@ class NotificationsBlocImplTest {
                         userName = "Chef",
                         userEmail = "chef@example.com",
                         userProfileImageUrl = null,
-                    )
-                )
+                    ),
+                ),
             )
         }
     private val toastService = FakeToastService()
+    private val groceryRepository = FakeGroceryRepository()
+    private val groceryListSelection = FakeGroceryListSelectionRepository()
 
     private val bloc by lazy {
         NotificationsBlocImpl(
@@ -57,6 +63,8 @@ class NotificationsBlocImplTest {
                     repository = notificationsRepository,
                     authenticationRepository = authRepository,
                     toastService = toastService,
+                    groceryRepository = groceryRepository,
+                    groceryListSelection = groceryListSelection,
                 )
             },
         )
@@ -133,14 +141,99 @@ class NotificationsBlocImplTest {
                     userEmail = "",
                     userProfileImageUrl = null,
                     isAnonymous = true,
-                )
-            )
+                ),
+            ),
         )
 
         bloc.state.test {
             var item = awaitItem()
             while (item.isLoading) item = awaitItem()
             item.isSignedIn shouldBe false
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val familyInvite =
+        AppNotification.FamilyInvite("f-m1", "The Smiths", FamilyRole.MEMBER, familyId = "fam-1")
+    private val personalList = GroceryListModel(id = 1L, name = "Mine")
+    private val familyList =
+        GroceryListModel(
+            id = 2L,
+            name = "Family Groceries",
+            familyId = "fam-1",
+            familyName = "The Smiths",
+        )
+    private val otherFamilyList =
+        GroceryListModel(id = 3L, name = "Cabin", familyId = "fam-2", familyName = "Cabin Crew")
+
+    @Test
+    fun When_family_invite_accepted_and_family_has_lists_Then_default_list_prompt_shown() =
+        runTest {
+            groceryRepository.setGroceryLists(listOf(personalList, otherFamilyList, familyList))
+            bloc.state.test {
+                bloc.onAccept(familyInvite)
+                var item = awaitItem()
+                while (item.defaultListPrompt == null) item = awaitItem()
+                val prompt = item.defaultListPrompt!!
+                prompt.familyName shouldBe "The Smiths"
+                // The joined family's lists come first.
+                prompt.options.map { it.id } shouldBe listOf(2L, 1L, 3L)
+                prompt.currentListId shouldBe 1L
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun When_default_list_chosen_Then_it_becomes_the_shared_current_list() = runTest {
+        groceryRepository.setGroceryLists(listOf(personalList, familyList))
+        bloc.state.test {
+            bloc.onAccept(familyInvite)
+            var item = awaitItem()
+            while (item.defaultListPrompt == null) item = awaitItem()
+
+            bloc.onDefaultListSelected(2L)
+
+            item = awaitItem()
+            while (item.defaultListPrompt != null) item = awaitItem()
+            groceryListSelection.lastSelectedListId shouldBe 2L
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun When_default_list_prompt_dismissed_Then_current_list_unchanged() = runTest {
+        groceryRepository.setGroceryLists(listOf(personalList, familyList))
+        groceryListSelection.select(1L)
+        bloc.state.test {
+            bloc.onAccept(familyInvite)
+            var item = awaitItem()
+            while (item.defaultListPrompt == null) item = awaitItem()
+
+            bloc.onDefaultListPromptDismissed()
+
+            item = awaitItem()
+            while (item.defaultListPrompt != null) item = awaitItem()
+            groceryListSelection.lastSelectedListId shouldBe 1L
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun When_family_has_no_lists_Then_no_default_list_prompt() = runTest {
+        groceryRepository.setGroceryLists(listOf(personalList))
+        bloc.state.test {
+            bloc.onAccept(familyInvite)
+            expectMostRecentItem().defaultListPrompt shouldBe null
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun When_non_family_invite_accepted_Then_no_default_list_prompt() = runTest {
+        groceryRepository.setGroceryLists(listOf(personalList, familyList))
+        bloc.state.test {
+            bloc.onAccept(groceryInvite)
+            expectMostRecentItem().defaultListPrompt shouldBe null
             cancelAndIgnoreRemainingEvents()
         }
     }

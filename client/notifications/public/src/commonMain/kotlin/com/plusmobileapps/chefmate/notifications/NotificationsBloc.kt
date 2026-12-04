@@ -31,6 +31,12 @@ interface NotificationsBloc : ComposeScreen {
 
     fun onSignUpClicked()
 
+    /** Makes [listId] the default (current) grocery list and closes the default-list prompt. */
+    fun onDefaultListSelected(listId: Long)
+
+    /** Closes the default-list prompt, keeping the current default. */
+    fun onDefaultListPromptDismissed()
+
     data class Model(
         val notifications: ImmutableList<AppNotification> = persistentListOf(),
         val isLoading: Boolean = true,
@@ -44,6 +50,26 @@ interface NotificationsBloc : ComposeScreen {
          * [AppNotification.key]s with an accept/decline in flight, used to disable their buttons.
          */
         val processing: ImmutableSet<String> = persistentSetOf(),
+        /**
+         * Shown right after joining a family that has shared grocery lists, so the user can make
+         * one of them the default list new items go to. Null when there's nothing to ask.
+         */
+        val defaultListPrompt: DefaultListPrompt? = null,
+    )
+
+    data class DefaultListPrompt(
+        val familyName: String,
+        /** The family's lists first, then the user's other lists. */
+        val options: ImmutableList<DefaultListOption>,
+        /** The list that's currently the default, so it can be marked. */
+        val currentListId: Long?,
+    )
+
+    data class DefaultListOption(
+        val id: Long,
+        val name: String,
+        /** Set for a family list, for labeling. */
+        val familyName: String? = null,
     )
 
     sealed class Output {

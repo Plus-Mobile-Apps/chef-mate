@@ -31,4 +31,31 @@ class GroceryListSelectionRepositoryImplTest {
 
         GroceryListSelectionRepositoryImpl(settings).lastSelectedListId shouldBe null
     }
+
+    @Test
+    fun selecting_a_list_updates_observers_immediately() {
+        val repo = GroceryListSelectionRepositoryImpl(settings)
+
+        repo.select(7L)
+
+        repo.selectedListId.value shouldBe 7L
+    }
+
+    @Test
+    fun adopts_the_add_to_grocery_sheets_old_pick_when_nothing_else_was_stored() {
+        settings.putLong("last_grocery_list_id", 5L)
+
+        GroceryListSelectionRepositoryImpl(settings).lastSelectedListId shouldBe 5L
+        settings.hasKey("last_grocery_list_id") shouldBe false
+        GroceryListSelectionRepositoryImpl(settings).lastSelectedListId shouldBe 5L
+    }
+
+    @Test
+    fun the_grocery_tabs_pick_wins_over_the_old_add_sheet_pick() {
+        settings.putLong("grocery_selected_list_id", 3L)
+        settings.putLong("last_grocery_list_id", 5L)
+
+        GroceryListSelectionRepositoryImpl(settings).lastSelectedListId shouldBe 3L
+        settings.hasKey("last_grocery_list_id") shouldBe false
+    }
 }

@@ -117,7 +117,7 @@ class FakeFamilyRepository(val selfEmail: String = "me@example.com") : FamilyRep
             .sortedWith(
                 compareBy<FamilyMember> { it.role.ordinal }
                     .thenBy { it.status != FamilyMemberStatus.ACCEPTED }
-                    .thenBy { it.email }
+                    .thenBy { it.email },
             )
     }
 
@@ -175,7 +175,7 @@ class FakeFamilyRepository(val selfEmail: String = "me@example.com") : FamilyRep
         val target = members.first { it.id == memberId }
         forbidUnless(
             role != FamilyRole.OWNER &&
-                FamilyPermissions.canChangeRole(actor(target.familyId), target.toMember())
+                FamilyPermissions.canChangeRole(actor(target.familyId), target.toMember()),
         )
         target.role = role
     }
@@ -195,6 +195,7 @@ class FakeFamilyRepository(val selfEmail: String = "me@example.com") : FamilyRep
                     memberId = member.id,
                     familyName = families.first { it.id == member.familyId }.name,
                     role = member.role,
+                    familyId = member.familyId,
                 )
             }
     }

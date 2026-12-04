@@ -5243,6 +5243,38 @@
         }
       }
     },
+    "notifications_default_list_family_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "{family} family list" }
+        }
+      }
+    },
+    "notifications_default_list_keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Not now" }
+        }
+      }
+    },
+    "notifications_default_list_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "You joined “{family}”. Pick the list new grocery items should go to by default. You can change it anytime from the grocery list." }
+        }
+      }
+    },
+    "notifications_default_list_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose your default grocery list" }
+        }
+      }
+    },
     "notifications_empty_message" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -23,6 +23,20 @@ struct NotificationsView: View {
         content(state)
             .navigationTitle(ComposeStrings["notifications_title"])
             .tint(ChefTheme.primary)
+            .sheet(isPresented: Binding(
+                get: { state.defaultListPrompt != nil },
+                set: { if !$0 { bloc.onDefaultListPromptDismissed() } }
+            )) {
+                if let prompt = state.defaultListPrompt {
+                    DefaultListSheet(
+                        prompt: prompt,
+                        onSelect: { bloc.onDefaultListSelected(listId: $0) },
+                        onDismiss: bloc.onDefaultListPromptDismissed
+                    )
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                }
+            }
     }
 
     @ViewBuilder
@@ -104,6 +118,60 @@ private struct NotificationRow: View {
                     Label(ComposeStrings["notifications_decline"], systemImage: "xmark")
                 }
                 .tint(.red)
+            }
+        }
+    }
+}
+
+/// Shown right after joining a family that has shared grocery lists: pick which list becomes the
+/// default (current) grocery list. Tapping a row sets it straight away; "Not now" keeps the current
+/// default. Mirrors the Android `DefaultListDialog`.
+private struct DefaultListSheet: View {
+    let prompt: NotificationsBlocDefaultListPrompt
+    let onSelect: (Int64) -> Void
+    let onDismiss: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(prompt.options, id: \.id) { option in
+                        Button { onSelect(option.id) } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
+                                    Text(option.name)
+                                        .foregroundStyle(.primary)
+                                    if let family = option.familyName {
+                                        Text(
+                                            ComposeStrings["notifications_default_list_family_label"]
+                                                .replacingOccurrences(of: "{family}", with: family)
+                                        )
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                if option.id == prompt.currentListId?.int64Value {
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(ChefTheme.primary)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text(
+                        ComposeStrings["notifications_default_list_message"]
+                            .replacingOccurrences(of: "{family}", with: prompt.familyName)
+                    )
+                    .textCase(nil)
+                }
+            }
+            .navigationTitle(ComposeStrings["notifications_default_list_title"])
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(ComposeStrings["notifications_default_list_keep"], action: onDismiss)
+                }
             }
         }
     }

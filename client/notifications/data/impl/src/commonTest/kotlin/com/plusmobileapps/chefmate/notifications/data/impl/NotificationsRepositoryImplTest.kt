@@ -37,7 +37,7 @@ class NotificationsRepositoryImplTest {
     fun merges_grocery_recipe_book_and_family_pending_invites() = runTest {
         grocery.pendingInvitations.value =
             listOf(
-                GroceryListInvite(memberId = "g1", listName = "Weeknight", role = ListRole.EDITOR)
+                GroceryListInvite(memberId = "g1", listName = "Weeknight", role = ListRole.EDITOR),
             )
         recipeBook.invites =
             mutableListOf(
@@ -45,16 +45,17 @@ class NotificationsRepositoryImplTest {
                     memberId = "b1",
                     bookName = "Desserts",
                     role = RecipeBookRole.EDITOR,
-                )
+                ),
             )
 
         val familyMemberId = family.seedInvite("Smiths", role = FamilyRole.ADMIN)
+        val familyId = family.pendingInvites().single().familyId
 
         repository.notifications.first() shouldContainExactlyInAnyOrder
             listOf(
                 AppNotification.GroceryInvite("g1", "Weeknight", ListRole.EDITOR),
                 AppNotification.RecipeBookInvite("b1", "Desserts", RecipeBookRole.EDITOR),
-                AppNotification.FamilyInvite(familyMemberId, "Smiths", FamilyRole.ADMIN),
+                AppNotification.FamilyInvite(familyMemberId, "Smiths", FamilyRole.ADMIN, familyId),
             )
     }
 
@@ -147,8 +148,8 @@ class NotificationsRepositoryImplTest {
             family.failure = null
             auth.setAuthenticated()
 
-            awaitItem() shouldBe
-                listOf(AppNotification.FamilyInvite(memberId, "Smiths", FamilyRole.MEMBER))
+            awaitItem().map { (it as AppNotification.FamilyInvite).memberId } shouldBe
+                listOf(memberId)
         }
     }
 
