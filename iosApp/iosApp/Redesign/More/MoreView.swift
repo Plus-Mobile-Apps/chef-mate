@@ -55,6 +55,7 @@ struct MoreView: View {
                 }
                 MoreRow(ComposeStrings["settings"], systemImage: "gearshape", action: bloc.onAppSettingsClicked)
                 MoreRow(ComposeStrings["settings_replay_onboarding"], systemImage: "arrow.counterclockwise", action: bloc.onReplayOnboardingClicked)
+                MoreRow(ComposeStrings["settings_whats_new"], systemImage: "sparkles", action: bloc.onWhatsNewClicked)
                 if state.isAiChatEnabled {
                     MoreRow(ComposeStrings["settings_ai_chat"], systemImage: "sparkles", action: bloc.onAiChatClicked) {
                         if !state.isSubscribed {

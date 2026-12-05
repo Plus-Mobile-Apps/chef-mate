@@ -22,6 +22,8 @@ import com.plusmobileapps.chefmate.recipe.core.root.RecipeRootBloc
 import com.plusmobileapps.chefmate.recipe.core.share.PublicRecipeBloc
 import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.recipe.exporter.ExportRecipesBloc
+import com.plusmobileapps.chefmate.releasenotes.ReleaseNotesBloc
+import com.plusmobileapps.chefmate.releasenotes.testing.FakeWhatsNewService
 import com.plusmobileapps.chefmate.settings.root.SettingsRootBloc
 import com.plusmobileapps.chefmate.testing.TestBlocContext
 import com.russhwolf.settings.MapSettings
@@ -61,6 +63,8 @@ class RootBlocTest {
     var exportRecipesProps: ExportRecipesBloc.Props? = null
     var bottomNavInitialTab: BottomNavBloc.Tab? = null
     var onboardingOutput: Consumer<OnboardingRootBloc.Output> = Consumer {}
+    var releaseNotesOutput: Consumer<ReleaseNotesBloc.Output> = Consumer {}
+    val whatsNewService = FakeWhatsNewService()
     var onboardingProps: OnboardingRootBloc.Props? = null
     val authRepository = FakeAuthenticationRepository()
     lateinit var onboardingRepository: OnboardingRepository
@@ -158,6 +162,11 @@ class RootBlocTest {
             },
             editRecipeBook = { _, _, _ -> mock() },
             editGroceryList = { _, _, _ -> mock() },
+            releaseNotes = { _, output ->
+                releaseNotesOutput = output
+                mock()
+            },
+            whatsNewService = whatsNewService,
         )
 
     val rootBloc = createRoot(context = context)
@@ -372,6 +381,26 @@ class RootBlocTest {
         bottomNavOutput.onNext(BottomNavBloc.Output.OpenNotifications)
         rootBloc.instance() should instanceOf<RootBloc.Child.Notifications>()
         notificationsOutput.onNext(NotificationsBloc.Output.Back)
+        rootBloc.instance() should instanceOf<RootBloc.Child.BottomNavigation>()
+    }
+
+    @Test
+    fun When_initialized_Then_whats_new_checks_for_a_new_release() {
+        rootBloc // instantiate
+        whatsNewService.checkCount shouldBe 1
+    }
+
+    @Test
+    fun When_bottom_nav_outputs_open_whats_new_Then_release_notes_is_shown() {
+        bottomNavOutput.onNext(BottomNavBloc.Output.OpenWhatsNew)
+        rootBloc.instance() should instanceOf<RootBloc.Child.ReleaseNotes>()
+        rootBloc.state.value.backStack.size shouldBe 1
+    }
+
+    @Test
+    fun Given_release_notes_When_back_outputted_Then_bottom_nav_is_shown() {
+        bottomNavOutput.onNext(BottomNavBloc.Output.OpenWhatsNew)
+        releaseNotesOutput.onNext(ReleaseNotesBloc.Output.Back)
         rootBloc.instance() should instanceOf<RootBloc.Child.BottomNavigation>()
     }
 

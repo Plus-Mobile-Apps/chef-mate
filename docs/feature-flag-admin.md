@@ -59,6 +59,8 @@ Email one-time-code (OTP), the same passwordless flow as the app: enter your adm
 
 ## Using the dashboard
 
+The navigation rail (bottom bar on phones) switches between **Flags** and **Releases**. Releases edits the in-app What's new notes; see [release-notes.md](release-notes.md#admin-dashboard).
+
 The flag list shows each flag's state (enabled/disabled, `type = value`, rollout %, platforms, user count, version range, archived). Search filters by key, description, or value, and **Show archived** reveals retired flags. Click a row to edit it (on desktop-width windows the editor opens beside the list). Each row has **Archive/Unarchive** and **Delete** (delete asks for confirmation). The **ⓘ** button in the top bar explains every field and the order the app evaluates them in.
 
 ### Editor fields

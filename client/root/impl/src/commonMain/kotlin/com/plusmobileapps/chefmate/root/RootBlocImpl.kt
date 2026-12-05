@@ -38,6 +38,8 @@ import com.plusmobileapps.chefmate.recipe.core.root.RecipeRootBloc.Props.Detail
 import com.plusmobileapps.chefmate.recipe.core.share.PublicRecipeBloc
 import com.plusmobileapps.chefmate.recipe.exporter.ExportRecipesBloc
 import com.plusmobileapps.chefmate.recipebook.edit.EditRecipeBookBloc
+import com.plusmobileapps.chefmate.releasenotes.ReleaseNotesBloc
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import com.plusmobileapps.chefmate.root.RootBloc.Child.BottomNavigation
 import com.plusmobileapps.chefmate.root.RootBlocImpl.Configuration.RecipeRoot
 import com.plusmobileapps.chefmate.settings.root.SettingsRootBloc
@@ -74,10 +76,14 @@ class RootBlocImpl(
     private val exportRecipes: ExportRecipesBloc.Factory,
     private val editRecipeBook: EditRecipeBookBloc.Factory,
     private val editGroceryList: EditGroceryListBloc.Factory,
+    private val releaseNotes: ReleaseNotesBloc.Factory,
+    private val whatsNewService: WhatsNewService,
 ) : RootBloc, BlocContext by context {
 
     init {
         createScope().launch { featureFlags.refresh() }
+        // Raises the What's New sheet (shown by the app-root host) on a release's first launch.
+        createScope().launch { whatsNewService.checkForNewRelease() }
     }
 
     private val initialBottomNavTab: BottomNavBloc.Tab? =
@@ -310,6 +316,19 @@ class RootBlocImpl(
                         ),
                 )
 
+            Configuration.ReleaseNotes ->
+                RootBloc.Child.ReleaseNotes(
+                    bloc =
+                        releaseNotes.create(
+                            context = context,
+                            output = { output ->
+                                when (output) {
+                                    ReleaseNotesBloc.Output.Back -> navigation.pop()
+                                }
+                            },
+                        ),
+                )
+
             Configuration.ManageFamily ->
                 RootBloc.Child.ManageFamily(
                     bloc =
@@ -488,6 +507,10 @@ class RootBlocImpl(
 
             BottomNavBloc.Output.OpenNotifications -> {
                 navigation.bringToFront(Configuration.Notifications)
+            }
+
+            BottomNavBloc.Output.OpenWhatsNew -> {
+                navigation.bringToFront(Configuration.ReleaseNotes)
             }
 
             BottomNavBloc.Output.OpenManageFamily -> {
@@ -824,6 +847,8 @@ class RootBlocImpl(
         @Serializable data object ManageProfile : Configuration()
 
         @Serializable data object Notifications : Configuration()
+
+        @Serializable data object ReleaseNotes : Configuration()
 
         @Serializable data object ManageFamily : Configuration()
 

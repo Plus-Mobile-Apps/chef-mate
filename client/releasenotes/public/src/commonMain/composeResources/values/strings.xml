@@ -1,0 +1,9 @@
+<resources>
+    <string name="whats_new_title">What’s new</string>
+    <string name="whats_new_done">Got it</string>
+    <string name="release_notes_version">Version {version}</string>
+    <string name="release_notes_empty_title">No release notes yet</string>
+    <string name="release_notes_empty_message">Highlights from each update will show up here.</string>
+    <string name="release_notes_error">Couldn’t load release notes.</string>
+    <string name="release_notes_retry">Try again</string>
+</resources>

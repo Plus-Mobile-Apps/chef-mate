@@ -73,6 +73,7 @@ struct RedesignRootView: View {
             .globalHosts(
                 toastService: RootBlocProvider.shared.toastService,
                 reviewService: RootBlocProvider.shared.inAppReviewService,
+                whatsNewService: RootBlocProvider.shared.whatsNewService,
                 // Pushed entries hide the tab bar; only the bare tab content shows it.
                 bottomInset: bottomNav != nil && pushed.isEmpty ? BottomNavView.tabBarHeight : 0,
                 // A full-screen cover hides this overlay; the cover shows toasts itself.
@@ -380,6 +381,8 @@ struct StackEntryView: View {
                 ManageProfileView(bloc: profile.bloc)
             } else if let notifications = child as? RootBlocChild.Notifications {
                 NotificationsView(bloc: notifications.bloc)
+            } else if let releaseNotes = child as? RootBlocChild.ReleaseNotes {
+                ReleaseNotesView(bloc: releaseNotes.bloc)
             } else if let devSettings = child as? RootBlocChild.DeveloperSettings {
                 DeveloperSettingsView(bloc: devSettings.bloc)
             } else if let flags = child as? RootBlocChild.FeatureFlags {

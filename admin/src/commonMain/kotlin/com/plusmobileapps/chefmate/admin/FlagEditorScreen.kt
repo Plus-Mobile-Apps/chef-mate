@@ -170,7 +170,7 @@ fun FlagEditorPane(draft: FlagDraft, onCancel: () -> Unit, onSave: (AdminFeature
  * Ctrl/⌘ S saves; Escape closes, but only when nothing has been edited so a stray key press can't
  * throw away work.
  */
-private fun Modifier.editorShortcuts(
+internal fun Modifier.editorShortcuts(
     dirty: Boolean,
     onSave: () -> Unit,
     onCancel: () -> Unit,
@@ -401,7 +401,7 @@ private fun Modifier.columnWeight(scope: ColumnsScope): Modifier =
     scope.rowScope?.run { this@columnWeight.weight(1f) } ?: this.fillMaxWidth()
 
 @Composable
-private fun LabeledSwitch(checked: Boolean, label: String, onCheckedChange: (Boolean) -> Unit) {
+internal fun LabeledSwitch(checked: Boolean, label: String, onCheckedChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(checked = checked, onCheckedChange = onCheckedChange)
         Text(

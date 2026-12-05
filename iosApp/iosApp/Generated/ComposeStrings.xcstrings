@@ -505,6 +505,22 @@
         }
       }
     },
+    "app_settings_legacy_ui" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Use legacy UI" }
+        }
+      }
+    },
+    "app_settings_legacy_ui_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Switch back to the previous iOS design. Takes effect the next time you open the app." }
+        }
+      }
+    },
     "app_settings_navigation_section" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -526,22 +542,6 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Recipes" }
-        }
-      }
-    },
-    "app_settings_swiftui_redesign" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "New iOS design" }
-        }
-      }
-    },
-    "app_settings_swiftui_redesign_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Try the redesigned native iOS app. Takes effect the next time you open the app." }
         }
       }
     },
@@ -1793,6 +1793,14 @@
         }
       }
     },
+    "dev_reset_whats_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reset What’s New" }
+        }
+      }
+    },
     "dev_restart_required_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1846,6 +1854,22 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "User {index}: {email}" }
+        }
+      }
+    },
+    "dev_whats_new_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn’t load release notes: {error}" }
+        }
+      }
+    },
+    "dev_whats_new_no_notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No published release notes for version {version} on this platform." }
         }
       }
     },
@@ -7267,6 +7291,46 @@
         }
       }
     },
+    "release_notes_empty_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Highlights from each update will show up here." }
+        }
+      }
+    },
+    "release_notes_empty_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "No release notes yet" }
+        }
+      }
+    },
+    "release_notes_error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn’t load release notes." }
+        }
+      }
+    },
+    "release_notes_retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Try again" }
+        }
+      }
+    },
+    "release_notes_version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Version {version}" }
+        }
+      }
+    },
     "review_prompt_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7352,6 +7416,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "View Onboarding Again" }
+        }
+      }
+    },
+    "settings_whats_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "What’s New" }
         }
       }
     },
@@ -7528,6 +7600,22 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "What’s Cooking" }
+        }
+      }
+    },
+    "whats_new_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Got it" }
+        }
+      }
+    },
+    "whats_new_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "What’s new" }
         }
       }
     }

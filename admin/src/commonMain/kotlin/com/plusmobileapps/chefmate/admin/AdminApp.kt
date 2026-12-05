@@ -6,7 +6,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -17,11 +19,16 @@ fun AdminApp() {
     val client = remember { createAdminSupabaseClient() }
     val auth = remember { AdminAuth(client) }
     val repo = remember { SupabaseFeatureFlagAdminRepository(client) }
-    AdminRoot(auth = auth, repo = repo)
+    val releaseNotesRepo = remember { SupabaseReleaseNotesAdminRepository(client) }
+    AdminRoot(auth = auth, repo = repo, releaseNotesRepo = releaseNotesRepo)
 }
 
 @Composable
-fun AdminRoot(auth: AdminAuth, repo: FeatureFlagAdminRepository) {
+fun AdminRoot(
+    auth: AdminAuth,
+    repo: FeatureFlagAdminRepository,
+    releaseNotesRepo: ReleaseNotesAdminRepository,
+) {
     AdminTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             ProvideWidthClass {
@@ -30,7 +37,18 @@ fun AdminRoot(auth: AdminAuth, repo: FeatureFlagAdminRepository) {
                 when (val current = status) {
                     is SessionStatus.Authenticated ->
                         AdminAccessGate(auth = auth, userId = current.session.user?.id) {
-                            DashboardScreen(repo = repo, onSignOut = { auth.signOut() })
+                            var section by remember { mutableStateOf(AdminSection.FeatureFlags) }
+                            AdminShell(section = section, onSectionChange = { section = it }) {
+                                when (section) {
+                                    AdminSection.FeatureFlags ->
+                                        DashboardScreen(repo = repo, onSignOut = { auth.signOut() })
+                                    AdminSection.ReleaseNotes ->
+                                        ReleaseNotesScreen(
+                                            repo = releaseNotesRepo,
+                                            onSignOut = { auth.signOut() },
+                                        )
+                                }
+                            }
                         }
                     is SessionStatus.Initializing ->
                         Box(Modifier.fillMaxSize(), Alignment.Center) { AdminLoadingIndicator() }

@@ -43,6 +43,7 @@ import chefmate.client.developer_settings.public.generated.resources.dev_picker_
 import chefmate.client.developer_settings.public.generated.resources.dev_premium_subscription
 import chefmate.client.developer_settings.public.generated.resources.dev_premium_subscription_subtitle
 import chefmate.client.developer_settings.public.generated.resources.dev_reset_coach_marks
+import chefmate.client.developer_settings.public.generated.resources.dev_reset_whats_new
 import chefmate.client.developer_settings.public.generated.resources.dev_restart_required_message
 import chefmate.client.developer_settings.public.generated.resources.dev_restart_required_title
 import chefmate.client.developer_settings.public.generated.resources.dev_sign_in_error_title
@@ -160,6 +161,11 @@ fun DeveloperSettingsScreen(bloc: DeveloperSettingsBloc, modifier: Modifier = Mo
                 DeveloperRow(
                     title = Res.string.dev_reset_coach_marks.asTextData(),
                     onClick = bloc::onClearCoachMarksClicked,
+                )
+                HorizontalDivider()
+                DeveloperRow(
+                    title = Res.string.dev_reset_whats_new.asTextData(),
+                    onClick = bloc::onResetWhatsNewClicked,
                 )
             },
         )
@@ -366,7 +372,7 @@ val previewDeveloperSettingsBloc =
                     selectedUserIndex = 1,
                     currentUserEmail = "alice@chefmate.test",
                     isAuthenticated = true,
-                )
+                ),
             )
 
         override fun onBack() = Unit
@@ -396,4 +402,6 @@ val previewDeveloperSettingsBloc =
         override fun onClearCoachMarksClicked() = Unit
 
         override fun onCoachMarksResetConfirmationDismissed() = Unit
+
+        override fun onResetWhatsNewClicked() = Unit
     }
