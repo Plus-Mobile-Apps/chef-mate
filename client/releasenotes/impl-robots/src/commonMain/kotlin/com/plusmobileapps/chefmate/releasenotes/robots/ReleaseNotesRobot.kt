@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.plusmobileapps.chefmate.releasenotes.ReleaseNotesTestTags
@@ -25,13 +27,26 @@ class ReleaseNotesRobot(private val test: ComposeUiTest) {
         test.waitUntilExactlyOneExists(hasTestTag(ReleaseNotesTestTags.SCREEN))
     }
 
-    /** Scrolls [version]'s section into view (loading further pages as needed) and waits for it. */
+    /**
+     * Scrolls [version]'s section into view and waits for it. Later pages only load once the list
+     * is scrolled near its end, so while [version] isn't loaded yet this swipes up like a user
+     * would. Without that, a screen too short to show the whole first page never requests the next
+     * one.
+     */
     fun scrollToRelease(version: String): ReleaseNotesRobot = apply {
         val list = hasTestTag(ReleaseNotesTestTags.LIST) and onScreen
         test.waitUntilExactlyOneExists(list)
-        test.waitUntil(timeoutMillis = 5_000) {
-            runCatching { test.onNode(list).performScrollToKey(version) }.isSuccess
-        }
+        val found =
+            (1..MAX_SWIPES).any {
+                test.waitForIdle()
+                val scrolled = runCatching {
+                    test.onNode(list).performScrollToKey(version)
+                }
+                    .isSuccess
+                if (!scrolled) test.onNode(list).performTouchInput { swipeUp() }
+                scrolled
+            }
+        check(found) { "Release $version never appeared after $MAX_SWIPES swipes" }
         test.waitUntilExactlyOneExists(
             hasTestTag(ReleaseNotesTestTags.RELEASE_PREFIX + version) and onScreen,
         )
@@ -45,6 +60,8 @@ class ReleaseNotesRobot(private val test: ComposeUiTest) {
         test.waitUntilExactlyOneExists(hasTestTag(ReleaseNotesTestTags.EMPTY) and onScreen)
     }
 }
+
+private const val MAX_SWIPES = 30
 
 fun ComposeUiTest.releaseNotes(): ReleaseNotesRobot = ReleaseNotesRobot(this)
 
