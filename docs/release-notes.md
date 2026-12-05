@@ -36,6 +36,22 @@ values (
 
 Writes require an admin (a row in `admins`, the same allow-list as feature flags).
 
+### Admin dashboard
+
+The `:admin` dashboard (see [feature-flag-admin.md](feature-flag-admin.md)) has a **Releases**
+section, next to **Flags** in the navigation rail (bottom bar on phones), so you don't need SQL:
+
+- The list shows every row, drafts included, newest `released_at` first, with its Published/Draft
+  state, release date, item count, and platforms.
+- **New release** opens an editor: version (must match `versionName` exactly, and can't change
+  after creation because it's the primary key), a Published switch, a release date
+  (`YYYY-MM-DD`, defaulting to today in UTC; blank means now), platform chips (none = all), and an
+  ordered list of items with title, optional description, move up/down, and remove.
+- Creating a version that already has notes fails with a conflict error instead of overwriting it.
+- A published release needs at least one item; drafts can be saved empty.
+- Editing a row without touching its date keeps the exact `released_at` timestamp.
+- **Delete** asks first. To hide notes without losing them, unpublish instead.
+
 ## When the sheet shows
 
 `WhatsNewServiceImpl` runs once per launch, called from `RootBlocImpl`'s init:

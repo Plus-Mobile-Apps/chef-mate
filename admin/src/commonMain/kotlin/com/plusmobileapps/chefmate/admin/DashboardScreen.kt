@@ -405,7 +405,7 @@ private fun FlagList(
 }
 
 @Composable
-private fun EmptyMessage(text: String) {
+internal fun EmptyMessage(text: String) {
     Text(
         text,
         Modifier.padding(AdminDimens.paddingNormal),
@@ -522,7 +522,7 @@ private fun versionRange(flag: AdminFeatureFlag): String? {
 }
 
 @Composable
-private fun Pill(
+internal fun Pill(
     text: String,
     container: Color = MaterialTheme.colorScheme.secondaryContainer,
     content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
