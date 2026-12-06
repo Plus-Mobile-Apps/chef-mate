@@ -18,6 +18,8 @@ struct RecipeDetailView: View {
     /// A web page shown in the Safari sheet (source link or a link inside the recipe text).
     @State private var webPage: WebPage?
     @Namespace private var imageNamespace
+    /// Whether the in-content title has scrolled under the navigation bar, so the bar shows it.
+    @State private var titleScrolledAway = false
 
     init(bloc: RecipeDetailBloc) {
         self.bloc = bloc
@@ -39,7 +41,8 @@ struct RecipeDetailView: View {
                     imageNamespace: imageNamespace,
                     onImageClicked: bloc.onImageClicked,
                     onSourceClicked: { url in URL(string: url).map(handleLink) },
-                    onScaleChanged: { bloc.onScaleChanged(scale: $0) }
+                    onScaleChanged: { bloc.onScaleChanged(scale: $0) },
+                    titleScrolledAway: $titleScrolledAway
                 )
             }
         }
@@ -47,8 +50,11 @@ struct RecipeDetailView: View {
             handleLink(url)
             return .handled
         })
-        .navigationTitle(recipe.title)
-        .navigationBarTitleDisplayMode(.large)
+        // A native large title is single-line and truncates long recipe names, so the full title
+        // is drawn wrapping at the top of the content; the inline bar title only appears (and may
+        // truncate) once that header scrolls away.
+        .navigationTitle(titleScrolledAway || state.isLoading ? recipe.title : "")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { navigationActions(recipe) }
         .safeAreaInset(edge: .bottom) {
             if !state.isLoading { actionBar(state) }
@@ -256,7 +262,10 @@ private struct RecipeDetailContent: View {
     let onImageClicked: () -> Void
     let onSourceClicked: (String) -> Void
     let onScaleChanged: (Double) -> Void
+    @Binding var titleScrolledAway: Bool
 
+    /// Height of the wrapping title header, past which the navigation bar takes over the title.
+    @State private var titleHeight: CGFloat = 0
     /// Ingredient lines crossed off while cooking — screen-local, like on Android.
     @State private var crossedOut = Set<Int>()
     @State private var highlightedStep: Int?
@@ -271,6 +280,11 @@ private struct RecipeDetailContent: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ChefTheme.Spacing.small, pinnedViews: [.sectionHeaders]) {
                 VStack(alignment: .leading, spacing: ChefTheme.Spacing.normal) {
+                    Text(recipe.title)
+                        .font(.largeTitle.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
                     RecipeHero(
                         state: state,
                         imageNamespace: imageNamespace,
@@ -320,6 +334,11 @@ private struct RecipeDetailContent: View {
                 }
             }
             .padding(.bottom, ChefTheme.Spacing.large)
+        }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > max(titleHeight - 8, 0)
+        } action: { _, scrolledAway in
+            withAnimation(.snappy) { titleScrolledAway = scrolledAway }
         }
         // A different recipe (e.g. via a recipe link) starts with a clean slate.
         .onChange(of: recipe.id) {
