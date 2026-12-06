@@ -81,7 +81,8 @@ interface BottomNavBloc : BackHandlerOwner, BackClickBloc, ComposeScreen {
     }
 
     sealed class Output {
-        data class OpenRecipe(val recipeId: Long) : Output()
+        /** Open a recipe's detail; [title], when known, shows while the recipe loads. */
+        data class OpenRecipe(val recipeId: Long, val title: String? = null) : Output()
 
         data class OpenExtractedRecipe(
             val extracted: ExtractedRecipeData,
@@ -110,6 +111,9 @@ interface BottomNavBloc : BackHandlerOwner, BackClickBloc, ComposeScreen {
 
         /** Replay the onboarding flow, launched from the More tab. */
         data object OpenOnboarding : Output()
+
+        /** Open the release-notes history, launched from the More tab. */
+        data object OpenWhatsNew : Output()
 
         data class OpenUrl(val url: String) : Output()
 

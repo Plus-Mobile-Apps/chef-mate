@@ -47,4 +47,12 @@ class NotificationsBlocImpl(
     override fun onSignUpClicked() {
         output.onNext(Output.OpenSignUp)
     }
+
+    override fun onDefaultListSelected(listId: Long) {
+        viewModel.onDefaultListSelected(listId)
+    }
+
+    override fun onDefaultListPromptDismissed() {
+        viewModel.onDefaultListPromptDismissed()
+    }
 }

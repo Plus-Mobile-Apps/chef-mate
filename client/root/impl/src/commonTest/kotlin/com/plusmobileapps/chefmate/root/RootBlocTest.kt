@@ -22,6 +22,8 @@ import com.plusmobileapps.chefmate.recipe.core.root.RecipeRootBloc
 import com.plusmobileapps.chefmate.recipe.core.share.PublicRecipeBloc
 import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.recipe.exporter.ExportRecipesBloc
+import com.plusmobileapps.chefmate.releasenotes.ReleaseNotesBloc
+import com.plusmobileapps.chefmate.releasenotes.testing.FakeWhatsNewService
 import com.plusmobileapps.chefmate.settings.root.SettingsRootBloc
 import com.plusmobileapps.chefmate.testing.TestBlocContext
 import com.russhwolf.settings.MapSettings
@@ -61,6 +63,8 @@ class RootBlocTest {
     var exportRecipesProps: ExportRecipesBloc.Props? = null
     var bottomNavInitialTab: BottomNavBloc.Tab? = null
     var onboardingOutput: Consumer<OnboardingRootBloc.Output> = Consumer {}
+    var releaseNotesOutput: Consumer<ReleaseNotesBloc.Output> = Consumer {}
+    val whatsNewService = FakeWhatsNewService()
     var onboardingProps: OnboardingRootBloc.Props? = null
     val authRepository = FakeAuthenticationRepository()
     lateinit var onboardingRepository: OnboardingRepository
@@ -158,6 +162,11 @@ class RootBlocTest {
             },
             editRecipeBook = { _, _, _ -> mock() },
             editGroceryList = { _, _, _ -> mock() },
+            releaseNotes = { _, output ->
+                releaseNotesOutput = output
+                mock()
+            },
+            whatsNewService = whatsNewService,
         )
 
     val rootBloc = createRoot(context = context)
@@ -299,6 +308,14 @@ class RootBlocTest {
     }
 
     @Test
+    fun When_bottom_nav_outputs_open_recipe_with_title_Then_detail_props_carry_it() {
+        bottomNavOutput.onNext(BottomNavBloc.Output.OpenRecipe(123L, title = "Pancakes"))
+        val props = recipeProps as RecipeRootBloc.Props.Detail
+        props.recipeId shouldBe 123L
+        props.initialTitle shouldBe "Pancakes"
+    }
+
+    @Test
     fun When_bottom_nav_outputs_open_recipe_Then_recipe_root_shown_with_detail_props() {
         bottomNavOutput.onNext(BottomNavBloc.Output.OpenRecipe(123L))
         rootBloc.instance() should instanceOf<RootBloc.Child.RecipeRoot>()
@@ -364,6 +381,26 @@ class RootBlocTest {
         bottomNavOutput.onNext(BottomNavBloc.Output.OpenNotifications)
         rootBloc.instance() should instanceOf<RootBloc.Child.Notifications>()
         notificationsOutput.onNext(NotificationsBloc.Output.Back)
+        rootBloc.instance() should instanceOf<RootBloc.Child.BottomNavigation>()
+    }
+
+    @Test
+    fun When_initialized_Then_whats_new_checks_for_a_new_release() {
+        rootBloc // instantiate
+        whatsNewService.checkCount shouldBe 1
+    }
+
+    @Test
+    fun When_bottom_nav_outputs_open_whats_new_Then_release_notes_is_shown() {
+        bottomNavOutput.onNext(BottomNavBloc.Output.OpenWhatsNew)
+        rootBloc.instance() should instanceOf<RootBloc.Child.ReleaseNotes>()
+        rootBloc.state.value.backStack.size shouldBe 1
+    }
+
+    @Test
+    fun Given_release_notes_When_back_outputted_Then_bottom_nav_is_shown() {
+        bottomNavOutput.onNext(BottomNavBloc.Output.OpenWhatsNew)
+        releaseNotesOutput.onNext(ReleaseNotesBloc.Output.Back)
         rootBloc.instance() should instanceOf<RootBloc.Child.BottomNavigation>()
     }
 
@@ -474,7 +511,7 @@ class RootBlocTest {
         bottomNavOutput.onNext(BottomNavBloc.Output.OpenDeveloperSettings)
         rootBloc.instance() should instanceOf<RootBloc.Child.DeveloperSettings>()
         developerSettingsOutput.onNext(
-            com.plusmobileapps.chefmate.devsettings.DeveloperSettingsBloc.Output.OpenFeatureFlags
+            com.plusmobileapps.chefmate.devsettings.DeveloperSettingsBloc.Output.OpenFeatureFlags,
         )
         rootBloc.instance() should instanceOf<RootBloc.Child.FeatureFlags>()
     }
@@ -633,6 +670,37 @@ class RootBlocTest {
         root.state.value.backStack.size shouldBe 1
         root.state.value.backStack.first().instance should
             instanceOf<RootBloc.Child.BottomNavigation>()
+    }
+
+    @Test
+    fun Given_public_recipe_preview_is_gone_When_it_resolves_late_Then_bottom_nav_is_kept() {
+        // A late result used to drop whatever was on top — here the bottom nav itself — leaving the
+        // recipe as the only entry, so back did nothing.
+        val uuid = "315be76b-96d6-4155-8667-1a5d6019339a"
+        rootBloc.handleDeepLink("https://chefmate.plusmobileapps.com/recipe/$uuid")
+        val staleOutput = publicRecipeOutput
+        rootBloc.onBackClicked()
+
+        staleOutput.onNext(PublicRecipeBloc.Output.OpenRecipe(recipeId = 7L))
+
+        rootBloc.state.value.items.map { it.instance }.single() should
+            instanceOf<RootBloc.Child.BottomNavigation>()
+    }
+
+    @Test
+    fun Given_public_recipe_preview_is_covered_When_it_resolves_Then_only_the_preview_is_replaced() {
+        val uuid = "315be76b-96d6-4155-8667-1a5d6019339a"
+        rootBloc.handleDeepLink("https://chefmate.plusmobileapps.com/recipe/$uuid")
+        rootBloc.handleDeepLink("https://chefmate.plusmobileapps.com/notifications")
+
+        publicRecipeOutput.onNext(PublicRecipeBloc.Output.OpenRecipe(recipeId = 7L))
+
+        val stack = rootBloc.state.value.items.map { it.instance }
+        stack.size shouldBe 3
+        stack[0] should instanceOf<RootBloc.Child.BottomNavigation>()
+        stack[1] should instanceOf<RootBloc.Child.Notifications>()
+        stack[2] should instanceOf<RootBloc.Child.RecipeRoot>()
+        recipeProps shouldBe RecipeRootBloc.Props.Detail(recipeId = 7L)
     }
 
     @Test

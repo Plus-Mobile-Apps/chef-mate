@@ -48,6 +48,12 @@ interface DeveloperSettingsBloc : ComposeScreen {
 
     fun onCoachMarksResetConfirmationDismissed()
 
+    /**
+     * Forget that this version's What's New sheet was seen and check again now. The sheet opens if
+     * there are notes; otherwise a toast says why not (no notes for this version, or the error).
+     */
+    fun onResetWhatsNewClicked()
+
     data class Model(
         val currentEnvironment: Environment = Environment.PROD,
         val availableUsers: ImmutableList<TestUser> = persistentListOf(),

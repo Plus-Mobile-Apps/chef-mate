@@ -9,6 +9,7 @@ import com.plusmobileapps.chefmate.fakes.TestAuthenticationRepository
 import com.plusmobileapps.chefmate.fakes.TestFamilyRecipeBookRepository
 import com.plusmobileapps.chefmate.fakes.TestFamilyRepository
 import com.plusmobileapps.chefmate.fakes.TestFeatureFlags
+import com.plusmobileapps.chefmate.fakes.TestReleaseNotesRepository
 import com.plusmobileapps.chefmate.fakes.TestSubscriptionRepository
 import com.plusmobileapps.chefmate.fakes.TestVoiceAssistantProvider
 
@@ -22,6 +23,7 @@ interface TestApplicationComponent : ApplicationComponent {
     val testFamilyRecipeBookRepository: TestFamilyRecipeBookRepository
     val testSubscriptionRepository: TestSubscriptionRepository
     val browserBookmarkRepository: BrowserBookmarkRepository
+    val testReleaseNotesRepository: TestReleaseNotesRepository
     val testVoiceAssistantProvider: TestVoiceAssistantProvider
 }
 

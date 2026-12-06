@@ -69,6 +69,7 @@ fun runRootBlocTest(
             rootBloc = app.createRootBloc(),
             toastService = app.toastService,
             inAppReviewService = app.inAppReviewService,
+            whatsNewService = app.whatsNewService,
         )
     }
     block(app)

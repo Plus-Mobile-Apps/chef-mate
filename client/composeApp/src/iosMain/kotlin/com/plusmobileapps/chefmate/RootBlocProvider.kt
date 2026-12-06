@@ -2,6 +2,7 @@ package com.plusmobileapps.chefmate
 
 import com.arkivanov.decompose.ComponentContext
 import com.plusmobileapps.chefmate.di.IosApplicationComponent
+import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import com.plusmobileapps.chefmate.review.InAppReviewService
 import com.plusmobileapps.chefmate.root.DeepLink
 import com.plusmobileapps.chefmate.root.RootBloc
@@ -27,6 +28,13 @@ object RootBlocProvider {
         private set
 
     /**
+     * The app-scoped [WhatsNewService], threaded the same way so the What's New host (Compose or
+     * the SwiftUI shell's) observes the instance the root BLoC checks on launch.
+     */
+    lateinit var whatsNewService: WhatsNewService
+        private set
+
+    /**
      * Bridge that serves grocery data to the watch companion and applies its actions over
      * WatchConnectivity — the phone is the source of truth; the watch holds no Kotlin/Supabase. Set
      * by [buildRootBloc] (always called before the UI is created) and read by the Swift
@@ -43,6 +51,16 @@ object RootBlocProvider {
     val watchDataBridgeOrNull: WatchDataBridge?
         get() = if (::watchDataBridge.isInitialized) watchDataBridge else null
 
+    /**
+     * Whether Swift should launch the native SwiftUI shell (the default) instead of the legacy
+     * Compose UI (the Settings → Use legacy UI toggle,
+     * [com.plusmobileapps.chefmate.settings.BetaPreferences.isLegacyUiEnabled]). Snapshotted once
+     * by [buildRootBloc], so the shell never swaps mid-session; a change lands on the next cold
+     * start.
+     */
+    var useSwiftUiRedesign: Boolean = false
+        private set
+
     fun buildRootBloc(
         componentContext: ComponentContext,
         application: UIApplication,
@@ -52,7 +70,9 @@ object RootBlocProvider {
             createGraphFactory<IosApplicationComponent.Factory>().create(application)
         toastService = applicationComponent.toastService
         inAppReviewService = applicationComponent.inAppReviewService
+        whatsNewService = applicationComponent.whatsNewService
         watchDataBridge = applicationComponent.watchDataBridge
+        useSwiftUiRedesign = !applicationComponent.betaPreferences.isLegacyUiEnabled.value
         return applicationComponent.rootBlocFactory.create(
             context = DefaultBlocContext(componentContext = componentContext),
             deepLink = DeepLink.parse(deepLinkUrl),

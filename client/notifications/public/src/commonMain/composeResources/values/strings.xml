@@ -11,4 +11,8 @@
     <string name="notifications_signed_out">Sign in to see invitations addressed to your account.</string>
     <string name="notifications_accept_error">Couldn’t accept the invitation. Please try again.</string>
     <string name="notifications_decline_error">Couldn’t decline the invitation. Please try again.</string>
+    <string name="notifications_default_list_title">Choose your default grocery list</string>
+    <string name="notifications_default_list_message">You joined “{family}”. Pick the list new grocery items should go to by default. You can change it anytime from the grocery list.</string>
+    <string name="notifications_default_list_keep">Not now</string>
+    <string name="notifications_default_list_family_label">{family} family list</string>
 </resources>

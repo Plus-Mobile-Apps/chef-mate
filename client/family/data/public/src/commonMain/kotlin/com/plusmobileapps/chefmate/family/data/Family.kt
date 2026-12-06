@@ -48,4 +48,10 @@ data class FamilyMember(
 }
 
 /** A pending invite to join a family, addressed to the current user. */
-data class FamilyInvite(val memberId: String, val familyName: String, val role: FamilyRole)
+data class FamilyInvite(
+    val memberId: String,
+    val familyName: String,
+    val role: FamilyRole,
+    /** Remote id of the family, used to find its shared lists once the invite is accepted. */
+    val familyId: String? = null,
+)

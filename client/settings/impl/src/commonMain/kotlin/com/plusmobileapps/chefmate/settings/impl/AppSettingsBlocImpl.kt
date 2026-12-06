@@ -86,4 +86,8 @@ class AppSettingsBlocImpl(
     override fun onGroceryCategoryRulesClicked() {
         output.onNext(Output.OpenGroceryCategoryRules)
     }
+
+    override fun onLegacyUiChanged(enabled: Boolean) {
+        viewModel.setLegacyUiEnabled(enabled)
+    }
 }

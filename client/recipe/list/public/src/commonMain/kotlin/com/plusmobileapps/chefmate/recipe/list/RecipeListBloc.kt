@@ -2,6 +2,7 @@ package com.plusmobileapps.chefmate.recipe.list
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.recipe.data.BuiltinCategory
@@ -15,7 +16,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.StateFlow
 
-interface RecipeListBloc : ComposeScreen {
+interface RecipeListBloc : BackHandlerOwner, ComposeScreen {
     val state: StateFlow<Model>
 
     @Composable
@@ -193,7 +194,11 @@ interface RecipeListBloc : ComposeScreen {
     }
 
     sealed class Output {
-        data class OpenRecipe(val recipeId: Long) : Output()
+        /**
+         * Open a recipe's detail. [title] is what the list already shows, handed on so the detail
+         * screen can show it while the full recipe loads.
+         */
+        data class OpenRecipe(val recipeId: Long, val title: String? = null) : Output()
 
         object AddNewRecipe : Output()
 

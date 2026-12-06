@@ -127,7 +127,7 @@ class GroceryListBlocTest {
                             GroceryGroup(
                                 category = GroceryCategory.PRODUCE,
                                 items = items.toImmutableList(),
-                            )
+                            ),
                         ),
                     hasNoRecipeItems = true,
                 )
@@ -391,7 +391,7 @@ class GroceryListBlocTest {
                         displayName = "Spinach",
                         category = GroceryCategory.PRODUCE,
                     ),
-                )
+                ),
             )
             awaitItem().autocompleteSuggestions shouldBe emptyList()
 
@@ -413,8 +413,8 @@ class GroceryListBlocTest {
                         name = "Eggs",
                         displayName = "Eggs",
                         category = GroceryCategory.DAIRY,
-                    )
-                )
+                    ),
+                ),
             )
             awaitItem()
 
@@ -439,8 +439,8 @@ class GroceryListBlocTest {
                         name = "Eggs",
                         displayName = "Eggs",
                         category = GroceryCategory.DAIRY,
-                    )
-                )
+                    ),
+                ),
             )
             awaitItem()
 
@@ -492,8 +492,8 @@ class GroceryListBlocTest {
                         name = "Eggs",
                         displayName = "Eggs",
                         category = GroceryCategory.DAIRY,
-                    )
-                )
+                    ),
+                ),
             )
             awaitItem()
 
@@ -746,5 +746,18 @@ class GroceryListBlocTest {
         bloc.onDeleteListClicked(party)
 
         selectionRepository.lastSelectedListId shouldBe 1L
+    }
+
+    @Test
+    fun When_current_list_is_picked_elsewhere_Then_grocery_tab_follows_it() = runTest {
+        every { repository.getGroceries(2L) } returns flowOf(emptyList())
+        groceryLists.emit(listOf(weekly, party))
+        bloc.state.value.selectedList shouldBe weekly
+
+        // e.g. chosen on the add-to-grocery-list sheet
+        selectionRepository.select(2L)
+
+        bloc.state.value.selectedList shouldBe party
+        bloc.state.value.currentUserRole shouldBe ListRole.VIEWER
     }
 }

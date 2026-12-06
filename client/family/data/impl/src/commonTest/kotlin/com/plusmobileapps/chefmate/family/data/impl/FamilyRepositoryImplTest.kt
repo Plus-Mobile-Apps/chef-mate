@@ -141,11 +141,18 @@ class FamilyRepositoryImplTest {
                         familyId = "f9",
                         familyName = "Garcias",
                         role = "admin",
-                    )
+                    ),
                 )
 
             repository.pendingInvites() shouldBe
-                listOf(FamilyInvite(memberId = "m9", familyName = "Garcias", FamilyRole.ADMIN))
+                listOf(
+                    FamilyInvite(
+                        memberId = "m9",
+                        familyName = "Garcias",
+                        role = FamilyRole.ADMIN,
+                        familyId = "f9",
+                    ),
+                )
         }
 
     @Test

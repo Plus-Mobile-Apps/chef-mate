@@ -50,6 +50,9 @@ interface SettingsBloc : ComposeScreen {
 
     fun onReplayOnboardingClicked()
 
+    /** Open the history of release notes (Settings → What's new). */
+    fun onWhatsNewClicked()
+
     data class Model(
         val isAuthenticated: Boolean = false,
         /**
@@ -102,6 +105,9 @@ interface SettingsBloc : ComposeScreen {
 
         /** Replay the first-run onboarding flow from the More tab. */
         data object OpenOnboarding : Output()
+
+        /** Open the release-notes history. */
+        data object OpenWhatsNew : Output()
 
         data class OpenUrl(val url: String) : Output()
     }

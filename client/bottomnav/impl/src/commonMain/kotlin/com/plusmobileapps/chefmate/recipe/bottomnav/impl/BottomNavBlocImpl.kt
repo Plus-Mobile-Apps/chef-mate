@@ -180,7 +180,7 @@ class BottomNavBlocImpl(
                 this.output.onNext(BottomNavBloc.Output.AddNewRecipe)
             }
             is RecipeListBloc.Output.OpenRecipe -> {
-                this.output.onNext(BottomNavBloc.Output.OpenRecipe(output.recipeId))
+                this.output.onNext(BottomNavBloc.Output.OpenRecipe(output.recipeId, output.title))
             }
             RecipeListBloc.Output.OpenBrowser -> {
                 onTabSelected(BottomNavBloc.Tab.BROWSER)
@@ -196,7 +196,7 @@ class BottomNavBlocImpl(
                     BottomNavBloc.Output.OpenExtractedRecipe(
                         extracted = output.extracted,
                         consumePendingPhoto = true,
-                    )
+                    ),
                 )
             }
             is RecipeListBloc.Output.OpenEditRecipeBook -> {
@@ -249,6 +249,7 @@ class BottomNavBlocImpl(
             SettingsBloc.Output.OpenAiChat -> BottomNavBloc.Output.OpenAiChat
             SettingsBloc.Output.OpenDeveloperSettings -> BottomNavBloc.Output.OpenDeveloperSettings
             SettingsBloc.Output.OpenOnboarding -> BottomNavBloc.Output.OpenOnboarding
+            SettingsBloc.Output.OpenWhatsNew -> BottomNavBloc.Output.OpenWhatsNew
             is SettingsBloc.Output.OpenUrl -> BottomNavBloc.Output.OpenUrl(output.url)
         }.let { this.output.onNext(it) }
     }
