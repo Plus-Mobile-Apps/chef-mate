@@ -326,29 +326,39 @@ private struct SplitWideBody: View {
         GeometryReader { geometry in
             let handleWidth: CGFloat = 16
             let available = max(geometry.size.width - handleWidth, 1)
-            HStack(spacing: 0) {
-                column(title: ComposeStrings["cook_mode_ingredients"]) { lines.ingredientRows }
-                    .frame(width: available * ingredientsFraction)
-                dragHandle(available: available)
-                    .frame(width: handleWidth)
-                column(title: ComposeStrings["cook_mode_directions"]) { lines.directionRows }
+            VStack(spacing: 0) {
+                // One header row across both columns and the handle gap, so its bar material reaches
+                // up behind the navigation bar unbroken and the divider starts below it.
+                HStack(spacing: 0) {
+                    CookSectionHeader(title: ComposeStrings["cook_mode_ingredients"], hasBackground: false)
+                        .frame(width: available * ingredientsFraction)
+                    Color.clear.frame(width: handleWidth)
+                    CookSectionHeader(title: ComposeStrings["cook_mode_directions"], hasBackground: false)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .background(.bar)
+                .overlay(alignment: .bottom) { Divider() }
+                HStack(spacing: 0) {
+                    column { lines.ingredientRows }
+                        .frame(width: available * ingredientsFraction)
+                    dragHandle(available: available)
+                        .frame(width: handleWidth)
+                    column { lines.directionRows }
+                }
             }
         }
     }
 
-    /// The header sits above the scroll view rather than pinned inside it: two side-by-side scroll
-    /// views under one navigation bar each draw their own edge effect, and in landscape lines still
-    /// slipped past a pinned header into the bar behind the title. Here the lines stop at the header,
-    /// and the header's bar material reaches up behind the navigation bar.
-    private func column<Rows: View>(title: String, @ViewBuilder rows: () -> Rows) -> some View {
-        VStack(spacing: 0) {
-            CookSectionHeader(title: title)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
-                    rows()
-                }
-                .padding(.bottom, ChefTheme.Spacing.normal)
+    /// The headers sit above the scroll views rather than pinned inside them: two side-by-side
+    /// scroll views under one navigation bar each draw their own edge effect, and in landscape lines
+    /// still slipped past a pinned header into the bar behind the title. Here the lines stop at the
+    /// header row.
+    private func column<Rows: View>(@ViewBuilder rows: () -> Rows) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
+                rows()
             }
+            .padding(.bottom, ChefTheme.Spacing.normal)
         }
     }
 
@@ -371,20 +381,27 @@ private struct SplitWideBody: View {
     }
 }
 
-/// A pinned section header on the bar material, so lines scroll under it.
+/// A pinned section header on the bar material, so lines scroll under it. `hasBackground: false`
+/// leaves the material and divider to a containing row (the wide split's shared header).
 private struct CookSectionHeader: View {
     let title: String
+    var hasBackground = true
 
     var body: some View {
-        Text(title)
+        let label = Text(title)
             .font(.headline)
             .foregroundStyle(ChefTheme.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, ChefTheme.Spacing.normal)
             .padding(.vertical, 12)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
             .accessibilityAddTraits(.isHeader)
+        if hasBackground {
+            label
+                .background(.bar)
+                .overlay(alignment: .bottom) { Divider() }
+        } else {
+            label
+        }
     }
 }
 
