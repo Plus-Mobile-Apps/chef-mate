@@ -15,6 +15,8 @@ kotlin {
             implementation(projects.client.auth.data.public)
             implementation(projects.client.auth.usecase.public)
             implementation(projects.client.recipe.data.public)
+            implementation(projects.client.releasenotes.public)
+            implementation(projects.client.toast.public)
             implementation(compose.components.resources)
         }
         commonTest.dependencies { implementation(projects.client.auth.data.testing) }

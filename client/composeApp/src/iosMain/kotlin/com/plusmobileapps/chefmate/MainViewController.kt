@@ -25,7 +25,7 @@ object MainViewController {
                 // field sits under the keyboard, which briefly shoves the app bar off screen
                 // before the insets catch up — e.g. focusing the grocery list's add row.
                 onFocusBehavior = OnFocusBehavior.DoNothing
-            }
+            },
         ) {
             PredictiveBackGestureOverlay(
                 backDispatcher = backDispatcher,
@@ -41,6 +41,7 @@ object MainViewController {
                     rootBloc = rootBloc,
                     toastService = RootBlocProvider.toastService,
                     inAppReviewService = RootBlocProvider.inAppReviewService,
+                    whatsNewService = RootBlocProvider.whatsNewService,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

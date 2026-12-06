@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.plusmobileapps.chefmate.settings.SettingsTestTags
 
@@ -34,6 +35,12 @@ class MoreRobot(private val test: ComposeUiTest) {
     fun clickNotificationsRow(): MoreRobot = clickRow("Notifications")
 
     fun clickManageFamilyRow(): MoreRobot = clickRow("Manage Family")
+
+    fun clickWhatsNewRow(): MoreRobot = apply {
+        val row = hasTestTag(SettingsTestTags.WHATS_NEW_ROW) and onScreen
+        test.waitUntilExactlyOneExists(row)
+        test.onNode(row).performScrollTo().performClick()
+    }
 
     fun assertManageFamilyRowShown(): MoreRobot = apply {
         test.waitUntilExactlyOneExists(hasTestTag(SettingsTestTags.MANAGE_FAMILY_ROW))

@@ -4,19 +4,23 @@ import ComposeApp
 
 extension View {
     /// The app-wide hosts that the Compose `App` composable provides on the other UI path: the
-    /// `ToastService` overlay and the in-app review prompt. Apply once, at the root of the shell.
+    /// `ToastService` overlay, the in-app review prompt and the What's New sheet. Apply once, at the root of the shell.
     /// `bottomInset` lifts toasts over the tab bar while it is showing; screens with their own
     /// bottom toolbar add theirs with `toastClearance(_:)`. `showsToasts` is false while a
     /// full-screen cover hides this overlay (the cover shows them with `toastOverlay`).
     func globalHosts(
         toastService: ToastService,
         reviewService: InAppReviewService,
+        whatsNewService: WhatsNewService,
         bottomInset: CGFloat,
         showsToasts: Bool = true
     ) -> some View {
         toastOverlay(toastService: toastService, bottomInset: bottomInset, isEnabled: showsToasts)
             .background {
                 ReviewHost(service: reviewService)
+            }
+            .background {
+                WhatsNewHost(service: whatsNewService)
             }
     }
 

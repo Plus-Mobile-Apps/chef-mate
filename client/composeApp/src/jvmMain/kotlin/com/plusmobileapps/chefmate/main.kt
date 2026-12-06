@@ -201,6 +201,7 @@ fun main(args: Array<String>) {
                         rootBloc = rootBloc,
                         toastService = appComponent.toastService,
                         inAppReviewService = appComponent.inAppReviewService,
+                        whatsNewService = appComponent.whatsNewService,
                     )
                 }
                 val updateState by updater.state.collectAsState()

@@ -83,4 +83,8 @@ class DeveloperSettingsBlocImpl(
     override fun onCoachMarksResetConfirmationDismissed() {
         viewModel.dismissCoachMarksResetConfirmation()
     }
+
+    override fun onResetWhatsNewClicked() {
+        viewModel.resetWhatsNew()
+    }
 }

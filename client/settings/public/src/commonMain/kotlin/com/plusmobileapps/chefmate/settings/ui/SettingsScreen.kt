@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Replay
@@ -71,6 +72,7 @@ import chefmate.client.settings.public.generated.resources.settings_guest_banner
 import chefmate.client.settings.public.generated.resources.settings_manage_family
 import chefmate.client.settings.public.generated.resources.settings_notifications
 import chefmate.client.settings.public.generated.resources.settings_replay_onboarding
+import chefmate.client.settings.public.generated.resources.settings_whats_new
 import chefmate.client.settings.public.generated.resources.sign_in
 import chefmate.client.settings.public.generated.resources.sign_out
 import chefmate.client.settings.public.generated.resources.sign_out_confirmation_cancel
@@ -132,8 +134,8 @@ fun SettingsScreen(bloc: SettingsBloc, modifier: Modifier = Modifier) {
                 .testTag(SettingsTestTags.SCREEN)
                 .then(
                     if (hasProfile) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                    else Modifier
-                )
+                    else Modifier,
+                ),
     ) {
         if (hasProfile) {
             val collapseRangePx =
@@ -152,7 +154,7 @@ fun SettingsScreen(bloc: SettingsBloc, modifier: Modifier = Modifier) {
             )
         }
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
         ) {
             when {
                 // Anonymous Supabase session — they're authenticated under the hood (so cloud
@@ -217,6 +219,13 @@ fun SettingsScreen(bloc: SettingsBloc, modifier: Modifier = Modifier) {
                 name = Res.string.settings_replay_onboarding.asTextData(),
                 icon = Icons.Outlined.Replay,
                 onClick = bloc::onReplayOnboardingClicked,
+            )
+            HorizontalDivider()
+            SettingsRow(
+                name = Res.string.settings_whats_new.asTextData(),
+                icon = Icons.Outlined.NewReleases,
+                onClick = bloc::onWhatsNewClicked,
+                modifier = Modifier.testTag(SettingsTestTags.WHATS_NEW_ROW),
             )
             if (viewState.isAiChatEnabled) {
                 HorizontalDivider()
@@ -402,7 +411,7 @@ private fun EmailVerificationMessage(message: TextData, modifier: Modifier = Mod
             modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(ChefMateTheme.dimens.paddingNormal)
+                .padding(ChefMateTheme.dimens.paddingNormal),
     ) {
         Text(
             message.localized(),
@@ -443,7 +452,7 @@ private fun GuestBanner(modifier: Modifier = Modifier) {
             modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.tertiaryContainer)
-                .padding(ChefMateTheme.dimens.paddingNormal)
+                .padding(ChefMateTheme.dimens.paddingNormal),
     ) {
         Text(
             Res.string.settings_guest_banner.asTextData().localized(),
@@ -521,7 +530,7 @@ val previewSettingsBlocSignedOut: SettingsBloc =
     object : SettingsBloc {
         override val state =
             kotlinx.coroutines.flow.MutableStateFlow(
-                SettingsBloc.Model(isAuthenticated = false, greeting = null, versionName = "1.4.3")
+                SettingsBloc.Model(isAuthenticated = false, greeting = null, versionName = "1.4.3"),
             )
 
         override fun onSignInClicked() = Unit
@@ -551,6 +560,8 @@ val previewSettingsBlocSignedOut: SettingsBloc =
         override fun onDeveloperSettingsClicked() = Unit
 
         override fun onReplayOnboardingClicked() = Unit
+
+        override fun onWhatsNewClicked() = Unit
     }
 
 private val previewBlocAuthenticated =
@@ -566,7 +577,7 @@ private val previewBlocAuthenticated =
                         ),
                     profileName = "John Doe",
                     versionName = "1.4.3",
-                )
+                ),
             )
 
         override fun onSignInClicked() = Unit
@@ -596,6 +607,8 @@ private val previewBlocAuthenticated =
         override fun onDeveloperSettingsClicked() = Unit
 
         override fun onReplayOnboardingClicked() = Unit
+
+        override fun onWhatsNewClicked() = Unit
     }
 
 /** Anonymous (guest) More tab — banner plus Sign In / Sign Up buttons, no Sign Out. */
@@ -607,7 +620,7 @@ val previewSettingsBlocGuest: SettingsBloc =
                     isAuthenticated = true,
                     isAnonymous = true,
                     versionName = "1.4.3",
-                )
+                ),
             )
 
         override fun onSignInClicked() = Unit
@@ -637,6 +650,8 @@ val previewSettingsBlocGuest: SettingsBloc =
         override fun onDeveloperSettingsClicked() = Unit
 
         override fun onReplayOnboardingClicked() = Unit
+
+        override fun onWhatsNewClicked() = Unit
     }
 
 /** The More tab with the flagged Manage Family row visible. */
@@ -644,7 +659,7 @@ val previewSettingsBlocManageFamily: SettingsBloc =
     object : SettingsBloc by previewBlocAuthenticated {
         override val state =
             MutableStateFlow(
-                previewBlocAuthenticated.state.value.copy(isManageFamilyEnabled = true)
+                previewBlocAuthenticated.state.value.copy(isManageFamilyEnabled = true),
             )
     }
 
@@ -659,7 +674,7 @@ val previewSettingsBlocAiChatUnlocked: SettingsBloc =
                 previewBlocAuthenticated.state.value.copy(
                     isAiChatEnabled = true,
                     isSubscribed = true,
-                )
+                ),
             )
     }
 
@@ -671,7 +686,7 @@ val previewSettingsBlocAiChatLocked: SettingsBloc =
                 previewBlocAuthenticated.state.value.copy(
                     isAiChatEnabled = true,
                     isSubscribed = false,
-                )
+                ),
             )
     }
 

@@ -98,6 +98,7 @@ kotlin {
             // Global hosts: the native toast overlay and store-review prompt.
             export(projects.client.toast.public)
             export(projects.client.review.public)
+            export(projects.client.releasenotes.public)
         }
         iosTarget.binaries.withType(
             org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable::class.java,
@@ -168,6 +169,8 @@ kotlin {
             api(projects.client.settings.impl)
             api(projects.client.settings.root.impl)
             api(projects.client.developerSettings.impl)
+            api(projects.client.releasenotes.impl)
+            api(projects.client.releasenotes.public)
             api(projects.client.review.impl)
             api(projects.client.review.public)
             api(projects.client.subscription.impl)
@@ -258,6 +261,8 @@ kotlin {
             implementation(projects.client.settings.root.implRobots)
             implementation(projects.client.profile.implRobots)
             implementation(projects.client.notifications.implRobots)
+            implementation(projects.client.releasenotes.implRobots)
+            implementation(projects.client.releasenotes.testing)
             implementation(projects.client.onboarding.implRobots)
             implementation(projects.client.family.manage.implRobots)
             implementation(projects.client.family.data.testing)

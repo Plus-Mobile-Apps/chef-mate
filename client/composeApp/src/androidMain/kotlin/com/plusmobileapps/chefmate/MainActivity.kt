@@ -24,7 +24,12 @@ class MainActivity : ComponentActivity() {
                 deepLink = parseDeepLink(intent),
             )
         setContent {
-            App(rootBloc, appComponent.toastService, appComponent.inAppReviewService)
+            App(
+                rootBloc = rootBloc,
+                toastService = appComponent.toastService,
+                inAppReviewService = appComponent.inAppReviewService,
+                whatsNewService = appComponent.whatsNewService,
+            )
         }
 
         handleShareIntent(intent)

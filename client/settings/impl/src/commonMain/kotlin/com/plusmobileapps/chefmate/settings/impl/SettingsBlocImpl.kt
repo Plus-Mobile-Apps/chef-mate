@@ -105,4 +105,8 @@ class SettingsBlocImpl(
     override fun onReplayOnboardingClicked() {
         output.onNext(Output.OpenOnboarding)
     }
+
+    override fun onWhatsNewClicked() {
+        output.onNext(Output.OpenWhatsNew)
+    }
 }

@@ -22,6 +22,7 @@ kotlin {
             implementation(projects.client.recipe.core.public)
             implementation(projects.client.recipe.exporter.public)
             implementation(projects.client.recipebook.edit.public)
+            implementation(projects.client.releasenotes.public)
             implementation(projects.client.settings.root.public)
             implementation(projects.client.auth.ui.public)
             implementation(libs.kotlinx.serialization.json)
@@ -29,6 +30,7 @@ kotlin {
         commonTest.dependencies {
             implementation(projects.client.auth.data.testing)
             implementation(projects.client.featureflag.testing)
+            implementation(projects.client.releasenotes.testing)
             implementation(libs.multiplatform.settings.test)
         }
     }

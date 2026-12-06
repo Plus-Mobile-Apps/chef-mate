@@ -54,6 +54,8 @@ dependencies {
     implementation(project(":client:meal:data:public"))
     implementation(project(":client:notifications:public"))
     implementation(project(":client:notifications:impl"))
+    implementation(project(":client:releasenotes:public"))
+    implementation(project(":client:releasenotes:impl"))
     implementation(project(":client:onboarding:public"))
     implementation(project(":client:onboarding:impl"))
     implementation(project(":client:recipe:categories:public"))

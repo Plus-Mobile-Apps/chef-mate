@@ -23,6 +23,7 @@ import com.plusmobileapps.chefmate.recipe.core.root.RecipeRootBloc
 import com.plusmobileapps.chefmate.recipe.core.share.PublicRecipeBloc
 import com.plusmobileapps.chefmate.recipe.exporter.ExportRecipesBloc
 import com.plusmobileapps.chefmate.recipebook.edit.EditRecipeBookBloc
+import com.plusmobileapps.chefmate.releasenotes.ReleaseNotesBloc
 import com.plusmobileapps.chefmate.settings.root.SettingsRootBloc
 import com.plusmobileapps.chefmate.ui.ComposeScreen
 
@@ -73,6 +74,9 @@ interface RootBloc : BackHandlerOwner, BackClickBloc {
         data class ManageProfile(override val bloc: ManageProfileBloc) : Child()
 
         data class Notifications(override val bloc: NotificationsBloc) : Child()
+
+        /** Settings → What's new: the history of every release's notes. */
+        data class ReleaseNotes(override val bloc: ReleaseNotesBloc) : Child()
 
         data class ManageFamily(override val bloc: ManageFamilyRootBloc) : Child()
 

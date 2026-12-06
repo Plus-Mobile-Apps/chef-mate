@@ -204,6 +204,14 @@ include(":client:recipebook:edit:impl-robots")
 
 include(":client:recipebook:edit:public")
 
+include(":client:releasenotes:impl")
+
+include(":client:releasenotes:impl-robots")
+
+include(":client:releasenotes:public")
+
+include(":client:releasenotes:testing")
+
 include(":client:review:impl")
 
 include(":client:review:public")
