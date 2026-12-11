@@ -11,6 +11,7 @@ import com.plusmobileapps.chefmate.fakes.TestFamilyRepository
 import com.plusmobileapps.chefmate.fakes.TestFeatureFlags
 import com.plusmobileapps.chefmate.fakes.TestReleaseNotesRepository
 import com.plusmobileapps.chefmate.fakes.TestSubscriptionRepository
+import com.plusmobileapps.chefmate.fakes.TestVoiceAssistantProvider
 
 interface TestApplicationComponent : ApplicationComponent {
     val fakeDatabase: FakeDatabase
@@ -23,6 +24,7 @@ interface TestApplicationComponent : ApplicationComponent {
     val testSubscriptionRepository: TestSubscriptionRepository
     val browserBookmarkRepository: BrowserBookmarkRepository
     val testReleaseNotesRepository: TestReleaseNotesRepository
+    val testVoiceAssistantProvider: TestVoiceAssistantProvider
 }
 
 expect fun createTestApplicationComponent(): TestApplicationComponent
