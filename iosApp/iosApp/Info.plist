@@ -11,6 +11,8 @@
 			<string>Chefmate</string>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Chefmate uses the camera to scan recipes from cookbook pages and recipe cards.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleURLTypes</key>
