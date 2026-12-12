@@ -8,6 +8,7 @@ import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionError
 import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionException
 import com.plusmobileapps.chefmate.recipe.data.RecipeImageExtractor
+import com.plusmobileapps.chefmate.recipe.data.RecipeImageInput
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -37,6 +38,6 @@ class FakeGeminiRecipeExtractor : GeminiRecipeExtractor, RecipeImageExtractor {
     override suspend fun extract(history: List<ChatMessage>): ExtractedRecipeData =
         response ?: throw RecipeExtractionException(RecipeExtractionError.EMPTY_RESPONSE)
 
-    override suspend fun extractFromImage(bytes: ByteArray, mimeType: String): ExtractedRecipeData =
+    override suspend fun extractFromImages(images: List<RecipeImageInput>): ExtractedRecipeData =
         response ?: throw RecipeExtractionException(RecipeExtractionError.EMPTY_RESPONSE)
 }
