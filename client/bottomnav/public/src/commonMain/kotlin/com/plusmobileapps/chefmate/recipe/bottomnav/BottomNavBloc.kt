@@ -92,6 +92,9 @@ interface BottomNavBloc : BackHandlerOwner, BackClickBloc, ComposeScreen {
 
         object AddNewRecipe : Output()
 
+        /** Open the multi-photo "Scan from photo" flow. */
+        data object OpenScanRecipe : Output()
+
         data object OpenSignIn : Output()
 
         data object OpenSignUp : Output()

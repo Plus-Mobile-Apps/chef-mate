@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lets the camera app write a photo into our cache for "Scan from photo". The app does not
+         request CAMERA itself: ACTION_IMAGE_CAPTURE delegates to the system camera app. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
+    <application>
+        <provider
+            android:name="com.plusmobileapps.chefmate.util.ChefMateCameraFileProvider"
+            android:authorities="${applicationId}.chefmate.camera"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/chefmate_camera_paths" />
+        </provider>
+    </application>
+</manifest>

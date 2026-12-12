@@ -191,13 +191,8 @@ class BottomNavBlocImpl(
             is RecipeListBloc.Output.OpenExportRecipes -> {
                 this.output.onNext(BottomNavBloc.Output.OpenExportRecipes(output.recipeIds))
             }
-            is RecipeListBloc.Output.OpenScannedRecipe -> {
-                this.output.onNext(
-                    BottomNavBloc.Output.OpenExtractedRecipe(
-                        extracted = output.extracted,
-                        consumePendingPhoto = true,
-                    ),
-                )
+            RecipeListBloc.Output.OpenScanRecipe -> {
+                this.output.onNext(BottomNavBloc.Output.OpenScanRecipe)
             }
             is RecipeListBloc.Output.OpenEditRecipeBook -> {
                 this.output.onNext(BottomNavBloc.Output.OpenEditRecipeBook(output.bookId))

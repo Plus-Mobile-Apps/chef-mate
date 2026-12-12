@@ -8,15 +8,17 @@ import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
 import com.plusmobileapps.chefmate.harness.runRootBlocTest
 import com.plusmobileapps.chefmate.recipe.bottomnav.robots.bottomNav
 import com.plusmobileapps.chefmate.recipe.core.robots.editRecipe
+import com.plusmobileapps.chefmate.recipe.core.robots.scanRecipe
 import com.plusmobileapps.chefmate.recipe.list.robots.recipeList
 import com.plusmobileapps.chefmate.settings.robots.more
 import kotlin.test.Test
 
 /**
  * Covers the two entry points for "create a recipe from a photo": the recipe-list add-recipe
- * chooser and the AI-chat attach-photo button. The platform image picker can't be driven inside
- * `ComposeUiTest`, so these flows assert the affordances are wired up; the extraction → editor
- * navigation itself is covered by unit tests on the BLoCs.
+ * chooser (which opens the multi-photo scan screen) and the AI-chat attach-photo button. The
+ * platform camera and image picker can't be driven inside `ComposeUiTest`, so these flows assert
+ * the affordances are wired up; the extraction → editor navigation itself is covered by unit tests
+ * on the BLoCs.
  */
 @OptIn(ExperimentalTestApi::class)
 class RecipeFromPhotoUiTest {
@@ -28,11 +30,23 @@ class RecipeFromPhotoUiTest {
             // first frame; flipping it inside the block would race the initial composition.
             beforeContent = {
                 it.testFeatureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
-            }
+            },
         ) {
             recipeList().openAddMenu().assertScanFromPhotoShown().tapCreateRecipe()
 
             editRecipe().awaitDisplayed()
+        }
+
+    @Test
+    fun scan_from_photo_opens_scan_screen() =
+        runRootBlocTest(
+            beforeContent = {
+                it.testFeatureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
+            },
+        ) {
+            recipeList().openAddMenu().tapScanFromPhoto()
+
+            scanRecipe().awaitDisplayed().assertEmptyStateShown().assertExtractHidden()
         }
 
     @Test

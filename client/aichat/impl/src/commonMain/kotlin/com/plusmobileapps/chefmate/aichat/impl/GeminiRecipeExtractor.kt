@@ -8,6 +8,7 @@ import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionError
 import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionException
 import com.plusmobileapps.chefmate.recipe.data.RecipeImageExtractor
+import com.plusmobileapps.chefmate.recipe.data.RecipeImageInput
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -42,9 +43,9 @@ interface GeminiRecipeExtractor {
 
 /**
  * Gemini-backed extractor for both entry points: text history ([GeminiRecipeExtractor.extract]) and
- * a single image ([RecipeImageExtractor.extractFromImage], used by the chat photo-attach button and
- * the standalone "Scan from photo" flow). Both share the same structured-output request and
- * parsing; only the request `contents` differ.
+ * images ([RecipeImageExtractor.extractFromImages], used by the chat photo-attach button and the
+ * multi-photo "Scan from photo" flow). Both share the same structured-output request and parsing;
+ * only the request `contents` differ.
  *
  * Requests go through the `ai-chat` Supabase Edge Function (which holds the Gemini API key) rather
  * than Gemini directly. The function returns Gemini's `:generateContent` JSON verbatim, so the
@@ -75,23 +76,20 @@ class RealGeminiRecipeExtractor(
         return generate(contents)
     }
 
-    override suspend fun extractFromImage(bytes: ByteArray, mimeType: String): ExtractedRecipeData {
+    override suspend fun extractFromImages(images: List<RecipeImageInput>): ExtractedRecipeData {
+        require(images.isNotEmpty()) { "At least one image is required" }
+        val imageParts = images.map { image ->
+            GeminiPart(
+                inlineData =
+                    GeminiInlineData(mimeType = image.mimeType, data = image.bytes.encodeBase64()),
+            )
+        }
+        val instruction =
+            if (images.size == 1) IMAGE_EXTRACTION_INSTRUCTION
+            else MULTI_IMAGE_EXTRACTION_INSTRUCTION
         val contents =
             listOf(
-                GeminiContent(
-                    role = "user",
-                    parts =
-                        listOf(
-                            GeminiPart(
-                                inlineData =
-                                    GeminiInlineData(
-                                        mimeType = mimeType,
-                                        data = bytes.encodeBase64(),
-                                    )
-                            ),
-                            GeminiPart(text = IMAGE_EXTRACTION_INSTRUCTION),
-                        ),
-                )
+                GeminiContent(role = "user", parts = imageParts + GeminiPart(text = instruction)),
             )
         return generate(contents)
     }
@@ -221,6 +219,14 @@ class RealGeminiRecipeExtractor(
                 "image may be a cookbook page, food label, screenshot, or handwritten card. Use " +
                 "minutes for any time fields. If multiple recipes are visible, return the most " +
                 "prominent one."
+
+        private const val MULTI_IMAGE_EXTRACTION_INSTRUCTION =
+            "These images are photos of a single recipe, in order — for example a cookbook " +
+                "recipe that continues onto the next page, or separate shots of the ingredients " +
+                "and the method. Combine everything they show into ONE recipe as JSON matching " +
+                "the response schema: merge the ingredient lists and directions in order without " +
+                "duplicating lines that appear in more than one photo. Use minutes for any time " +
+                "fields. Ignore any unrelated recipes that are partially visible."
 
         private val recipeGenerationConfig: JsonObject = buildJsonObject {
             put("responseMimeType", JsonPrimitive("application/json"))
