@@ -149,5 +149,25 @@
     <string name="edit_recipe_discard_message">You have unsaved changes. Are you sure you want to discard them?</string>
     <string name="edit_recipe_discard_confirm">Discard</string>
     <string name="edit_recipe_discard_cancel">Cancel</string>
+    <string name="scan_recipe_title">Scan recipe</string>
+    <string name="scan_recipe_empty_title">Snap every page of the recipe</string>
+    <string name="scan_recipe_empty_body">Take or choose photos of the recipe, including any pages it continues onto. We’ll read them all into one recipe.</string>
+    <string name="scan_recipe_take_photo">Take photo</string>
+    <string name="scan_recipe_choose_photos">Choose photos</string>
+    <string name="scan_recipe_add_photo">Add photo</string>
+    <string name="scan_recipe_photo_count">{count} of {max} photos</string>
+    <string name="scan_recipe_page">Page {number}</string>
+    <string name="scan_recipe_remove_photo">Remove page {number}</string>
+    <string name="scan_recipe_set_cover">Use as recipe photo</string>
+    <string name="scan_recipe_recrop_cover">Recrop recipe photo</string>
+    <string name="scan_recipe_clear_cover">Remove recipe photo</string>
+    <string name="scan_recipe_cover_badge">Recipe photo</string>
+    <string name="scan_recipe_extract">Create recipe</string>
+    <string name="scan_recipe_extracting_title">Reading your recipe…</string>
+    <string name="scan_recipe_extracting_message">Combining your photos into one recipe.</string>
+    <string name="scan_recipe_failed_title">Couldn’t read a recipe</string>
+    <string name="scan_recipe_discard_title">Discard scanned photos?</string>
+    <string name="scan_recipe_discard_message">Your photos haven’t been turned into a recipe yet.</string>
+    <string name="scan_recipe_discard_confirm">Discard</string>
+    <string name="scan_recipe_discard_cancel">Keep scanning</string>
 </resources>
-
