@@ -11,6 +11,7 @@ import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.recipe.core.addmeal.MealPlannerRootBloc
 import com.plusmobileapps.chefmate.recipe.core.detail.RecipeDetailBloc
 import com.plusmobileapps.chefmate.recipe.core.edit.EditRecipeBloc
+import com.plusmobileapps.chefmate.recipe.core.scan.ScanRecipeBloc
 import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.ui.ComposeScreen
 import kotlinx.serialization.Serializable
@@ -30,6 +31,8 @@ interface RecipeRootBloc : BackHandlerOwner, BackClickBloc, ComposeScreen {
         data class Detail(override val bloc: RecipeDetailBloc) : Child()
 
         data class Edit(override val bloc: EditRecipeBloc) : Child()
+
+        data class Scan(override val bloc: ScanRecipeBloc) : Child()
     }
 
     sealed class Output {
@@ -65,6 +68,13 @@ interface RecipeRootBloc : BackHandlerOwner, BackClickBloc, ComposeScreen {
         }
 
         @Serializable data object Create : Props()
+
+        /**
+         * Scan a recipe from one or more photos. On a successful extraction the scan screen is
+         * replaced by the pre-filled editor, so back from the editor returns to where the flow
+         * began.
+         */
+        @Serializable data object Scan : Props()
 
         @Serializable
         data class CreateFromExtracted(

@@ -466,6 +466,10 @@ class RootBlocImpl(
                 navigation.bringToFront(RecipeRoot(RecipeRootBloc.Props.Create))
             }
 
+            BottomNavBloc.Output.OpenScanRecipe -> {
+                navigation.bringToFront(RecipeRoot(RecipeRootBloc.Props.Scan))
+            }
+
             is BottomNavBloc.Output.OpenRecipe -> {
                 navigation.bringToFront(RecipeRoot(Detail(output.recipeId, output.title)))
             }

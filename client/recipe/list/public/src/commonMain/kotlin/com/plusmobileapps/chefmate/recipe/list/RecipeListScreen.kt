@@ -154,10 +154,7 @@ import chefmate.client.recipe.list.public.generated.resources.recipe_list_open_i
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_overflow_onboarding
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_recipe_count
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_recipe_count_one
-import chefmate.client.recipe.list.public.generated.resources.recipe_list_scan_failed_title
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_scan_from_photo
-import chefmate.client.recipe.list.public.generated.resources.recipe_list_scanning_message
-import chefmate.client.recipe.list.public.generated.resources.recipe_list_scanning_title
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_search
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_search_all_recipes
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_search_empty
@@ -193,7 +190,6 @@ import com.plusmobileapps.chefmate.recipe.data.SyncStatus
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
-import com.plusmobileapps.chefmate.text.ResourceString
 import com.plusmobileapps.chefmate.text.TextData
 import com.plusmobileapps.chefmate.text.asTextData
 import com.plusmobileapps.chefmate.ui.LocalRecipeWindowOpener
@@ -202,8 +198,6 @@ import com.plusmobileapps.chefmate.ui.components.LocalPlusHeaderOverlap
 import com.plusmobileapps.chefmate.ui.components.LocalSnackbarInset
 import com.plusmobileapps.chefmate.ui.components.PlusContextMenuArea
 import com.plusmobileapps.chefmate.ui.components.PlusContextMenuItem
-import com.plusmobileapps.chefmate.ui.components.PlusDialog
-import com.plusmobileapps.chefmate.ui.components.PlusDialogScaffold
 import com.plusmobileapps.chefmate.ui.components.PlusDropdownSelector
 import com.plusmobileapps.chefmate.ui.components.PlusHeaderData
 import com.plusmobileapps.chefmate.ui.components.PlusLoadingIndicator
@@ -216,7 +210,6 @@ import com.plusmobileapps.chefmate.ui.components.RecipeImage
 import com.plusmobileapps.chefmate.ui.components.WindowSizeClass
 import com.plusmobileapps.chefmate.ui.text.toInlineMarkdownAnnotatedString
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
-import com.plusmobileapps.chefmate.util.rememberImagePickerLauncher
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -416,7 +409,7 @@ fun RecipeListScreen(bloc: RecipeListBloc, modifier: Modifier = Modifier) {
                                                 scanEnabled = state.isScanFromPhotoEnabled,
                                                 isGridView = state.isGridView,
                                                 onCreateClicked = bloc::onAddRecipeClicked,
-                                                onScanPicked = bloc::onScanRecipePhotoPicked,
+                                                onScanClicked = bloc::onScanFromPhotoClicked,
                                                 onToggleViewMode = bloc::onToggleViewMode,
                                             ),
                                     )
@@ -468,7 +461,7 @@ fun RecipeListScreen(bloc: RecipeListBloc, modifier: Modifier = Modifier) {
                                     AddRecipeMenu(
                                         scanEnabled = state.isScanFromPhotoEnabled,
                                         onCreateClicked = bloc::onAddRecipeClicked,
-                                        onScanPicked = bloc::onScanRecipePhotoPicked,
+                                        onScanClicked = bloc::onScanFromPhotoClicked,
                                     )
                                 }
                                 OverflowMenu(
@@ -656,19 +649,6 @@ fun RecipeListScreen(bloc: RecipeListBloc, modifier: Modifier = Modifier) {
                 )
             }
 
-            if (state.isScanning) {
-                ScanningDialog()
-            }
-
-            state.scanError?.let { error ->
-                PlusDialog(
-                    title = ResourceString(Res.string.recipe_list_scan_failed_title),
-                    message = error,
-                    onConfirmClick = bloc::onScanErrorDismissed,
-                    onDismissRequest = bloc::onScanErrorDismissed,
-                )
-            }
-
             if (state.isBulkBookPickerOpen) {
                 BulkAddToBookSheet(
                     books = state.recipeBooks,
@@ -690,9 +670,9 @@ fun RecipeListScreen(bloc: RecipeListBloc, modifier: Modifier = Modifier) {
 }
 
 /**
- * The "+" action. When [scanEnabled] it opens a chooser — create a recipe by hand, or scan one from
- * a photo via Gemini vision (the image picker launches directly from the scan item). When disabled
- * it opens the blank editor directly with no menu, preserving the original add-recipe behaviour.
+ * The "+" action. When [scanEnabled] it opens a chooser — create a recipe by hand, or open the
+ * multi-photo scan flow. When disabled it opens the blank editor directly with no menu, preserving
+ * the original add-recipe behaviour.
  */
 /**
  * Wraps a header control in a first-run coach mark that points up at it (the header sits at the top
@@ -719,7 +699,7 @@ private fun RecipeListCoachMark(
 private fun AddRecipeMenu(
     scanEnabled: Boolean,
     onCreateClicked: () -> Unit,
-    onScanPicked: (ByteArray, String) -> Unit,
+    onScanClicked: () -> Unit,
 ) {
     if (!scanEnabled) {
         IconButton(
@@ -735,9 +715,6 @@ private fun AddRecipeMenu(
     }
 
     var expanded by remember { mutableStateOf(false) }
-    val scanPicker = rememberImagePickerLauncher { picked ->
-        picked?.let { onScanPicked(it.bytes, it.fileExtension) }
-    }
 
     Box {
         IconButton(
@@ -765,30 +742,11 @@ private fun AddRecipeMenu(
                 modifier = Modifier.testTag(RecipeListTestTags.ADD_MENU_SCAN),
                 onClick = {
                     expanded = false
-                    scanPicker()
+                    onScanClicked()
                 },
             )
         }
     }
-}
-
-/** Non-cancellable progress dialog shown while a picked photo is being scanned into a recipe. */
-@Composable
-private fun ScanningDialog() {
-    PlusDialogScaffold(
-        onDismissRequest = {},
-        header = { Text(stringResource(Res.string.recipe_list_scanning_title)) },
-        content = {
-            Row(
-                modifier = Modifier.testTag(RecipeListTestTags.SCANNING_DIALOG),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                PlusLoadingIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                Text(stringResource(Res.string.recipe_list_scanning_message))
-            }
-        },
-    )
 }
 
 @Composable
@@ -925,7 +883,7 @@ private class CompactHeaderActions(
     val scanEnabled: Boolean,
     val isGridView: Boolean,
     val onCreateClicked: () -> Unit,
-    val onScanPicked: (ByteArray, String) -> Unit,
+    val onScanClicked: () -> Unit,
     val onToggleViewMode: () -> Unit,
 )
 
@@ -962,15 +920,6 @@ private fun OverflowMenu(
     compactActions: CompactHeaderActions? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    // Remembered outside the menu so the launcher outlives the menu closing when "Scan" is picked.
-    val scanPicker =
-        if (compactActions?.scanEnabled == true) {
-            rememberImagePickerLauncher { picked ->
-                picked?.let { compactActions.onScanPicked(it.bytes, it.fileExtension) }
-            }
-        } else {
-            null
-        }
     Box {
         IconButton(
             onClick = { expanded = true },
@@ -992,7 +941,7 @@ private fun OverflowMenu(
                         compactActions.onCreateClicked()
                     },
                 )
-                if (scanPicker != null) {
+                if (compactActions.scanEnabled) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.recipe_list_scan_from_photo)) },
                         leadingIcon = {
@@ -1001,7 +950,7 @@ private fun OverflowMenu(
                         modifier = Modifier.testTag(RecipeListTestTags.ADD_MENU_SCAN),
                         onClick = {
                             expanded = false
-                            scanPicker()
+                            compactActions.onScanClicked()
                         },
                     )
                 }
