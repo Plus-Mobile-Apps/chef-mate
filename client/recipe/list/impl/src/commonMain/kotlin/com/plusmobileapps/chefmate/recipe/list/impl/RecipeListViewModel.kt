@@ -33,6 +33,7 @@ import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookCollaborationRepository
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookInvite
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookRepository
+import com.plusmobileapps.chefmate.subscription.SubscriptionRepository
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
 import com.plusmobileapps.chefmate.text.ResourceString
@@ -67,6 +68,7 @@ class RecipeListViewModel(
     private val categoryRepository: CategoryRepository,
     private val cookingSessionRepository: CookingSessionRepository,
     featureFlags: FeatureFlags,
+    private val subscriptionRepository: SubscriptionRepository,
     settings: Settings,
     private val coachMarkController: CoachMarkController,
 ) : ViewModel(mainContext) {
@@ -135,6 +137,9 @@ class RecipeListViewModel(
         scope.launch { observeUserCategories() }
         scanFromPhotoEnabled
             .onEach { enabled -> _state.update { it.copy(isScanFromPhotoEnabled = enabled) } }
+            .launchIn(scope)
+        subscriptionRepository.isSubscribed
+            .onEach { subscribed -> _state.update { it.copy(isSubscribed = subscribed) } }
             .launchIn(scope)
         scope.launch { observeRecipeBooks() }
         scope.launch { loadPendingInvites() }
@@ -335,6 +340,20 @@ class RecipeListViewModel(
         }
     }
 
+    /**
+     * Whether "Scan from photo" may open the scan flow. For a user without premium this raises the
+     * premium upsell instead and returns `false`.
+     */
+    fun canScanFromPhoto(): Boolean {
+        if (_state.value.isSubscribed) return true
+        _state.update { it.copy(showScanPremiumRequiredDialog = true) }
+        return false
+    }
+
+    fun dismissScanPremiumRequired() {
+        _state.update { it.copy(showScanPremiumRequiredDialog = false) }
+    }
+
     fun openBookPicker() {
         _state.update { it.copy(isBookPickerOpen = true) }
     }
@@ -495,6 +514,9 @@ class RecipeListViewModel(
         val isBulkBookPickerOpen: Boolean = false,
         val isBulkCategoryPickerOpen: Boolean = false,
         val isScanFromPhotoEnabled: Boolean = false,
+        /** ChefMate Premium entitlement (store subscription or admin-issued grant). */
+        val isSubscribed: Boolean = false,
+        val showScanPremiumRequiredDialog: Boolean = false,
         val recipeBooks: List<RecipeBook> = emptyList(),
         val activeBook: RecipeBook? = null,
         /** True when the cross-book "All recipes" view is active (no single book selected). */

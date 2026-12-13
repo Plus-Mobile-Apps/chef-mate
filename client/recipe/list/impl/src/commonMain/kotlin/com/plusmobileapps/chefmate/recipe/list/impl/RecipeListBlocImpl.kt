@@ -65,6 +65,8 @@ class RecipeListBlocImpl(
                 isBulkBookPickerOpen = it.isBulkBookPickerOpen,
                 isBulkCategoryPickerOpen = it.isBulkCategoryPickerOpen,
                 isScanFromPhotoEnabled = it.isScanFromPhotoEnabled,
+                isScanFromPhotoLocked = it.isScanFromPhotoEnabled && !it.isSubscribed,
+                showScanPremiumRequiredDialog = it.showScanPremiumRequiredDialog,
                 recipeBooks = it.recipeBooks,
                 activeBook = it.activeBook,
                 isAllRecipesSelected = it.isAllRecipesSelected,
@@ -89,7 +91,11 @@ class RecipeListBlocImpl(
 
     override fun onScanFromPhotoClicked() {
         viewModel.dismissCoachMark(CoachMarkId.RECIPE_LIST_ADD)
-        output.onNext(Output.OpenScanRecipe)
+        if (viewModel.canScanFromPhoto()) output.onNext(Output.OpenScanRecipe)
+    }
+
+    override fun onScanPremiumRequiredDismissed() {
+        viewModel.dismissScanPremiumRequired()
     }
 
     override fun onDeleteRecipe(recipe: RecipeListItem) {

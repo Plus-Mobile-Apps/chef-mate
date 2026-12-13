@@ -26,8 +26,14 @@ interface RecipeListBloc : BackHandlerOwner, ComposeScreen {
 
     fun onAddRecipeClicked()
 
-    /** Opens the multi-photo "Scan from photo" flow. */
+    /**
+     * Opens the multi-photo "Scan from photo" flow. Without ChefMate Premium (see
+     * [Model.isScanFromPhotoLocked]) this shows the premium upsell instead.
+     */
     fun onScanFromPhotoClicked()
+
+    /** Dismisses the premium upsell raised by [onScanFromPhotoClicked]. */
+    fun onScanPremiumRequiredDismissed()
 
     fun onDeleteRecipe(recipe: RecipeListItem)
 
@@ -164,6 +170,15 @@ interface RecipeListBloc : BackHandlerOwner, ComposeScreen {
          * the blank editor directly. Driven by the `scan_recipe_from_photo` feature flag.
          */
         val isScanFromPhotoEnabled: Boolean = false,
+        /**
+         * True when scanning is offered ([isScanFromPhotoEnabled]) but the user has no ChefMate
+         * Premium entitlement (store subscription or admin-issued grant). The scan entry stays
+         * visible, marked as premium, and [onScanFromPhotoClicked] shows the upsell instead of
+         * opening the scan flow.
+         */
+        val isScanFromPhotoLocked: Boolean = false,
+        /** True while the premium upsell for scanning is shown. */
+        val showScanPremiumRequiredDialog: Boolean = false,
         val recipeBooks: List<RecipeBook> = emptyList(),
         val activeBook: RecipeBook? = null,
         /** True when the cross-book "All recipes" view is active (no single book selected). */

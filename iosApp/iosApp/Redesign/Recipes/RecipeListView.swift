@@ -105,6 +105,19 @@ struct RecipeListView: View {
             } message: {
                 Text(ComposeStrings["recipe_list_done_cooking_message"])
             }
+            .alert(
+                ComposeStrings["premium_required_title"],
+                isPresented: blocFlag(
+                    state.showScanPremiumRequiredDialog,
+                    onDismiss: bloc.onScanPremiumRequiredDismissed
+                )
+            ) {
+                Button(ComposeStrings["premium_required_confirm"], role: .cancel) {
+                    bloc.onScanPremiumRequiredDismissed()
+                }
+            } message: {
+                Text(ComposeStrings["recipe_list_scan_premium_message"])
+            }
             .confirmationDialog(
                 pendingDelete.map { "Delete “\($0.title)”?" } ?? "",
                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
@@ -184,8 +197,13 @@ struct RecipeListView: View {
                     Label(ComposeStrings["recipe_list_create_recipe"], systemImage: "square.and.pencil")
                 }
                 if state.isScanFromPhotoEnabled {
+                    // Without premium the entry stays visible, marked locked; the bloc answers the
+                    // tap with the upsell instead of the scan flow.
                     Button(action: bloc.onScanFromPhotoClicked) {
-                        Label(ComposeStrings["recipe_list_scan_from_photo"], systemImage: "camera.viewfinder")
+                        Label(
+                            ComposeStrings["recipe_list_scan_from_photo"],
+                            systemImage: state.isScanFromPhotoLocked ? "lock.fill" : "camera.viewfinder"
+                        )
                     }
                 }
                 Divider()

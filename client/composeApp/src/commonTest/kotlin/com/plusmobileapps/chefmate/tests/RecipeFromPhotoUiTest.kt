@@ -42,11 +42,29 @@ class RecipeFromPhotoUiTest {
         runRootBlocTest(
             beforeContent = {
                 it.testFeatureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
+                // Scanning is premium-only.
+                it.testSubscriptionRepository.setSubscribed(true)
             },
         ) {
             recipeList().openAddMenu().tapScanFromPhoto()
 
             scanRecipe().awaitDisplayed().assertEmptyStateShown().assertExtractHidden()
+        }
+
+    @Test
+    fun scan_from_photo_is_locked_without_premium_and_opens_upsell() =
+        runRootBlocTest(
+            beforeContent = {
+                it.testFeatureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
+                // Not subscribed is the default; stated here because it's what's under test.
+                it.testSubscriptionRepository.setSubscribed(false)
+            },
+        ) {
+            recipeList()
+                .openAddMenu()
+                .assertScanFromPhotoLocked()
+                .tapScanFromPhoto()
+                .assertPremiumRequiredShown()
         }
 
     @Test

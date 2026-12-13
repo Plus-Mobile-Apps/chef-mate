@@ -6971,6 +6971,14 @@
         }
       }
     },
+    "recipe_list_scan_premium_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Scanning recipes from photos is part of ChefMate Premium. Subscribe to turn any cookbook page or recipe card into a recipe in seconds." }
+        }
+      }
+    },
     "recipe_list_search" : {
       "extractionState" : "manual",
       "localizations" : {

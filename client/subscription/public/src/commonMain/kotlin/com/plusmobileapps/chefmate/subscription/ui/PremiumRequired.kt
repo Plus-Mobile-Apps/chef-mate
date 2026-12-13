@@ -24,6 +24,7 @@ import chefmate.client.subscription.public.generated.resources.premium_required_
 import chefmate.client.subscription.public.generated.resources.premium_required_message
 import chefmate.client.subscription.public.generated.resources.premium_required_title
 import com.plusmobileapps.chefmate.subscription.SubscriptionTestTags
+import com.plusmobileapps.chefmate.text.TextData
 import com.plusmobileapps.chefmate.text.asTextData
 import com.plusmobileapps.chefmate.ui.components.PlusDialog
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
@@ -42,18 +43,23 @@ private val TOOLBAR_LOCK_BADGE_INSET = 1.dp
 
 /**
  * Shown when a non-subscriber taps a premium entry point. There is no paywall to route to yet, so
- * confirming just dismisses.
+ * confirming just dismisses. [message] describes the gated feature; it defaults to the AI cooking
+ * assistant pitch.
  *
  * TODO: once the paywall screen exists, give this a "Subscribe" confirm button that routes to it
  *   and keep [onDismiss] as the cancel path.
  */
 @Composable
-fun PremiumRequiredDialog(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun PremiumRequiredDialog(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    message: TextData = Res.string.premium_required_message.asTextData(),
+) {
     // PlusDialog renders into a dialog window, so the tag has to ride on content inside it for the
     // semantics tree to pick it up from the screen's root.
     PlusDialog(
         title = Res.string.premium_required_title.asTextData(),
-        message = Res.string.premium_required_message.asTextData(),
+        message = message,
         confirmButtonText = Res.string.premium_required_confirm.asTextData(),
         onConfirmClick = onDismiss,
         onDismissRequest = onDismiss,

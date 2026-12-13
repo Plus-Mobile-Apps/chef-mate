@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 enum class AdminSection(val label: String, val icon: ImageVector) {
     FeatureFlags("Flags", Icons.Outlined.Flag),
     ReleaseNotes("Releases", Icons.Outlined.NewReleases),
+    PremiumGrants("Premium", Icons.Outlined.WorkspacePremium),
 }
 
 /**
