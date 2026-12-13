@@ -25,6 +25,7 @@ import com.plusmobileapps.chefmate.recipe.list.RecipeSortOption
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
 import com.plusmobileapps.chefmate.recipebook.data.testing.FakeRecipeBookCollaborationRepository
 import com.plusmobileapps.chefmate.recipebook.data.testing.FakeRecipeBookRepository
+import com.plusmobileapps.chefmate.subscription.testing.FakeSubscriptionRepository
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
 import com.russhwolf.settings.MapSettings
@@ -64,6 +65,7 @@ class RecipeListViewModelTest {
     private val imageExtractor = FakeRecipeImageExtractor()
     private val pendingPhotoStore = FakePendingRecipePhotoStore()
     private val featureFlags = FakeFeatureFlags()
+    private val subscriptionRepository = FakeSubscriptionRepository(initiallySubscribed = true)
     private val recipeBookRepository = FakeRecipeBookRepository(MutableStateFlow(emptyList()))
     private val collaborationRepository = FakeRecipeBookCollaborationRepository()
     private val coachMarkController = CoachMarkController(MapSettings())
@@ -78,6 +80,7 @@ class RecipeListViewModelTest {
             imageExtractor = imageExtractor,
             pendingPhotoStore = pendingPhotoStore,
             featureFlags = featureFlags,
+            subscriptionRepository = subscriptionRepository,
             settings = settings,
             coachMarkController = coachMarkController,
         )
@@ -99,6 +102,28 @@ class RecipeListViewModelTest {
             viewModel.state.value.isScanning shouldBe false
             viewModel.state.value.scanError shouldBe null
         }
+
+    @Test
+    fun Given_not_subscribed_When_scan_requested_Then_premium_required_and_nothing_extracted() {
+        subscriptionRepository.setSubscribed(false)
+
+        viewModel.scanRecipeFromPhoto(byteArrayOf(1), "jpg")
+
+        viewModel.state.value.showScanPremiumRequiredDialog shouldBe true
+        viewModel.state.value.isScanning shouldBe false
+        imageExtractor.calls shouldBe emptyList()
+        pendingPhotoStore.consume() shouldBe null
+
+        viewModel.dismissScanPremiumRequired()
+        viewModel.state.value.showScanPremiumRequiredDialog shouldBe false
+    }
+
+    @Test
+    fun When_entitlement_changes_Then_state_tracks_it() {
+        viewModel.state.value.isSubscribed shouldBe true
+        subscriptionRepository.setSubscribed(false)
+        viewModel.state.value.isSubscribed shouldBe false
+    }
 
     @Test
     fun When_scan_fails_with_missing_api_key_Then_scan_error_set() {
@@ -135,7 +160,7 @@ class RecipeListViewModelTest {
                     memberId = "m1",
                     bookName = "Shared Book",
                     role = com.plusmobileapps.chefmate.recipebook.data.RecipeBookRole.EDITOR,
-                )
+                ),
             )
             val vm =
                 RecipeListViewModel(
@@ -148,6 +173,7 @@ class RecipeListViewModelTest {
                     imageExtractor = imageExtractor,
                     pendingPhotoStore = pendingPhotoStore,
                     featureFlags = featureFlags,
+                    subscriptionRepository = subscriptionRepository,
                     settings = settings,
                     coachMarkController = CoachMarkController(MapSettings()),
                 )
@@ -172,7 +198,7 @@ class RecipeListViewModelTest {
                     memberId = "m9",
                     bookName = "Late Book",
                     role = com.plusmobileapps.chefmate.recipebook.data.RecipeBookRole.EDITOR,
-                )
+                ),
             )
 
             viewModel.onSyncClicked()
@@ -194,6 +220,7 @@ class RecipeListViewModelTest {
                 imageExtractor = imageExtractor,
                 pendingPhotoStore = pendingPhotoStore,
                 featureFlags = flags,
+                subscriptionRepository = subscriptionRepository,
                 settings = settings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -411,6 +438,7 @@ class RecipeListViewModelTest {
                 imageExtractor = imageExtractor,
                 pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = gridSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -487,6 +515,7 @@ class RecipeListViewModelTest {
             imageExtractor = imageExtractor,
             pendingPhotoStore = pendingPhotoStore,
             featureFlags = featureFlags,
+            subscriptionRepository = subscriptionRepository,
             settings = settings,
             coachMarkController = CoachMarkController(MapSettings()),
         )
@@ -588,6 +617,7 @@ class RecipeListViewModelTest {
                 imageExtractor = imageExtractor,
                 pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = sortSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -621,6 +651,7 @@ class RecipeListViewModelTest {
                 imageExtractor = imageExtractor,
                 pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = filterSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -811,6 +842,7 @@ class RecipeListViewModelTest {
                 imageExtractor = imageExtractor,
                 pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = catSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -846,6 +878,7 @@ class RecipeListViewModelTest {
             imageExtractor = imageExtractor,
             pendingPhotoStore = pendingPhotoStore,
             featureFlags = featureFlags,
+            subscriptionRepository = subscriptionRepository,
             settings = settings,
             coachMarkController = CoachMarkController(MapSettings()),
         )

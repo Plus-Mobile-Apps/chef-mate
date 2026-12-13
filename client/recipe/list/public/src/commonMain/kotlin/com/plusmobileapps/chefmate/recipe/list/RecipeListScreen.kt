@@ -156,6 +156,7 @@ import chefmate.client.recipe.list.public.generated.resources.recipe_list_recipe
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_recipe_count_one
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_scan_failed_title
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_scan_from_photo
+import chefmate.client.recipe.list.public.generated.resources.recipe_list_scan_premium_message
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_scanning_message
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_scanning_title
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_search
@@ -191,6 +192,8 @@ import com.plusmobileapps.chefmate.recipe.data.BuiltinCategory
 import com.plusmobileapps.chefmate.recipe.data.Category
 import com.plusmobileapps.chefmate.recipe.data.SyncStatus
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
+import com.plusmobileapps.chefmate.subscription.ui.PremiumLockBadge
+import com.plusmobileapps.chefmate.subscription.ui.PremiumRequiredDialog
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
 import com.plusmobileapps.chefmate.text.ResourceString
@@ -414,9 +417,12 @@ fun RecipeListScreen(bloc: RecipeListBloc, modifier: Modifier = Modifier) {
                                         compactActions =
                                             CompactHeaderActions(
                                                 scanEnabled = state.isScanFromPhotoEnabled,
+                                                scanLocked = state.isScanFromPhotoLocked,
                                                 isGridView = state.isGridView,
                                                 onCreateClicked = bloc::onAddRecipeClicked,
                                                 onScanPicked = bloc::onScanRecipePhotoPicked,
+                                                onLockedScanClicked =
+                                                    bloc::onLockedScanFromPhotoClicked,
                                                 onToggleViewMode = bloc::onToggleViewMode,
                                             ),
                                     )
@@ -467,8 +473,10 @@ fun RecipeListScreen(bloc: RecipeListBloc, modifier: Modifier = Modifier) {
                                 ) {
                                     AddRecipeMenu(
                                         scanEnabled = state.isScanFromPhotoEnabled,
+                                        scanLocked = state.isScanFromPhotoLocked,
                                         onCreateClicked = bloc::onAddRecipeClicked,
                                         onScanPicked = bloc::onScanRecipePhotoPicked,
+                                        onLockedScanClicked = bloc::onLockedScanFromPhotoClicked,
                                     )
                                 }
                                 OverflowMenu(
@@ -660,6 +668,13 @@ fun RecipeListScreen(bloc: RecipeListBloc, modifier: Modifier = Modifier) {
                 ScanningDialog()
             }
 
+            if (state.showScanPremiumRequiredDialog) {
+                PremiumRequiredDialog(
+                    onDismiss = bloc::onScanPremiumRequiredDismissed,
+                    message = Res.string.recipe_list_scan_premium_message.asTextData(),
+                )
+            }
+
             state.scanError?.let { error ->
                 PlusDialog(
                     title = ResourceString(Res.string.recipe_list_scan_failed_title),
@@ -718,8 +733,10 @@ private fun RecipeListCoachMark(
 @Composable
 private fun AddRecipeMenu(
     scanEnabled: Boolean,
+    scanLocked: Boolean,
     onCreateClicked: () -> Unit,
     onScanPicked: (ByteArray, String) -> Unit,
+    onLockedScanClicked: () -> Unit,
 ) {
     if (!scanEnabled) {
         IconButton(
@@ -759,13 +776,11 @@ private fun AddRecipeMenu(
                     onCreateClicked()
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.recipe_list_scan_from_photo)) },
-                leadingIcon = { Icon(Icons.Default.AddPhotoAlternate, contentDescription = null) },
-                modifier = Modifier.testTag(RecipeListTestTags.ADD_MENU_SCAN),
+            ScanFromPhotoMenuItem(
+                locked = scanLocked,
                 onClick = {
                     expanded = false
-                    scanPicker()
+                    if (scanLocked) onLockedScanClicked() else scanPicker()
                 },
             )
         }
@@ -923,11 +938,28 @@ private fun SortFilterButton(sortOnly: Boolean, activeFilterCount: Int, onClick:
  */
 private class CompactHeaderActions(
     val scanEnabled: Boolean,
+    val scanLocked: Boolean,
     val isGridView: Boolean,
     val onCreateClicked: () -> Unit,
     val onScanPicked: (ByteArray, String) -> Unit,
+    val onLockedScanClicked: () -> Unit,
     val onToggleViewMode: () -> Unit,
 )
+
+/**
+ * "Scan from photo" in the add / overflow menus. When [locked] (no premium entitlement) it carries
+ * the premium badge and the caller routes the tap to the upsell instead of the photo picker.
+ */
+@Composable
+private fun ScanFromPhotoMenuItem(locked: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(Res.string.recipe_list_scan_from_photo)) },
+        leadingIcon = { Icon(Icons.Default.AddPhotoAlternate, contentDescription = null) },
+        trailingIcon = if (locked) ({ PremiumLockBadge() }) else null,
+        modifier = Modifier.testTag(RecipeListTestTags.ADD_MENU_SCAN),
+        onClick = onClick,
+    )
+}
 
 /** The coach marks whose buttons fold into the overflow menu on compact windows. */
 private val compactOverflowCoachMarks =
@@ -993,15 +1025,12 @@ private fun OverflowMenu(
                     },
                 )
                 if (scanPicker != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.recipe_list_scan_from_photo)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null)
-                        },
-                        modifier = Modifier.testTag(RecipeListTestTags.ADD_MENU_SCAN),
+                    ScanFromPhotoMenuItem(
+                        locked = compactActions.scanLocked,
                         onClick = {
                             expanded = false
-                            scanPicker()
+                            if (compactActions.scanLocked) compactActions.onLockedScanClicked()
+                            else scanPicker()
                         },
                     )
                 }

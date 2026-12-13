@@ -70,6 +70,8 @@ class RecipeListBlocImpl(
                 isScanning = it.isScanning,
                 scanError = it.scanError,
                 isScanFromPhotoEnabled = it.isScanFromPhotoEnabled,
+                isScanFromPhotoLocked = it.isScanFromPhotoEnabled && !it.isSubscribed,
+                showScanPremiumRequiredDialog = it.showScanPremiumRequiredDialog,
                 recipeBooks = it.recipeBooks,
                 activeBook = it.activeBook,
                 isAllRecipesSelected = it.isAllRecipesSelected,
@@ -99,6 +101,15 @@ class RecipeListBlocImpl(
 
     override fun onScanErrorDismissed() {
         viewModel.dismissScanError()
+    }
+
+    override fun onLockedScanFromPhotoClicked() {
+        viewModel.dismissCoachMark(CoachMarkId.RECIPE_LIST_ADD)
+        viewModel.showScanPremiumRequired()
+    }
+
+    override fun onScanPremiumRequiredDismissed() {
+        viewModel.dismissScanPremiumRequired()
     }
 
     override fun onDeleteRecipe(recipe: RecipeListItem) {

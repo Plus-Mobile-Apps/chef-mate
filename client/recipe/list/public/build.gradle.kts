@@ -11,6 +11,7 @@ kotlin {
             api(projects.client.shared)
             implementation(compose.components.resources)
             implementation(projects.client.ui.public)
+            implementation(projects.client.subscription.public)
             implementation(projects.client.recipe.data.public)
             implementation(projects.client.util.public)
             api(projects.client.text.public)

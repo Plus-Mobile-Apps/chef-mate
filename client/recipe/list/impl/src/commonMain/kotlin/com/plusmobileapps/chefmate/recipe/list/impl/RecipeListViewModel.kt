@@ -40,6 +40,7 @@ import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookCollaborationRepository
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookInvite
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookRepository
+import com.plusmobileapps.chefmate.subscription.SubscriptionRepository
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
 import com.plusmobileapps.chefmate.text.ResourceString
@@ -77,6 +78,7 @@ class RecipeListViewModel(
     private val imageExtractor: RecipeImageExtractor,
     private val pendingPhotoStore: PendingRecipePhotoStore,
     featureFlags: FeatureFlags,
+    private val subscriptionRepository: SubscriptionRepository,
     settings: Settings,
     private val coachMarkController: CoachMarkController,
 ) : ViewModel(mainContext) {
@@ -114,7 +116,7 @@ class RecipeListViewModel(
                         .filter { it.isNotBlank() }
                         .mapNotNull { it.toLongOrNull() }
                         .toSet(),
-            )
+            ),
         )
 
     // Fold the shared controller's active mark into state so the screen shows at most one coach
@@ -158,6 +160,9 @@ class RecipeListViewModel(
         scope.launch { observeUserCategories() }
         scanFromPhotoEnabled
             .onEach { enabled -> _state.update { it.copy(isScanFromPhotoEnabled = enabled) } }
+            .launchIn(scope)
+        subscriptionRepository.isSubscribed
+            .onEach { subscribed -> _state.update { it.copy(isSubscribed = subscribed) } }
             .launchIn(scope)
         scope.launch { observeRecipeBooks() }
         scope.launch { loadPendingInvites() }
@@ -365,6 +370,12 @@ class RecipeListViewModel(
      */
     fun scanRecipeFromPhoto(bytes: ByteArray, fileExtension: String) {
         if (_state.value.isScanning) return
+        // The UI routes non-subscribers to the upsell before the picker opens; this guards the
+        // entitlement lapsing (e.g. a revoked grant) while the picker was up.
+        if (!_state.value.isSubscribed) {
+            showScanPremiumRequired()
+            return
+        }
         scope.launch {
             _state.update { it.copy(isScanning = true, scanError = null) }
             try {
@@ -381,7 +392,7 @@ class RecipeListViewModel(
                         scanError =
                             if (e.error == RecipeExtractionError.MISSING_API_KEY)
                                 ResourceString(Res.string.recipe_list_scan_no_api_key)
-                            else ResourceString(Res.string.recipe_list_scan_failed)
+                            else ResourceString(Res.string.recipe_list_scan_failed),
                     )
                 }
             } catch (_: Throwable) {
@@ -396,6 +407,14 @@ class RecipeListViewModel(
 
     fun dismissScanError() {
         _state.update { it.copy(scanError = null) }
+    }
+
+    fun showScanPremiumRequired() {
+        _state.update { it.copy(showScanPremiumRequiredDialog = true) }
+    }
+
+    fun dismissScanPremiumRequired() {
+        _state.update { it.copy(showScanPremiumRequiredDialog = false) }
     }
 
     fun openBookPicker() {
@@ -467,7 +486,7 @@ class RecipeListViewModel(
                     Res.string.recipe_list_bulk_added_to_book,
                     "count" to FixedString(ids.size.toString()),
                     "book" to FixedString(bookName),
-                )
+                ),
             )
             exitSelectionMode()
         }
@@ -512,7 +531,7 @@ class RecipeListViewModel(
                 Res.string.recipe_list_bulk_added_to_category,
                 "count" to FixedString(count.toString()),
                 "category" to categoryLabel,
-            )
+            ),
         )
     }
 
@@ -560,6 +579,9 @@ class RecipeListViewModel(
         val isScanning: Boolean = false,
         val scanError: TextData? = null,
         val isScanFromPhotoEnabled: Boolean = false,
+        /** ChefMate Premium entitlement (store subscription or admin-issued grant). */
+        val isSubscribed: Boolean = false,
+        val showScanPremiumRequiredDialog: Boolean = false,
         val recipeBooks: List<RecipeBook> = emptyList(),
         val activeBook: RecipeBook? = null,
         /** True when the cross-book "All recipes" view is active (no single book selected). */
@@ -652,6 +674,6 @@ private fun applySort(recipes: List<Recipe>, sort: RecipeSortOption): List<Recip
             // Alphabetical title breaks ties, so unrated recipes are ordered alphabetically.
             recipes.sortedWith(
                 compareByDescending<Recipe> { it.starRating ?: Int.MIN_VALUE }
-                    .thenBy { it.title.lowercase() }
+                    .thenBy { it.title.lowercase() },
             )
     }

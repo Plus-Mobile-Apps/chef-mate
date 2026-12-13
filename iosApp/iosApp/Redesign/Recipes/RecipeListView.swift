@@ -119,6 +119,19 @@ struct RecipeListView: View {
             } message: {
                 if let error = state.scanError { LocalizedText(text: error) }
             }
+            .alert(
+                ComposeStrings["premium_required_title"],
+                isPresented: blocFlag(
+                    state.showScanPremiumRequiredDialog,
+                    onDismiss: bloc.onScanPremiumRequiredDismissed
+                )
+            ) {
+                Button(ComposeStrings["premium_required_confirm"], role: .cancel) {
+                    bloc.onScanPremiumRequiredDismissed()
+                }
+            } message: {
+                Text(ComposeStrings["recipe_list_scan_premium_message"])
+            }
             .confirmationDialog(
                 pendingDelete.map { "Delete “\($0.title)”?" } ?? "",
                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
@@ -204,8 +217,18 @@ struct RecipeListView: View {
                     Label(ComposeStrings["recipe_list_create_recipe"], systemImage: "square.and.pencil")
                 }
                 if state.isScanFromPhotoEnabled {
-                    Button { showPhotoPicker = true } label: {
-                        Label(ComposeStrings["recipe_list_scan_from_photo"], systemImage: "camera.viewfinder")
+                    // Without premium the entry stays visible, marked locked, and opens the upsell.
+                    Button {
+                        if state.isScanFromPhotoLocked {
+                            bloc.onLockedScanFromPhotoClicked()
+                        } else {
+                            showPhotoPicker = true
+                        }
+                    } label: {
+                        Label(
+                            ComposeStrings["recipe_list_scan_from_photo"],
+                            systemImage: state.isScanFromPhotoLocked ? "lock.fill" : "camera.viewfinder"
+                        )
                     }
                 }
                 Divider()

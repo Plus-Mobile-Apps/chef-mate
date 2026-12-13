@@ -6,6 +6,7 @@ package com.plusmobileapps.chefmate.recipe.list.impl
 import app.cash.turbine.test
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
 import com.plusmobileapps.chefmate.di.CoachMarkController
+import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
 import com.plusmobileapps.chefmate.featureflag.testing.FakeFeatureFlags
 import com.plusmobileapps.chefmate.recipe.data.BuiltinCategory
 import com.plusmobileapps.chefmate.recipe.data.Recipe
@@ -19,6 +20,7 @@ import com.plusmobileapps.chefmate.recipe.list.RecipeListBloc
 import com.plusmobileapps.chefmate.recipe.list.RecipeListItem
 import com.plusmobileapps.chefmate.recipebook.data.testing.FakeRecipeBookCollaborationRepository
 import com.plusmobileapps.chefmate.recipebook.data.testing.FakeRecipeBookRepository
+import com.plusmobileapps.chefmate.subscription.testing.FakeSubscriptionRepository
 import com.plusmobileapps.chefmate.testing.TestBlocContext
 import com.plusmobileapps.chefmate.testing.TestConsumer
 import com.plusmobileapps.chefmate.text.FixedString
@@ -67,6 +69,7 @@ class RecipeListBlocImplTest {
     private val imageExtractor = FakeRecipeImageExtractor()
     private val pendingPhotoStore = FakePendingRecipePhotoStore()
     private val featureFlags = FakeFeatureFlags()
+    private val subscriptionRepository = FakeSubscriptionRepository(initiallySubscribed = true)
     private val toastService = FakeToastService()
 
     private val bloc =
@@ -84,6 +87,7 @@ class RecipeListBlocImplTest {
                     imageExtractor = imageExtractor,
                     pendingPhotoStore = pendingPhotoStore,
                     featureFlags = featureFlags,
+                    subscriptionRepository = subscriptionRepository,
                     settings = settings,
                     coachMarkController = CoachMarkController(MapSettings()),
                 )
@@ -167,6 +171,33 @@ class RecipeListBlocImplTest {
         bloc.onScanRecipePhotoPicked(byteArrayOf(1, 2, 3), "jpg")
 
         output.lastValue shouldBe RecipeListBloc.Output.OpenScannedRecipe(extracted)
+    }
+
+    @Test
+    fun Given_scan_enabled_and_not_subscribed_Then_scan_is_locked() {
+        featureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
+        subscriptionRepository.setSubscribed(false)
+
+        bloc.state.value.isScanFromPhotoEnabled shouldBe true
+        bloc.state.value.isScanFromPhotoLocked shouldBe true
+    }
+
+    @Test
+    fun Given_scan_enabled_and_subscribed_Then_scan_is_unlocked() {
+        featureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
+
+        bloc.state.value.isScanFromPhotoLocked shouldBe false
+    }
+
+    @Test
+    fun When_locked_scan_clicked_Then_premium_required_shown_and_dismissable() {
+        subscriptionRepository.setSubscribed(false)
+
+        bloc.onLockedScanFromPhotoClicked()
+        bloc.state.value.showScanPremiumRequiredDialog shouldBe true
+
+        bloc.onScanPremiumRequiredDismissed()
+        bloc.state.value.showScanPremiumRequiredDialog shouldBe false
     }
 
     @Test
