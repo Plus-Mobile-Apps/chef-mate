@@ -52,6 +52,7 @@ struct MoreView: View {
                 }
                 if state.isManageFamilyEnabled {
                     MoreRow(ComposeStrings["settings_manage_family"], systemImage: "person.2", action: bloc.onManageFamilyClicked)
+                        .accessibilityIdentifier("more.manageFamily")
                 }
                 MoreRow(ComposeStrings["settings"], systemImage: "gearshape", action: bloc.onAppSettingsClicked)
                 MoreRow(ComposeStrings["settings_replay_onboarding"], systemImage: "arrow.counterclockwise", action: bloc.onReplayOnboardingClicked)

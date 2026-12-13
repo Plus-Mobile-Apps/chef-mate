@@ -122,6 +122,7 @@ struct CookModeView: View {
             Button { bloc.onCloseClicked() } label: {
                 Label(ComposeStrings["cook_mode_close"], systemImage: "xmark")
             }
+            .accessibilityIdentifier("cookMode.close")
         }
         if isLandscape {
             // The recipe switcher moves up here from the bottom bar, like the Android
