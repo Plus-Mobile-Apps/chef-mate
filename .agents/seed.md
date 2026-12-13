@@ -156,6 +156,15 @@ Compose preview screenshot tests live in **`client/ui/screenshot-test`** — a p
 
 See `client/cook/public/.../CookModePreviews.kt` and `client/ui/screenshot-test/.../CookModeScreenshotTest.kt` for a worked example covering stacked, split, loading, empty, and dark variants.
 
+### App Store Screenshots (iOS, fastlane)
+
+Not to be confused with the Compose snapshot tests above: these are the store listing images.
+
+- `bundle exec fastlane ios screenshots` runs the `iosAppUITests` XCUITests (scheme `ChefMateScreenshots`) through `snapshot` on the devices in `fastlane/Snapfile`, writing PNGs to `fastlane/screenshots/ios/` (gitignored). `bundle exec fastlane ios upload_screenshots` replaces the set in App Store Connect.
+- The tests launch the app with `-screenshotMode` (plus `-screenshotDeepLink chefmate://…` to open a screen). `RootBlocProvider` then builds `IosScreenshotApplicationComponent` instead of the real graph: in-memory DB seeded by `ScreenshotSeeder`, fake user/family/flags/subscription, its own `NSUserDefaults` suite, and a Supabase client pointed at a dead loopback port. The flag is honored only when `Platform.isDebugBinary`.
+- To change what the screenshots show, edit `ScreenshotSeeder` (data and the feature flags it turns on). Running the `ChefMateScreenshots` scheme in Xcode launches the app in screenshot mode for a quick look.
+- Navigate with deep links where one exists; otherwise tap by `accessibilityIdentifier` (`recipeDetail.cookMode`, `more.manageFamily`), never by localized labels.
+
 ### Robot UI Tests
 
 **Rule: every new feature must ship with a multiplatform Compose UI test using the `impl-robots` pattern.** Robots wrap `ComposeUiTest` with domain-level vocabulary so test cases read as user flows, not semantics-tree lookups. They run on all client targets (Android, iOS, Desktop, Web) because they live in `commonMain`.
@@ -180,5 +189,6 @@ Robots are *not* unit tests of a BLoC — those still live in `impl/src/commonTe
 | Reusable UI | `client/ui/public/` |
 | TextData | `client/text/public/` |
 | Snapshot tests | `client/ui/screenshot-test/` |
+| App Store screenshots (iOS) | `iosApp/iosAppUITests/`, `fastlane/Snapfile`, `client/composeApp/src/iosMain/.../screenshot/` |
 | Robot UI tests | `client/<feature>/impl-robots/` |
 | Architecture docs | `docs/architecture.md` |
