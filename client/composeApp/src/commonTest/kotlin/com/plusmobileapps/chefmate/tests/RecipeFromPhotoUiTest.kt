@@ -28,11 +28,27 @@ class RecipeFromPhotoUiTest {
             // first frame; flipping it inside the block would race the initial composition.
             beforeContent = {
                 it.testFeatureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
-            }
+            },
         ) {
             recipeList().openAddMenu().assertScanFromPhotoShown().tapCreateRecipe()
 
             editRecipe().awaitDisplayed()
+        }
+
+    @Test
+    fun scan_from_photo_is_locked_without_premium_and_opens_upsell() =
+        runRootBlocTest(
+            beforeContent = {
+                it.testFeatureFlags.set(FeatureFlagRegistry.ScanRecipeFromPhoto, true)
+                // Not subscribed is the default; stated here because it's what's under test.
+                it.testSubscriptionRepository.setSubscribed(false)
+            },
+        ) {
+            recipeList()
+                .openAddMenu()
+                .assertScanFromPhotoLocked()
+                .tapScanFromPhoto()
+                .assertPremiumRequiredShown()
         }
 
     @Test
