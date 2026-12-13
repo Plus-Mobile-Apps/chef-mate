@@ -24,6 +24,7 @@ kotlin {
             implementation(projects.client.recipebook.edit.public)
             implementation(projects.client.releasenotes.public)
             implementation(projects.client.settings.root.public)
+            implementation(projects.client.subscription.public)
             implementation(projects.client.auth.ui.public)
             implementation(libs.kotlinx.serialization.json)
         }
@@ -31,6 +32,7 @@ kotlin {
             implementation(projects.client.auth.data.testing)
             implementation(projects.client.featureflag.testing)
             implementation(projects.client.releasenotes.testing)
+            implementation(projects.client.subscription.testing)
             implementation(libs.multiplatform.settings.test)
         }
     }

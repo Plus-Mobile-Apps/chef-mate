@@ -15,7 +15,15 @@ class FakeSubscriptionRepository(initiallySubscribed: Boolean = false) : Subscri
 
     override val isSubscribed: StateFlow<Boolean> = _isSubscribed.asStateFlow()
 
+    /** How many times [refresh] has been called. */
+    var refreshCount: Int = 0
+        private set
+
     fun setSubscribed(subscribed: Boolean) {
         _isSubscribed.value = subscribed
+    }
+
+    override suspend fun refresh() {
+        refreshCount++
     }
 }
