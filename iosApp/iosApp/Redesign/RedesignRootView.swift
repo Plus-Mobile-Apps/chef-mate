@@ -246,6 +246,10 @@ final class RootStackModel: ObservableObject {
                         // closes itself (popping, or finishing a create flow).
                         return .editor(edit.bloc)
                     }
+                    if let scan = nested as? RecipeRootBlocChild.Scan {
+                        // The scan screen asks before discarding photos, else finishes the flow.
+                        return .child(scan.bloc)
+                    }
                     return index == 0 ? .root : .recipeRoot(bloc)
                 }
             } else if let aiChat = child as? RootBlocChild.AiChat {
@@ -395,6 +399,8 @@ struct StackEntryView: View {
                 RecipeDetailView(bloc: detail.bloc)
             } else if let edit = child as? RecipeRootBlocChild.Edit {
                 EditRecipeView(bloc: edit.bloc)
+            } else if let scan = child as? RecipeRootBlocChild.Scan {
+                ScanRecipeView(bloc: scan.bloc)
             } else {
                 ComposeScreenHost(screen: child.bloc)
             }
