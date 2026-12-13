@@ -19,7 +19,9 @@ final class ChefMateScreenshots: XCTestCase {
 
     func test01RecipeList() {
         let app = launch()
-        waitFor(app.staticTexts["Pasta Carbonara"])
+        // Any seeded title: the list sorts newest first, so the first recipe seeded ends up below
+        // the fold, where its row isn't in the accessibility tree.
+        waitFor(app.staticTexts.matching(NSPredicate(format: "label IN %@", Self.recipeTitles)).firstMatch)
         snapshot("01_RecipeList")
     }
 
@@ -53,10 +55,7 @@ final class ChefMateScreenshots: XCTestCase {
 
     func test06Family() {
         let app = launch()
-        // More is the last tab. Its title is localized, so pick it by position.
-        let tabs = app.tabBars.buttons
-        waitFor(tabs.firstMatch)
-        tabs.element(boundBy: tabs.count - 1).tap()
+        openMoreTab(app)
 
         let manageFamily = app.buttons["more.manageFamily"]
         waitFor(manageFamily)
@@ -70,6 +69,29 @@ final class ChefMateScreenshots: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// Titles `ScreenshotSeeder` gives the seeded recipes.
+    private static let recipeTitles = [
+        "Pasta Carbonara", "Margherita Pizza", "Beef Tacos",
+        "Caesar Salad", "Chocolate Chip Cookies", "Chicken Curry",
+    ]
+
+    /// Taps the More tab, whose title is localized. Depending on device and OS version the tab
+    /// shows up as a tab bar button (iPhone) or as a button identified by its SF Symbol (the iPad
+    /// tab bar at the top, which isn't a TabBar element), so take whichever appears.
+    private func openMoreTab(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let byIcon = app.buttons.matching(identifier: "line.3.horizontal").firstMatch
+        let tabBarButtons = app.tabBars.buttons
+        let found = NSPredicate { _, _ in byIcon.exists || tabBarButtons.count > 0 }
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: found, object: nil)], timeout: 20)
+        XCTAssertEqual(result, .completed, "Timed out waiting for the tab bar", file: file, line: line)
+        if byIcon.exists {
+            byIcon.tap()
+        } else {
+            // More is the last tab.
+            tabBarButtons.element(boundBy: tabBarButtons.count - 1).tap()
+        }
+    }
 
     private func launch(deepLink: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()

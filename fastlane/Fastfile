@@ -282,6 +282,11 @@ platform :ios do
       names.all? { |name| name =~ /iphone|ipad|ipod/i } || names.count == 1
     end
 
+    # xcpretty (which snapshot pipes the test log through) crashes with "invalid byte sequence in
+    # US-ASCII" without a UTF-8 locale, and snapshot then retries the device over and over.
+    ENV["LC_ALL"] ||= "en_US.UTF-8"
+    ENV["LANG"] ||= "en_US.UTF-8"
+
     capture_ios_screenshots(output_directory: SCREENSHOTS_DIR)
   end
 

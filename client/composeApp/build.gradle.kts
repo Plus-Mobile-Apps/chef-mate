@@ -248,6 +248,7 @@ kotlin {
             implementation(projects.client.subscription.testing)
             implementation(projects.client.releasenotes.testing)
             implementation(projects.client.recipebook.data.testing)
+            implementation(projects.client.grocery.data.testing)
             implementation(libs.supabase.postgrest)
             implementation(libs.supabase.realtime)
             implementation(libs.supabase.storage)

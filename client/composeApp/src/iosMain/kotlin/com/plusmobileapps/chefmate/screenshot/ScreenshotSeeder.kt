@@ -1,11 +1,13 @@
 package com.plusmobileapps.chefmate.screenshot
 
 import com.plusmobileapps.chefmate.auth.data.ChefMateUser
+import com.plusmobileapps.chefmate.database.Database
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.family.data.FamilyRole
 import com.plusmobileapps.chefmate.family.data.testing.FakeFamilyRepository
 import com.plusmobileapps.chefmate.featureflag.FeatureFlag
 import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
+import com.plusmobileapps.chefmate.grocery.data.FamilyGroceryList
 import com.plusmobileapps.chefmate.meal.data.MealType
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import kotlin.time.Clock
@@ -14,6 +16,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
+import platform.Foundation.NSBundle
 
 /**
  * Fills a fresh [IosScreenshotApplicationComponent] with the content the App Store screenshots
@@ -58,16 +61,50 @@ internal object ScreenshotSeeder {
             ),
         )
 
-        // The samples reference category id 1, but built-in categories aren't in the fresh
-        // in-memory database yet at this point, so attaching one fails its foreign key.
         val recipes =
-            Recipe.Samples.map {
-                graph.recipeRepository.createRecipe(it.copy(categories = emptySet()))
+            Recipe.Samples.map { sample ->
+                // The samples reference category id 1, but built-in categories aren't in the fresh
+                // in-memory database yet at this point, so attaching one fails its foreign key.
+                val created =
+                    graph.recipeRepository.createRecipe(
+                        sample.copy(categories = emptySet(), imageUrl = photoUrl(sample.title)),
+                    )
+                // A remote id marks the row as synced, so the list shows no "Not synced" badge.
+                graph.recipeQueries.updateRemoteId("screenshot-${created.id}", created.id)
+                created
             }
         seedGroceries(graph)
         seedMealPlan(graph, recipes)
-        seedFamily(graph.fakeFamilyRepository)
+        val familyId = seedFamily(graph.fakeFamilyRepository)
+        graph.fakeFamilyGroceryListRepository.lists[familyId] =
+            mutableListOf(
+                FamilyGroceryList(id = "family-list-1", name = "Weekly groceries", itemCount = 14),
+                FamilyGroceryList(id = "family-list-2", name = "Taco night", itemCount = 6),
+            )
+        markEverythingSynced(graph.database)
     }
+
+    /**
+     * The bundled photo for a sample recipe, as a `file://` URL that AsyncImage and Coil load like
+     * any other. The photos live in `iosApp/iosApp/ScreenshotFixtures` and ship in Debug builds
+     * only; null (no photo) if one is missing.
+     */
+    private fun photoUrl(title: String): String? {
+        val name = photoNames[title] ?: return null
+        return NSBundle.mainBundle
+            .URLForResource("screenshot_fixture_$name", withExtension = "jpg")
+            ?.absoluteString
+    }
+
+    private val photoNames: Map<String, String> =
+        mapOf(
+            "Pasta Carbonara" to "carbonara",
+            "Margherita Pizza" to "margherita_pizza",
+            "Beef Tacos" to "beef_tacos",
+            "Caesar Salad" to "caesar_salad",
+            "Chocolate Chip Cookies" to "chocolate_chip_cookies",
+            "Chicken Curry" to "chicken_curry",
+        )
 
     private suspend fun seedGroceries(graph: IosScreenshotApplicationComponent) {
         val repository = graph.groceryRepository
@@ -125,7 +162,32 @@ internal object ScreenshotSeeder {
         }
     }
 
-    private fun seedFamily(repository: FakeFamilyRepository) {
+    /**
+     * Gives every seeded meal, grocery list and grocery item a remote id, as a completed sync
+     * would, so rows don't show the "not synced" icon. Runs last: checking an item marks it dirty.
+     */
+    private fun markEverythingSynced(database: Database) {
+        database.mealPlanQueries.getUnsynced().executeAsList().forEach {
+            database.mealPlanQueries.updateRemoteId("screenshot-meal-${it.id}", it.id)
+        }
+        val listRemoteIds = mutableMapOf<Long, String>()
+        database.groceryListQueries.getAll().executeAsList().forEach {
+            val remoteId = it.remoteId ?: "screenshot-list-${it.id}"
+            if (it.remoteId == null || it.isDirty) {
+                database.groceryListQueries.updateRemoteId(remoteId, it.id)
+            }
+            listRemoteIds[it.id] = remoteId
+        }
+        database.groceryQueries.readAll().executeAsList().forEach {
+            database.groceryQueries.updateRemoteId(
+                it.remoteId ?: "screenshot-item-${it.id}",
+                it.listId?.let(listRemoteIds::get),
+                it.id,
+            )
+        }
+    }
+
+    private fun seedFamily(repository: FakeFamilyRepository): String =
         repository.seedFamily(
             name = "The Rivera Family",
             myRole = FamilyRole.OWNER,
@@ -148,5 +210,4 @@ internal object ScreenshotSeeder {
                     ),
                 ),
         )
-    }
 }

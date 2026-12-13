@@ -33,7 +33,10 @@ import com.plusmobileapps.chefmate.family.data.testing.FakeFamilyRepository
 import com.plusmobileapps.chefmate.featureflag.FeatureFlags
 import com.plusmobileapps.chefmate.featureflag.impl.FeatureFlagRepositoryImpl
 import com.plusmobileapps.chefmate.featureflag.testing.FakeFeatureFlags
+import com.plusmobileapps.chefmate.grocery.data.FamilyGroceryListRepository
 import com.plusmobileapps.chefmate.grocery.data.GroceryRepository
+import com.plusmobileapps.chefmate.grocery.data.impl.FamilyGroceryListRepositoryImpl
+import com.plusmobileapps.chefmate.grocery.data.testing.FakeFamilyGroceryListRepository
 import com.plusmobileapps.chefmate.meal.data.MealPlanRepository
 import com.plusmobileapps.chefmate.recipe.data.RecipeRepository
 import com.plusmobileapps.chefmate.recipebook.data.FamilyRecipeBookRepository
@@ -81,6 +84,7 @@ import platform.UIKit.UIApplication
             SupabaseAuthenticationRepository::class,
             FamilyRepositoryImpl::class,
             FamilyRecipeBookRepositoryImpl::class,
+            FamilyGroceryListRepositoryImpl::class,
             FeatureFlagRepositoryImpl::class,
             StubSubscriptionRepository::class,
             SupabaseReleaseNotesRepository::class,
@@ -93,6 +97,9 @@ abstract class IosScreenshotApplicationComponent : IosAppGraph {
     abstract val groceryRepository: GroceryRepository
     abstract val mealPlanRepository: MealPlanRepository
     abstract val coachMarkController: CoachMarkController
+    abstract val recipeQueries: RecipeQueries
+    abstract val fakeFamilyGroceryListRepository: FakeFamilyGroceryListRepository
+    abstract val database: Database
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -120,6 +127,16 @@ abstract class IosScreenshotApplicationComponent : IosAppGraph {
     @Provides
     @SingleIn(AppScope::class)
     fun familyRecipeBookRepository(): FamilyRecipeBookRepository = FakeFamilyRecipeBookRepository()
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideFakeFamilyGroceryListRepository(): FakeFamilyGroceryListRepository =
+        FakeFamilyGroceryListRepository()
+
+    @Provides
+    fun familyGroceryListRepository(
+        fake: FakeFamilyGroceryListRepository,
+    ): FamilyGroceryListRepository = fake
 
     @Provides
     @SingleIn(AppScope::class)
@@ -164,7 +181,7 @@ abstract class IosScreenshotApplicationComponent : IosAppGraph {
 
     @Provides fun mealPlanQueries(db: Database): MealPlanQueries = db.mealPlanQueries
 
-    @Provides fun recipeQueries(db: Database): RecipeQueries = db.recipeQueries
+    @Provides fun provideRecipeQueries(db: Database): RecipeQueries = db.recipeQueries
 
     @Provides fun recipeBookQueries(db: Database): RecipeBookQueries = db.recipeBookQueries
 
