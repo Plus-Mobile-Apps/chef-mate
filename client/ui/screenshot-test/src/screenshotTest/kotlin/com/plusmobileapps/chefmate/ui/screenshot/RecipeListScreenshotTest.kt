@@ -15,6 +15,7 @@ import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocCook
 import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocFilterSidebar
 import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocPendingInvite
 import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocScanError
+import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocScanPremiumRequired
 import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocScanning
 import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocSearchEmpty
 import com.plusmobileapps.chefmate.recipe.list.impl.ui.previewRecipeListBlocSelectionMode
@@ -164,6 +165,20 @@ fun RecipeListScanningDarkScreenshot() {
 @Composable
 fun RecipeListScanErrorLightScreenshot() {
     RecipeListScreenshot(bloc = previewRecipeListBlocScanError)
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun RecipeListScanPremiumRequiredLightScreenshot() {
+    RecipeListScreenshot(bloc = previewRecipeListBlocScanPremiumRequired)
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun RecipeListScanPremiumRequiredDarkScreenshot() {
+    RecipeListScreenshot(bloc = previewRecipeListBlocScanPremiumRequired, darkTheme = true)
 }
 
 // ── Pending recipe-book invite banner (accept / decline) ───────────────────

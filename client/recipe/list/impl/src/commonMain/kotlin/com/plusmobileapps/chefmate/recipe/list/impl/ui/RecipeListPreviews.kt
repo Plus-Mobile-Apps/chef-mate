@@ -78,6 +78,10 @@ private fun recipeListBloc(model: RecipeListBloc.Model): RecipeListBloc =
 
         override fun onScanErrorDismissed() = Unit
 
+        override fun onLockedScanFromPhotoClicked() = Unit
+
+        override fun onScanPremiumRequiredDismissed() = Unit
+
         override fun onDeleteRecipe(recipe: RecipeListItem) = Unit
 
         override fun onToggleFavorite(recipe: RecipeListItem) = Unit
@@ -289,6 +293,18 @@ val previewRecipeListBlocPendingInvite: RecipeListBloc =
                         role = RecipeBookRole.EDITOR,
                     ),
                 ),
+        ),
+    )
+
+/** A non-subscriber tapped "Scan from photo" — shows the premium upsell for scanning. */
+val previewRecipeListBlocScanPremiumRequired: RecipeListBloc =
+    recipeListBloc(
+        RecipeListBloc.Model(
+            recipes = sampleRecipes,
+            totalRecipeCount = sampleRecipes.size,
+            isScanFromPhotoEnabled = true,
+            isScanFromPhotoLocked = true,
+            showScanPremiumRequiredDialog = true,
         ),
     )
 
