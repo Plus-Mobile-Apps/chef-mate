@@ -1,5 +1,4 @@
 import SwiftUI
-import PhotosUI
 import ComposeApp
 
 /// The redesigned Recipes tab, mirroring the Android `RecipeListScreen`: searchable list or grid of
@@ -11,8 +10,6 @@ struct RecipeListView: View {
     let bloc: RecipeListBloc
     @StateObject private var model: ObservedFlow<RecipeListBlocModel>
     @State private var showSortFilter = false
-    @State private var showPhotoPicker = false
-    @State private var pickedPhoto: PhotosPickerItem?
     @State private var pendingDelete: RecipeListItem?
     /// Whether the search screen (`RecipeSearchView`) is showing in place of the list. Opened from
     /// the toolbar's search button; while open the navigation and tab bars hide.
@@ -57,9 +54,6 @@ struct RecipeListView: View {
         }
         .onChange(of: state.isSelectionMode) { _, selecting in
             if selecting { closeSearch() }
-        }
-        .overlay {
-            if state.isScanning { ScanningOverlay() }
         }
         dialogs(screen, state)
     }
@@ -112,14 +106,6 @@ struct RecipeListView: View {
                 Text(ComposeStrings["recipe_list_done_cooking_message"])
             }
             .alert(
-                ComposeStrings["recipe_list_scan_failed_title"],
-                isPresented: blocFlag(state.scanError != nil, onDismiss: bloc.onScanErrorDismissed)
-            ) {
-                Button("OK", role: .cancel) { bloc.onScanErrorDismissed() }
-            } message: {
-                if let error = state.scanError { LocalizedText(text: error) }
-            }
-            .alert(
                 ComposeStrings["premium_required_title"],
                 isPresented: blocFlag(
                     state.showScanPremiumRequiredDialog,
@@ -166,12 +152,6 @@ struct RecipeListView: View {
                     onUserCategory: { bloc.onAddSelectedToUserCategory(categoryId: $0) }
                 )
             }
-            .photosPicker(isPresented: $showPhotoPicker, selection: $pickedPhoto, matching: .images)
-            .onChange(of: pickedPhoto) { _, item in
-                guard let item else { return }
-                pickedPhoto = nil
-                Task { await scan(item) }
-            }
             .tint(ChefTheme.primary)
     }
 
@@ -217,14 +197,9 @@ struct RecipeListView: View {
                     Label(ComposeStrings["recipe_list_create_recipe"], systemImage: "square.and.pencil")
                 }
                 if state.isScanFromPhotoEnabled {
-                    // Without premium the entry stays visible, marked locked, and opens the upsell.
-                    Button {
-                        if state.isScanFromPhotoLocked {
-                            bloc.onLockedScanFromPhotoClicked()
-                        } else {
-                            showPhotoPicker = true
-                        }
-                    } label: {
+                    // Without premium the entry stays visible, marked locked; the bloc answers the
+                    // tap with the upsell instead of the scan flow.
+                    Button(action: bloc.onScanFromPhotoClicked) {
                         Label(
                             ComposeStrings["recipe_list_scan_from_photo"],
                             systemImage: state.isScanFromPhotoLocked ? "lock.fill" : "camera.viewfinder"
@@ -436,13 +411,6 @@ struct RecipeListView: View {
     private func blocFlag(_ value: Bool, onDismiss: @escaping () -> Void) -> Binding<Bool> {
         Binding(get: { value }, set: { if !$0 && value { onDismiss() } })
     }
-
-    /// Loads the picked photo as JPEG (HEIC and friends included) and hands it to the scanner.
-    private func scan(_ item: PhotosPickerItem) async {
-        guard let data = try? await item.loadTransferable(type: Data.self) else { return }
-        let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.9) ?? data
-        bloc.onScanRecipePhotoPicked(bytes: NativeBytes.shared.fromData(data: jpeg), fileExtension: "jpg")
-    }
 }
 
 // MARK: - Search
@@ -477,27 +445,6 @@ private struct FilterSnapshot {
                 categories: categories,
                 userCategoryIds: Set(userCategoryIds.map { KotlinLong(value: $0) })
             )
-        }
-    }
-}
-
-// MARK: - Scan
-
-private struct ScanningOverlay: View {
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.25).ignoresSafeArea()
-            VStack(spacing: ChefTheme.Spacing.normal) {
-                ProgressView().controlSize(.large)
-                Text(ComposeStrings["recipe_list_scanning_title"]).font(.headline)
-                Text(ComposeStrings["recipe_list_scanning_message"])
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(ChefTheme.Spacing.large)
-            .frame(maxWidth: 280)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
         }
     }
 }

@@ -74,11 +74,7 @@ private fun recipeListBloc(model: RecipeListBloc.Model): RecipeListBloc =
 
         override fun onAddRecipeClicked() = Unit
 
-        override fun onScanRecipePhotoPicked(bytes: ByteArray, fileExtension: String) = Unit
-
-        override fun onScanErrorDismissed() = Unit
-
-        override fun onLockedScanFromPhotoClicked() = Unit
+        override fun onScanFromPhotoClicked() = Unit
 
         override fun onScanPremiumRequiredDismissed() = Unit
 
@@ -267,16 +263,6 @@ val previewRecipeListBlocSelectionModeEmpty: RecipeListBloc =
         ),
     )
 
-/** Photo scan in progress — shows the non-cancellable scanning dialog over the list. */
-val previewRecipeListBlocScanning: RecipeListBloc =
-    recipeListBloc(
-        RecipeListBloc.Model(
-            recipes = sampleRecipes,
-            totalRecipeCount = sampleRecipes.size,
-            isScanning = true,
-        ),
-    )
-
 /** Recipe list with a pending recipe-book invite — exercises the accept/decline invite banner. */
 val previewRecipeListBlocPendingInvite: RecipeListBloc =
     recipeListBloc(
@@ -305,20 +291,6 @@ val previewRecipeListBlocScanPremiumRequired: RecipeListBloc =
             isScanFromPhotoEnabled = true,
             isScanFromPhotoLocked = true,
             showScanPremiumRequiredDialog = true,
-        ),
-    )
-
-/** Photo scan failed — shows the scan-error dialog. */
-val previewRecipeListBlocScanError: RecipeListBloc =
-    recipeListBloc(
-        RecipeListBloc.Model(
-            recipes = sampleRecipes,
-            totalRecipeCount = sampleRecipes.size,
-            scanError =
-                FixedString(
-                    "We couldn’t read a recipe from that photo. Try a clearer shot of the full " +
-                        "recipe.",
-                ),
         ),
     )
 

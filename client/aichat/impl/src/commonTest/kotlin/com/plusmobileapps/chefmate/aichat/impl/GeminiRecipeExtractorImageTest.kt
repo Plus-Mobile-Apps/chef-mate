@@ -3,6 +3,7 @@ package com.plusmobileapps.chefmate.aichat.impl
 import com.plusmobileapps.chefmate.aichat.impl.di.AiChatFunctionConfig
 import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionError
 import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionException
+import com.plusmobileapps.chefmate.recipe.data.RecipeImageInput
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -36,8 +37,8 @@ class GeminiRecipeExtractorImageTest {
             extractorReturning(
                 geminiResponse(
                     """{"title":"Pancakes","ingredients":["flour","milk"],""" +
-                        """"directions":["mix","cook"],"servings":4,"prepTime":10}"""
-                )
+                        """"directions":["mix","cook"],"servings":4,"prepTime":10}""",
+                ),
             )
 
         val recipe = extractor.extractFromImage(imageBytes, "image/jpeg")
@@ -53,6 +54,36 @@ class GeminiRecipeExtractorImageTest {
         body shouldContain "mimeType"
         body shouldContain "image/jpeg"
         body shouldContain imageBytes.encodeBase64()
+    }
+
+    @Test
+    fun extractFromImages_sends_every_image_in_order_with_merge_instruction() = runTest {
+        val extractor =
+            extractorReturning(
+                geminiResponse(
+                    """{"title":"Lasagna","ingredients":["pasta","sauce"],""" +
+                        """"directions":["layer","bake"]}""",
+                ),
+            )
+        val pageOne = byteArrayOf(10, 11, 12)
+        val pageTwo = byteArrayOf(20, 21, 22)
+
+        val recipe =
+            extractor.extractFromImages(
+                listOf(
+                    RecipeImageInput(bytes = pageOne, mimeType = "image/jpeg"),
+                    RecipeImageInput(bytes = pageTwo, mimeType = "image/png"),
+                ),
+            )
+
+        recipe.title shouldBe "Lasagna"
+        val body = lastRequestBody!!
+        val first = body.indexOf(pageOne.encodeBase64())
+        val second = body.indexOf(pageTwo.encodeBase64())
+        (first >= 0) shouldBe true
+        (second > first) shouldBe true
+        body shouldContain "image/png"
+        body shouldContain "Combine everything they show into ONE recipe"
     }
 
     @Test
@@ -97,7 +128,7 @@ class GeminiRecipeExtractorImageTest {
     fun extractFromImage_missing_ingredients_throws_incomplete_recipe() = runTest {
         val extractor =
             extractorReturning(
-                geminiResponse("""{"title":"Pancakes","ingredients":[],"directions":["cook"]}""")
+                geminiResponse("""{"title":"Pancakes","ingredients":[],"directions":["cook"]}"""),
             )
 
         val error =
@@ -150,7 +181,7 @@ class GeminiRecipeExtractorImageTest {
                         Json {
                             ignoreUnknownKeys = true
                             encodeDefaults = false
-                        }
+                        },
                     )
                 }
             }
