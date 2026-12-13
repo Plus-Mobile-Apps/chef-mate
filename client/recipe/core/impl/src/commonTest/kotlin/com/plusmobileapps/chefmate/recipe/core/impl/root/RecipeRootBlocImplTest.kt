@@ -7,6 +7,7 @@ import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.recipe.core.detail.RecipeDetailBloc
 import com.plusmobileapps.chefmate.recipe.core.edit.EditRecipeBloc
 import com.plusmobileapps.chefmate.recipe.core.root.RecipeRootBloc
+import com.plusmobileapps.chefmate.recipe.core.scan.ScanRecipeBloc
 import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.testing.TestBlocContext
 import com.plusmobileapps.chefmate.testing.TestConsumer
@@ -26,6 +27,7 @@ class RecipeRootBlocImplTest {
     private var lastEditExtractedRecipe: ExtractedRecipeData? = null
     private var lastEditFromAi: Boolean? = null
     private var lastEditConsumePendingPhoto: Boolean? = null
+    private var scanOutput: Consumer<ScanRecipeBloc.Output> = Consumer {}
 
     private fun createBloc(
         props: RecipeRootBloc.Props = RecipeRootBloc.Props.Detail(1L),
@@ -62,6 +64,11 @@ class RecipeRootBlocImplTest {
                     editOutput = output
                     mock()
                 },
+            scanBloc =
+                ScanRecipeBloc.Factory { _, output ->
+                    scanOutput = output
+                    mock()
+                },
         )
 
     @Test
@@ -88,6 +95,74 @@ class RecipeRootBlocImplTest {
     fun When_created_with_create_props_Then_edit_child_is_shown() {
         val bloc = createBloc(RecipeRootBloc.Props.Create)
         bloc.routerState.value.active.instance.shouldBeInstanceOf<RecipeRootBloc.Child.Edit>()
+    }
+
+    @Test
+    fun When_created_with_scan_props_Then_scan_child_is_shown() {
+        val bloc = createBloc(RecipeRootBloc.Props.Scan)
+        bloc.routerState.value.active.instance.shouldBeInstanceOf<RecipeRootBloc.Child.Scan>()
+    }
+
+    @Test
+    fun When_scan_cancelled_Then_root_outputs_finished() {
+        createBloc(RecipeRootBloc.Props.Scan)
+        scanOutput.onNext(ScanRecipeBloc.Output.Cancelled)
+        output.lastValue shouldBe RecipeRootBloc.Output.Finished
+    }
+
+    @Test
+    fun When_scan_extracts_recipe_Then_scan_replaced_by_prefilled_editor() {
+        val bloc = createBloc(RecipeRootBloc.Props.Scan)
+        val extracted =
+            ExtractedRecipeData(
+                title = "Lasagna",
+                description = null,
+                ingredients = listOf("pasta"),
+                directions = listOf("bake"),
+                imageUrl = null,
+                sourceUrl = "",
+                servings = null,
+                prepTime = null,
+                cookTime = null,
+                totalTime = null,
+                calories = null,
+            )
+
+        scanOutput.onNext(ScanRecipeBloc.Output.Extracted(extracted, hasCoverPhoto = true))
+
+        val stack = bloc.routerState.value
+        stack.items.size shouldBe 1
+        stack.active.instance.shouldBeInstanceOf<RecipeRootBloc.Child.Edit>()
+        lastEditRecipeId shouldBe null
+        lastEditExtractedRecipe shouldBe extracted
+        lastEditConsumePendingPhoto shouldBe true
+    }
+
+    @Test
+    fun When_editor_cancelled_after_scan_Then_root_outputs_finished() {
+        createBloc(RecipeRootBloc.Props.Scan)
+        scanOutput.onNext(
+            ScanRecipeBloc.Output.Extracted(
+                ExtractedRecipeData(
+                    title = "Soup",
+                    description = null,
+                    ingredients = listOf("water"),
+                    directions = listOf("boil"),
+                    imageUrl = null,
+                    sourceUrl = "",
+                    servings = null,
+                    prepTime = null,
+                    cookTime = null,
+                    totalTime = null,
+                    calories = null,
+                ),
+                hasCoverPhoto = false,
+            ),
+        )
+
+        editOutput.onNext(EditRecipeBloc.Output.Cancelled)
+
+        output.lastValue shouldBe RecipeRootBloc.Output.Finished
     }
 
     @Test

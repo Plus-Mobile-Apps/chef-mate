@@ -7,10 +7,8 @@ import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.recipe.data.BuiltinCategory
 import com.plusmobileapps.chefmate.recipe.data.Category
-import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookInvite
-import com.plusmobileapps.chefmate.text.TextData
 import com.plusmobileapps.chefmate.ui.ComposeScreen
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -28,16 +26,8 @@ interface RecipeListBloc : BackHandlerOwner, ComposeScreen {
 
     fun onAddRecipeClicked()
 
-    /**
-     * The user picked a photo to scan a recipe from. [fileExtension] is the picked file's extension
-     * (e.g. `jpg`); the bloc derives the Gemini mime type from it and reuses the bytes as the new
-     * recipe's image. While extraction runs [Model.isScanning] is true; on success the bloc emits
-     * [Output.OpenScannedRecipe], on failure it surfaces [Model.scanError].
-     */
-    fun onScanRecipePhotoPicked(bytes: ByteArray, fileExtension: String)
-
-    /** Dismisses the scan-failed message. */
-    fun onScanErrorDismissed()
+    /** Opens the multi-photo "Scan from photo" flow. */
+    fun onScanFromPhotoClicked()
 
     fun onDeleteRecipe(recipe: RecipeListItem)
 
@@ -169,10 +159,6 @@ interface RecipeListBloc : BackHandlerOwner, ComposeScreen {
         val isBulkBookPickerOpen: Boolean = false,
         /** True while the "add selected recipes to a category" picker is open. */
         val isBulkCategoryPickerOpen: Boolean = false,
-        /** True while a picked photo is being scanned into a recipe via Gemini vision. */
-        val isScanning: Boolean = false,
-        /** Non-null when the most recent photo scan failed. */
-        val scanError: TextData? = null,
         /**
          * When true, the add button opens a chooser offering "Scan from photo"; when false it opens
          * the blank editor directly. Driven by the `scan_recipe_from_photo` feature flag.
@@ -202,8 +188,8 @@ interface RecipeListBloc : BackHandlerOwner, ComposeScreen {
 
         object AddNewRecipe : Output()
 
-        /** A recipe was extracted from a scanned photo; open the pre-filled editor. */
-        data class OpenScannedRecipe(val extracted: ExtractedRecipeData) : Output()
+        /** Open the "Scan from photo" flow. */
+        data object OpenScanRecipe : Output()
 
         object OpenBrowser : Output()
 

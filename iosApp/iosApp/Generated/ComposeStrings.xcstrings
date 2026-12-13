@@ -6963,51 +6963,11 @@
         }
       }
     },
-    "recipe_list_scan_failed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "We couldn’t read a recipe from that photo. Try a clearer shot of the full recipe." }
-        }
-      }
-    },
-    "recipe_list_scan_failed_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Couldn’t scan that photo" }
-        }
-      }
-    },
     "recipe_list_scan_from_photo" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Scan from photo" }
-        }
-      }
-    },
-    "recipe_list_scan_no_api_key" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Gemini API key missing. Set gemini.key in your gradle properties." }
-        }
-      }
-    },
-    "recipe_list_scanning_message" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Reading the recipe from your photo." }
-        }
-      }
-    },
-    "recipe_list_scanning_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Scanning photo…" }
         }
       }
     },
@@ -7368,6 +7328,190 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Save" }
+        }
+      }
+    },
+    "scan_recipe_add_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add photo" }
+        }
+      }
+    },
+    "scan_recipe_choose_photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Choose photos" }
+        }
+      }
+    },
+    "scan_recipe_clear_cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Remove recipe photo" }
+        }
+      }
+    },
+    "scan_recipe_cover_badge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Recipe photo" }
+        }
+      }
+    },
+    "scan_recipe_discard_cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Keep scanning" }
+        }
+      }
+    },
+    "scan_recipe_discard_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Discard" }
+        }
+      }
+    },
+    "scan_recipe_discard_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Your photos haven’t been turned into a recipe yet." }
+        }
+      }
+    },
+    "scan_recipe_discard_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Discard scanned photos?" }
+        }
+      }
+    },
+    "scan_recipe_empty_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Take or choose photos of the recipe, including any pages it continues onto. We’ll read them all into one recipe." }
+        }
+      }
+    },
+    "scan_recipe_empty_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Snap every page of the recipe" }
+        }
+      }
+    },
+    "scan_recipe_extract" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Create recipe" }
+        }
+      }
+    },
+    "scan_recipe_extracting_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Combining your photos into one recipe." }
+        }
+      }
+    },
+    "scan_recipe_extracting_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Reading your recipe…" }
+        }
+      }
+    },
+    "scan_recipe_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "We couldn’t read a recipe from those photos. Try clearer shots of the full recipe." }
+        }
+      }
+    },
+    "scan_recipe_failed_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Couldn’t read a recipe" }
+        }
+      }
+    },
+    "scan_recipe_no_api_key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Gemini API key missing. Set gemini.key in your gradle properties." }
+        }
+      }
+    },
+    "scan_recipe_page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Page {number}" }
+        }
+      }
+    },
+    "scan_recipe_photo_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "{count} of {max} photos" }
+        }
+      }
+    },
+    "scan_recipe_recrop_cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Recrop recipe photo" }
+        }
+      }
+    },
+    "scan_recipe_remove_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Remove page {number}" }
+        }
+      }
+    },
+    "scan_recipe_set_cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Use as recipe photo" }
+        }
+      }
+    },
+    "scan_recipe_take_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Take photo" }
+        }
+      }
+    },
+    "scan_recipe_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Scan recipe" }
         }
       }
     },

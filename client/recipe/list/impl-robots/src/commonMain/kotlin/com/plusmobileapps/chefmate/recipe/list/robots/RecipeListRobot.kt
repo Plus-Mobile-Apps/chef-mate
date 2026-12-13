@@ -77,7 +77,7 @@ class RecipeListRobot(private val test: ComposeUiTest) {
         test.onNode(hasTestTag(RecipeListTestTags.ADD_MENU_CREATE)).performClick()
     }
 
-    /** Taps "Scan from photo" in the chooser menu (launches the platform image picker). */
+    /** Taps "Scan from photo" in the chooser menu (opens the multi-photo scan screen). */
     fun tapScanFromPhoto(): RecipeListRobot = apply {
         test.onNode(hasTestTag(RecipeListTestTags.ADD_MENU_SCAN)).performClick()
     }

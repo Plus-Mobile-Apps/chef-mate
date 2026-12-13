@@ -308,6 +308,13 @@ class RootBlocTest {
     }
 
     @Test
+    fun When_bottom_nav_outputs_open_scan_recipe_Then_recipe_root_shown_with_scan_props() {
+        bottomNavOutput.onNext(BottomNavBloc.Output.OpenScanRecipe)
+        rootBloc.instance() should instanceOf<RootBloc.Child.RecipeRoot>()
+        recipeProps shouldBe RecipeRootBloc.Props.Scan
+    }
+
+    @Test
     fun When_bottom_nav_outputs_open_recipe_with_title_Then_detail_props_carry_it() {
         bottomNavOutput.onNext(BottomNavBloc.Output.OpenRecipe(123L, title = "Pancakes"))
         val props = recipeProps as RecipeRootBloc.Props.Detail

@@ -6,6 +6,7 @@ import com.arkivanov.decompose.router.stack.bringToFront
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.navigate
 import com.arkivanov.decompose.router.stack.pop
+import com.arkivanov.decompose.router.stack.replaceAll
 import com.arkivanov.decompose.value.Value
 import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.Consumer
@@ -14,6 +15,7 @@ import com.plusmobileapps.chefmate.recipe.core.addmeal.MealPlannerRootBloc
 import com.plusmobileapps.chefmate.recipe.core.detail.RecipeDetailBloc
 import com.plusmobileapps.chefmate.recipe.core.edit.EditRecipeBloc
 import com.plusmobileapps.chefmate.recipe.core.root.RecipeRootBloc
+import com.plusmobileapps.chefmate.recipe.core.scan.ScanRecipeBloc
 import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.metro.extensions.assistedfactory.ContributesAssistedFactory
 import dev.zacsweers.metro.Assisted
@@ -31,6 +33,7 @@ class RecipeRootBlocImpl(
     @Assisted private val output: Consumer<RecipeRootBloc.Output>,
     private val detailBloc: RecipeDetailBloc.Factory,
     private val editBloc: EditRecipeBloc.Factory,
+    private val scanBloc: ScanRecipeBloc.Factory,
 ) : RecipeRootBloc, BlocContext by context {
     private val navigation = StackNavigation<Configuration>()
     private val stack =
@@ -48,6 +51,7 @@ class RecipeRootBlocImpl(
                         )
                     is RecipeRootBloc.Props.Create ->
                         listOf(Configuration.Edit(recipeId = null, extracted = null))
+                    is RecipeRootBloc.Props.Scan -> listOf(Configuration.Scan)
                     is RecipeRootBloc.Props.CreateFromExtracted ->
                         listOf(
                             Configuration.Edit(
@@ -94,14 +98,35 @@ class RecipeRootBlocImpl(
                             output = ::handleEditOutput,
                         ),
                 )
+            is Configuration.Scan ->
+                RecipeRootBloc.Child.Scan(
+                    bloc = scanBloc.create(context = context, output = ::handleScanOutput),
+                )
         }
+
+    private fun handleScanOutput(output: ScanRecipeBloc.Output) {
+        when (output) {
+            ScanRecipeBloc.Output.Cancelled -> this.output.onNext(RecipeRootBloc.Output.Finished)
+            // Replace (not push) so back from the pre-filled editor leaves the flow rather than
+            // returning to a scan screen whose photos have already been consumed.
+            is ScanRecipeBloc.Output.Extracted ->
+                navigation.replaceAll(
+                    Configuration.Edit(
+                        recipeId = null,
+                        extracted = output.recipe,
+                        consumePendingPhoto = output.hasCoverPhoto,
+                    ),
+                )
+        }
+    }
 
     private fun handleEditOutput(output: EditRecipeBloc.Output) {
         when (output) {
             EditRecipeBloc.Output.Cancelled -> {
                 if (
                     props is RecipeRootBloc.Props.Create ||
-                        props is RecipeRootBloc.Props.CreateFromExtracted
+                        props is RecipeRootBloc.Props.CreateFromExtracted ||
+                        props is RecipeRootBloc.Props.Scan
                 ) {
                     this.output.onNext(RecipeRootBloc.Output.Finished)
                 } else {
@@ -168,5 +193,7 @@ class RecipeRootBlocImpl(
             val fromAi: Boolean = false,
             val consumePendingPhoto: Boolean = false,
         ) : Configuration()
+
+        @Serializable data object Scan : Configuration()
     }
 }
