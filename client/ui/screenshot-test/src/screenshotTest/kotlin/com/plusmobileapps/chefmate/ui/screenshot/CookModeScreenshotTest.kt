@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.plusmobileapps.chefmate.cook.impl.ui.CookModeTimersPreviewContent
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocEmpty
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLoading
@@ -196,4 +197,29 @@ fun CookModeSplitLandscapeDarkScreenshot() {
 @Composable
 fun CookModeStackedLandscapeWideScreenshot() {
     ChefMateTheme { previewCookBlocStacked.Content() }
+}
+
+// ── Step timers ─────────────────────────────────────────────────────────────
+// Durations in steps become timer chips; running timers (one running, one from another recipe,
+// one paused, one done) show in the phone's peek row and the tablet's bottom bar.
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+fun CookModeTimersPhoneScreenshot() {
+    CookModeTimersPreviewContent()
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeTimersPhoneDarkScreenshot() {
+    CookModeTimersPreviewContent(darkTheme = true)
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 1000, heightDp = 700)
+@Composable
+fun CookModeTimersTabletScreenshot() {
+    CookModeTimersPreviewContent()
 }
