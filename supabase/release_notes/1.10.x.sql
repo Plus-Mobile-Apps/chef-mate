@@ -11,8 +11,10 @@
 --                    internal ios_swiftui_redesign flag. It is announced in
 --                    1.10.5 (opt-in beta) and 1.10.7 (default) instead.
 --
--- Requires 20261203_add_release_notes.sql. Run as an admin (or the service
--- role), e.g. in the Supabase SQL editor.
+-- The release_notes table is part of migrations/20261212000000_baseline.sql
+-- (originally archived_migrations/20261203_add_release_notes.sql). This is
+-- data, not a migration, so it lives outside migrations/ and the CLI never
+-- applies it. Run as an admin (or the service role), e.g. in the SQL editor.
 
 insert into release_notes (version, items, platforms, published, released_at)
 values
