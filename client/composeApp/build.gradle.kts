@@ -263,6 +263,7 @@ kotlin {
             implementation(projects.client.auth.data.testing)
             implementation(projects.client.aichat.implRobots)
             implementation(projects.client.bottomnav.implRobots)
+            implementation(projects.client.cook.implRobots)
             implementation(projects.client.browser.implRobots)
             implementation(projects.client.featureflag.testing)
             implementation(projects.client.subscription.testing)
