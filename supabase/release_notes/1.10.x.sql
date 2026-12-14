@@ -11,6 +11,10 @@
 --                    internal ios_swiftui_redesign flag. It is announced in
 --                    1.10.5 (opt-in beta) and 1.10.7 (default) instead.
 --
+-- 1.10.10 is a draft (published = false): its only change, multi-photo scan
+-- from photo, is still behind the scan_recipe_from_photo flag. Flip it to
+-- published once the flag is on. Re-running this script resets it to a draft.
+--
 -- The release_notes table is part of migrations/20261212000000_baseline.sql
 -- (originally archived_migrations/20261203_add_release_notes.sql). This is
 -- data, not a migration, so it lives outside migrations/ and the CLI never
@@ -96,7 +100,7 @@ values
        {"title": "Scan from photo is now a Premium feature"}
      ]'::jsonb,
     null,
-    true,
+    false,  -- draft: scan_recipe_from_photo is not live yet; publish when it is
     '2026-12-13T08:09:03Z'
   )
 on conflict (version) do update
