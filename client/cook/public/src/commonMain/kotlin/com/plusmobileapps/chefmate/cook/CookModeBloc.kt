@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import com.plusmobileapps.chefmate.BackClickBloc
 import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.Consumer
+import com.plusmobileapps.chefmate.cook.timer.CookTimer
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
 import com.plusmobileapps.chefmate.recipe.data.DEFAULT_INGREDIENT_SCALE
 import com.plusmobileapps.chefmate.recipe.data.Recipe
@@ -46,6 +48,19 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
 
     /** Dismiss the "ChefMate Premium required" dialog. */
     fun onPremiumRequiredDismissed()
+
+    /**
+     * Tap on a timer chip in a step: starts a timer for [duration] found in direction line
+     * [stepIndex] of the active recipe (lines as split by
+     * [com.plusmobileapps.chefmate.cook.timer.CookDirections.lines]). If that timer already exists
+     * the tap pauses, resumes, or clears it instead.
+     */
+    fun onStepTimerClicked(stepIndex: Int, duration: StepDuration)
+
+    /** Tap on a running timer in the bottom bar: pause, resume, or clear it once done. */
+    fun onTimerClicked(id: String)
+
+    fun onTimerDismissed(id: String)
 
     fun onLayoutToggled()
 
@@ -103,6 +118,12 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         val isSubscribed: Boolean = false,
         /** True while the premium upsell dialog is shown. */
         val showPremiumRequiredDialog: Boolean = false,
+        /**
+         * Every Cook Mode timer, across all recipes, soonest-ending first. Countdowns are derived
+         * from wall-clock time ([CookTimer.remainingMillis]) so the UI ticks without the BLoC
+         * emitting every second.
+         */
+        val timers: ImmutableList<CookTimer> = persistentListOf(),
     ) {
         data class Chip(val recipeId: Long, val title: String, val isActive: Boolean)
     }

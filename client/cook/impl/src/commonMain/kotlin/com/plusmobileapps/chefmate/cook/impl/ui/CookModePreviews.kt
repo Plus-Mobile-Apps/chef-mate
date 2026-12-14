@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
@@ -52,6 +53,12 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
         override fun onViewRecipeClicked() = Unit
 
         override fun onPremiumRequiredDismissed() = Unit
+
+        override fun onStepTimerClicked(stepIndex: Int, duration: StepDuration) = Unit
+
+        override fun onTimerClicked(id: String) = Unit
+
+        override fun onTimerDismissed(id: String) = Unit
 
         override fun onLayoutToggled() = Unit
 

@@ -4,6 +4,7 @@ import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.di.AppScope
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -62,6 +63,7 @@ class CookModeBlocImpl(
                 showAiChat = vm.showAiChat && active != null,
                 isSubscribed = vm.isSubscribed,
                 showPremiumRequiredDialog = vm.showPremiumRequiredDialog,
+                timers = vm.timers.toImmutableList(),
             )
         }
 
@@ -95,6 +97,18 @@ class CookModeBlocImpl(
 
     override fun onPremiumRequiredDismissed() {
         viewModel.dismissPremiumRequiredDialog()
+    }
+
+    override fun onStepTimerClicked(stepIndex: Int, duration: StepDuration) {
+        viewModel.onStepTimer(stepIndex, duration)
+    }
+
+    override fun onTimerClicked(id: String) {
+        viewModel.toggleTimer(id)
+    }
+
+    override fun onTimerDismissed(id: String) {
+        viewModel.dismissTimer(id)
     }
 
     override fun onLayoutToggled() {
