@@ -36,6 +36,9 @@ values (
 
 Writes require an admin (a row in `admins`, the same allow-list as feature flags).
 
+Notes for past releases are kept as re-runnable upsert scripts in `supabase/release_notes/`
+(for example `1.10.x.sql`), so they can be reviewed in a PR and re-applied to any environment.
+
 ### Admin dashboard
 
 The `:admin` dashboard (see [feature-flag-admin.md](feature-flag-admin.md)) has a **Releases**
