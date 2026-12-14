@@ -283,12 +283,65 @@ platform :ios do
       names.all? { |name| name =~ /iphone|ipad|ipod/i } || names.count == 1
     end
 
-    # xcpretty (which snapshot pipes the test log through) crashes with "invalid byte sequence in
-    # US-ASCII" without a UTF-8 locale, and snapshot then retries the device over and over.
-    ENV["LC_ALL"] ||= "en_US.UTF-8"
-    ENV["LANG"] ||= "en_US.UTF-8"
+    # Under a non-UTF-8 locale (e.g. LANG="" / LC_CTYPE=C in a non-interactive shell) Ruby reads
+    # xcodebuild's output as ASCII and fails on its curly quotes (around 'bugsnag-cocoa'), and snapshot
+    # then retries the device over and over. Force UTF-8 for this process and the tools it runs.
+    Encoding.default_external = Encoding::UTF_8
+    ENV["LC_ALL"] = "en_US.UTF-8" unless ENV["LC_ALL"].to_s =~ /utf-?8/i
+    ENV["LANG"] = "en_US.UTF-8" unless ENV["LANG"].to_s =~ /utf-?8/i
 
     capture_ios_screenshots(output_directory: SCREENSHOTS_DIR)
+  end
+
+  WATCH_SCREENSHOT_DEVICE = "Apple Watch Ultra 3 (49mm)"
+
+  desc "Capture Apple Watch screenshots (debug screenshot mode, no phone needed) into fastlane/screenshots/ios"
+  desc "Run after `screenshots`, which clears that folder."
+  lane :watch_screenshots do
+    require "json"
+    project = File.expand_path("../iosApp/iosApp.xcodeproj", __dir__)
+    derived_data = File.join(Dir.tmpdir, "chefmate-watch-screenshots")
+    bundle_id = "com.plusmobileapps.chefmate.ChefMate.watchkitapp"
+
+    devices = JSON.parse(sh("xcrun simctl list devices available --json", log: false))["devices"]
+    device = devices
+      .select { |runtime, _| runtime.include?("watchOS") }
+      .sort_by { |runtime, _| Gem::Version.new(runtime[/watchOS-([\d-]+)/, 1].to_s.tr("-", ".")) }
+      .reverse
+      .flat_map { |_, list| list }
+      .find { |d| d["name"] == WATCH_SCREENSHOT_DEVICE }
+    UI.user_error!("No #{WATCH_SCREENSHOT_DEVICE} simulator; add one in Xcode > Devices") unless device
+    udid = device["udid"]
+
+    sh(
+      "xcodebuild", "build",
+      "-project", project,
+      "-scheme", "ChefMateWatch",
+      "-configuration", "Debug",
+      "-destination", "id=#{udid}",
+      "-derivedDataPath", derived_data,
+      "-quiet",
+    )
+    app = File.join(derived_data, "Build/Products/Debug-watchsimulator/ChefMateWatch.app")
+
+    sh("xcrun", "simctl", "boot", udid) unless device["state"] == "Booted"
+    sh("xcrun", "simctl", "bootstatus", udid, "-b", log: false)
+    sh("xcrun", "simctl", "install", udid, app)
+
+    output_dir = File.join(SCREENSHOTS_DIR, "en-US")
+    FileUtils.mkdir_p(output_dir)
+    # Name => extra launch arguments. List 2 is "Taco night" (see WatchScreenshotMode), whose
+    # short name fits the watch title bar without scrolling.
+    {
+      "W1_WatchLists" => [],
+      "W2_WatchItems" => ["-screenshotList", "2"],
+    }.each do |name, args|
+      sh("xcrun", "simctl", "launch", "--terminate-running-process", udid, bundle_id, "-screenshotMode", *args)
+      sleep(5)
+      path = File.join(output_dir, "#{WATCH_SCREENSHOT_DEVICE}-#{name}.png")
+      sh("xcrun", "simctl", "io", udid, "screenshot", "--type=png", path)
+    end
+    sh("xcrun", "simctl", "shutdown", udid)
   end
 
   desc "Render captioned App Store images from the captured screenshots (fastlane/marketing)"
@@ -305,13 +358,23 @@ platform :ios do
       MARKETING_SCREENSHOTS_DIR,
       File.join(marketing, "captions.json"),
     )
+    # Watch screenshots go up as captured: App Store Connect shows them as the watch's screen.
+    Dir.glob(File.join(SCREENSHOTS_DIR, "*", "Apple Watch*.png")).each do |watch|
+      locale_dir = File.join(MARKETING_SCREENSHOTS_DIR, File.basename(File.dirname(watch)))
+      FileUtils.mkdir_p(locale_dir)
+      FileUtils.cp(watch, locale_dir)
+    end
   end
 
   desc "Replace the App Store screenshots with the captioned ones in fastlane/screenshots/ios-marketing."
+  desc "Deletes every existing screenshot for each locale first, Apple Watch included, so run watch_screenshots before marketing_screenshots."
   desc "Uploads to the version being prepared in App Store Connect; nothing is submitted for review."
   lane :upload_screenshots do
     UI.user_error!("No marketing images in #{MARKETING_SCREENSHOTS_DIR}; run `fastlane ios screenshots` and `fastlane ios marketing_screenshots` first") \
       if Dir.glob(File.join(MARKETING_SCREENSHOTS_DIR, "*", "*.png")).empty?
+    # overwrite_screenshots deletes the watch set too; refuse rather than leave the listing without it.
+    UI.user_error!("No Apple Watch screenshots in #{MARKETING_SCREENSHOTS_DIR}; run `fastlane ios watch_screenshots` then `fastlane ios marketing_screenshots`") \
+      if Dir.glob(File.join(MARKETING_SCREENSHOTS_DIR, "*", "Apple Watch*.png")).empty?
 
     upload_to_app_store(
       api_key: asc_api_key,

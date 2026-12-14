@@ -83,15 +83,21 @@ Capture App Store screenshots with snapshot (devices and languages are in fastla
 
 The UI tests launch a debug build in screenshot mode: seeded fake data, no backend.
 
+### ios watch_screenshots
+
+```sh
+[bundle exec] fastlane ios watch_screenshots
+```
+
+Capture Apple Watch screenshots (debug screenshot mode, no phone needed) into fastlane/screenshots/ios
+
+Run after `screenshots`, which clears that folder.
+
 ### ios marketing_screenshots
 
 ```sh
 [bundle exec] fastlane ios marketing_screenshots
 ```
-
-Replace the App Store screenshots with the ones in fastlane/screenshots/ios.
-
-Uploads to the version being prepared in App Store Connect; nothing is submitted for review.
 
 Render captioned App Store images from the captured screenshots (fastlane/marketing)
 
@@ -101,7 +107,11 @@ Render captioned App Store images from the captured screenshots (fastlane/market
 [bundle exec] fastlane ios upload_screenshots
 ```
 
+Replace the App Store screenshots with the captioned ones in fastlane/screenshots/ios-marketing.
 
+Deletes every existing screenshot for each locale first, Apple Watch included, so run watch_screenshots before marketing_screenshots.
+
+Uploads to the version being prepared in App Store Connect; nothing is submitted for review.
 
 ----
 

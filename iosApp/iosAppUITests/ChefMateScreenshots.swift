@@ -17,6 +17,13 @@ final class ChefMateScreenshots: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The title image: recipes as a photo grid.
+    func test00RecipeGrid() {
+        let app = launch(extraArguments: ["-screenshotGridView", "YES"])
+        waitFor(app.staticTexts.matching(NSPredicate(format: "label IN %@", Self.recipeTitles)).firstMatch)
+        snapshot("00_RecipeGrid")
+    }
+
     func test01RecipeList() {
         let app = launch()
         // Any seeded title: the list sorts newest first, so the first recipe seeded ends up below
@@ -55,7 +62,7 @@ final class ChefMateScreenshots: XCTestCase {
 
     func test06Family() {
         let app = launch()
-        openMoreTab(app)
+        openTab(app, icon: "line.3.horizontal", index: 4)
 
         let manageFamily = app.buttons["more.manageFamily"]
         waitFor(manageFamily)
@@ -68,6 +75,13 @@ final class ChefMateScreenshots: XCTestCase {
         snapshot("06_Family")
     }
 
+    func test07Browser() {
+        let app = launch()
+        openTab(app, icon: "globe", index: 3)
+        waitFor(app.staticTexts["Rivera Family Kitchen"])
+        snapshot("07_Browser")
+    }
+
     // MARK: Helpers
 
     /// Titles `ScreenshotSeeder` gives the seeded recipes.
@@ -76,27 +90,33 @@ final class ChefMateScreenshots: XCTestCase {
         "Caesar Salad", "Chocolate Chip Cookies", "Chicken Curry",
     ]
 
-    /// Taps the More tab, whose title is localized. Depending on device and OS version the tab
-    /// shows up as a tab bar button (iPhone) or as a button identified by its SF Symbol (the iPad
-    /// tab bar at the top, which isn't a TabBar element), so take whichever appears.
-    private func openMoreTab(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let byIcon = app.buttons.matching(identifier: "line.3.horizontal").firstMatch
+    /// Taps a tab, whose title is localized. Depending on device and OS version the tab shows up
+    /// as a tab bar button (iPhone) or as a button identified by its SF Symbol (the iPad tab bar
+    /// at the top, which isn't a TabBar element), so take whichever appears. `index` is the tab's
+    /// position: Recipes, Grocery, Meals, Browser, More.
+    private func openTab(
+        _ app: XCUIApplication,
+        icon: String,
+        index: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let byIcon = app.buttons.matching(identifier: icon).firstMatch
         let tabBarButtons = app.tabBars.buttons
-        let found = NSPredicate { _, _ in byIcon.exists || tabBarButtons.count > 0 }
+        let found = NSPredicate { _, _ in byIcon.exists || tabBarButtons.count > index }
         let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: found, object: nil)], timeout: 20)
         XCTAssertEqual(result, .completed, "Timed out waiting for the tab bar", file: file, line: line)
         if byIcon.exists {
             byIcon.tap()
         } else {
-            // More is the last tab.
-            tabBarButtons.element(boundBy: tabBarButtons.count - 1).tap()
+            tabBarButtons.element(boundBy: index).tap()
         }
     }
 
-    private func launch(deepLink: String? = nil) -> XCUIApplication {
+    private func launch(deepLink: String? = nil, extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         setupSnapshot(app)
-        app.launchArguments += ["-screenshotMode"]
+        app.launchArguments += ["-screenshotMode"] + extraArguments
         if let deepLink {
             app.launchArguments += ["-screenshotDeepLink", deepLink]
         }
