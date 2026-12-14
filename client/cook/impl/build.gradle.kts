@@ -16,13 +16,16 @@ kotlin {
             implementation(projects.client.featureflag.public)
             implementation(projects.client.subscription.public)
             implementation(projects.client.review.public)
+            implementation(projects.client.util.core.public)
             implementation(libs.arkivanov.decompose.core)
             implementation(libs.arkivanov.decompose.compose.extensions)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.multiplatform.settings)
             implementation(compose.components.resources)
         }
+        androidMain.dependencies { implementation(libs.androidx.core.ktx) }
         commonTest.dependencies {
+            implementation(projects.client.util.testing)
             implementation(libs.multiplatform.settings.test)
             implementation(projects.client.recipe.data.testing)
             implementation(projects.client.featureflag.testing)

@@ -32,4 +32,13 @@
     <string name="whats_cooking_cancel_select">Cancel selection</string>
     <string name="whats_cooking_delete_selected">Remove selected</string>
     <string name="whats_cooking_empty">No recipes are currently cooking.</string>
+    <string name="cook_timer_notification_channel">Cook Mode timers</string>
+    <string name="cook_timer_notification_body">Step %1$s: %2$s is up</string>
+    <string name="cook_timer_start">Start a %1$s timer</string>
+    <string name="cook_timer_pause">Pause timer</string>
+    <string name="cook_timer_resume">Resume timer</string>
+    <string name="cook_timer_dismiss">Dismiss timer</string>
+    <string name="cook_timer_done">Done</string>
+    <string name="cook_timer_paused">Paused</string>
+    <string name="cook_timer_step">Step %1$s</string>
 </resources>

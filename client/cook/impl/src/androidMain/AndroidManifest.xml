@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Cook Mode step timers: post the "timer done" notification (runtime-requested on 13+) and
+         fire it on time while idle. Exact alarms are optional; without the grant the alarm falls
+         back to an inexact while-idle one. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <application>
+        <receiver
+            android:name="com.plusmobileapps.chefmate.cook.impl.timer.CookTimerAlarmReceiver"
+            android:exported="false" />
+    </application>
+</manifest>
