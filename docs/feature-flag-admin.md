@@ -10,7 +10,7 @@ The `kmpLibrary` convention plugin hardcodes Android + iOS + JVM, and no shared 
 
 ## Backend setup (one time)
 
-1. **Apply the migrations** `supabase/migrations/20260604_feature_flags_admin.sql` and `supabase/migrations/20260605_add_feature_flag_user_ids.sql` (Supabase Studio SQL editor or `supabase db push`). The first versions the `feature_flags` table, adds the admin-only columns (`archived`, `description`, `created_at`, `updated_at` + trigger), creates the `admins` allow-list table, and installs RLS; the second adds the `user_ids` allowlist column.
+1. **Apply the migrations** `supabase/archived_migrations/20260604_feature_flags_admin.sql` and `supabase/archived_migrations/20260605_add_feature_flag_user_ids.sql` (Supabase Studio SQL editor or `supabase db push`). The first versions the `feature_flags` table, adds the admin-only columns (`archived`, `description`, `created_at`, `updated_at` + trigger), creates the `admins` allow-list table, and installs RLS; the second adds the `user_ids` allowlist column.
 
 2. **Seed yourself as an admin.** Sign in to the dashboard once (this creates your `auth.users` row), then run in the SQL editor:
 
@@ -112,5 +112,5 @@ Caveats: targeting matches the **signed-in** Supabase user id (logged-out client
 | List + actions | `admin/src/commonMain/.../DashboardScreen.kt` |
 | Editor + validation | `admin/src/commonMain/.../FlagEditorScreen.kt` + `FlagDraft.kt` |
 | CRUD repository | `admin/src/commonMain/.../FeatureFlagAdminRepository.kt` |
-| Schema + RLS migration | `supabase/migrations/20260604_feature_flags_admin.sql` |
-| `user_ids` allowlist migration | `supabase/migrations/20260605_add_feature_flag_user_ids.sql` |
+| Schema + RLS migration | `supabase/archived_migrations/20260604_feature_flags_admin.sql` |
+| `user_ids` allowlist migration | `supabase/archived_migrations/20260605_add_feature_flag_user_ids.sql` |

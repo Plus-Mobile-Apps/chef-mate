@@ -141,7 +141,7 @@ table, this is done entirely on the backend and requires no app-side code:
 auto-injected), verify the Resend sending domain, and store two Vault secrets the trigger reads —
 `project_url` and `invite_hook_secret` (the latter matching `INVITE_HOOK_SECRET`). Vault secrets go
 through the Dashboard's SQL Editor, not the CLI. See the header of
-`supabase/migrations/20260707_invite_email_notification.sql` for the exact `vault.create_secret`
+`supabase/archived_migrations/20260707_invite_email_notification.sql` for the exact `vault.create_secret`
 calls, how to verify they landed, and how to rotate `invite_hook_secret` (via `vault.update_secret`
 — `create_secret` errors on a duplicate name).
 
@@ -191,9 +191,9 @@ The existing offline-first sync is extended for collaboration:
 
 | Concern | Path |
 |---------|------|
-| Supabase migration | `supabase/migrations/20260425_add_collaboration.sql` |
-| Pending-invite access + collaborator RPCs | `supabase/migrations/20260612_grocery_pending_invite_access.sql` |
-| Invite-email migration | `supabase/migrations/20260707_invite_email_notification.sql` |
+| Supabase migration | `supabase/archived_migrations/20260425_add_collaboration.sql` |
+| Pending-invite access + collaborator RPCs | `supabase/archived_migrations/20260612_grocery_pending_invite_access.sql` |
+| Invite-email migration | `supabase/archived_migrations/20260707_invite_email_notification.sql` |
 | Invite-email edge function | `supabase/functions/send-invite-email/index.ts` |
 | SQLDelight migration | `client/database/core/src/commonMain/sqldelight/.../database/6.sqm` |
 | Member queries | `client/database/core/src/commonMain/sqldelight/.../GroceryListMember.sq` |

@@ -5,7 +5,7 @@ listing that release's highlights. It appears once per install per version. Ever
 release is also listed, newest first and loaded a page at a time, under **More → What's New**.
 
 Content lives in the Supabase `release_notes` table
-(`supabase/migrations/20261203_add_release_notes.sql`), so notes can be written, corrected, or
+(`supabase/archived_migrations/20261203_add_release_notes.sql`), so notes can be written, corrected, or
 published after the build ships. No row for a version means no sheet.
 
 ## Publishing notes for a release
