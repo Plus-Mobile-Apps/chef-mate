@@ -1,26 +1,17 @@
 {
-  "_comment": "App Store marketing images, in listing order. 'screenshot' names a capture from fastlane/screenshots/ios/<locale>/ (without the device prefix). The first pill is highlighted. Render with: fastlane ios marketing_screenshots",
+  "_comment": "App Store marketing images, in listing order. 'screenshot' names a capture from fastlane/screenshots/ios/<locale>/ (without the device prefix). The first pill is highlighted; 'hero' makes the headline extra large. Apple Watch captures are uploaded as-is. Render with: fastlane ios marketing_screenshots",
   "en-US": [
     {
-      "screenshot": "06_Family",
-      "eyebrow": "CHEF MATE",
-      "headline": "Cook together\nas a family",
-      "pills": ["Shared grocery lists", "Shared meal plans", "Shared recipe books"]
+      "screenshot": "00_RecipeGrid",
+      "eyebrow": "INTRODUCING",
+      "headline": "Chef Mate+",
+      "hero": true,
+      "pills": ["Your recipes", "Grocery lists", "Meal plans", "Shared with family"]
     },
     {
       "screenshot": "01_RecipeList",
       "headline": "Every recipe\nin one place",
-      "pills": ["Works offline", "Save from any site", "Synced everywhere"]
-    },
-    {
-      "screenshot": "04_MealPlanner",
-      "headline": "Plan the week\ntogether",
-      "pills": ["Shared with your family", "Day, week & month views"]
-    },
-    {
-      "screenshot": "05_GroceryList",
-      "headline": "One list for\nthe whole house",
-      "pills": ["Check off items together", "Sorted by aisle"]
+      "pills": ["Works offline", "Synced everywhere"]
     },
     {
       "screenshot": "02_RecipeDetail",
@@ -28,9 +19,29 @@
       "pills": ["Scale servings", "Add to your grocery list"]
     },
     {
+      "screenshot": "06_Family",
+      "headline": "One list for\nthe whole house",
+      "pills": ["Shared grocery lists", "Shared meal plans", "Shared recipe books"]
+    },
+    {
       "screenshot": "03_CookMode",
       "headline": "Cook Mode",
       "pills": ["Keep screen on", "Cross off ingredients", "Switch between recipes"]
+    },
+    {
+      "screenshot": "05_GroceryList",
+      "headline": "Groceries,\nsorted by aisle",
+      "pills": ["Check off as you shop", "Add from any recipe"]
+    },
+    {
+      "screenshot": "04_MealPlanner",
+      "headline": "Plan the week\ntogether",
+      "pills": ["Shared with your family", "Day, week & month views"]
+    },
+    {
+      "screenshot": "07_Browser",
+      "headline": "Save recipes from\nyour favorite sites",
+      "pills": ["Browse the web", "Save in one tap"]
     }
   ]
 }

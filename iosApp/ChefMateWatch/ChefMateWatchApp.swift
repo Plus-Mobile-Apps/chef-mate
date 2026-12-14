@@ -19,9 +19,16 @@ struct ChefMateWatchApp: App {
 
 struct RootView: View {
     @EnvironmentObject private var store: GroceryStore
+    @State private var path: [Int64] = {
+        #if DEBUG
+        WatchScreenshotMode.initialPath
+        #else
+        []
+        #endif
+    }()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             if !store.hasLoaded && store.lists.isEmpty {
                 ContentUnavailableView(
                     "Open Chef Mate on iPhone",

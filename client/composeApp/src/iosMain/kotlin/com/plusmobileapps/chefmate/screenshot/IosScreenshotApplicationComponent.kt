@@ -4,6 +4,7 @@ import com.plusmobileapps.chefmate.auth.data.AuthenticationRepository
 import com.plusmobileapps.chefmate.auth.data.impl.SupabaseAuthenticationRepository
 import com.plusmobileapps.chefmate.auth.data.impl.SupabaseModule
 import com.plusmobileapps.chefmate.auth.data.testing.FakeAuthenticationRepository
+import com.plusmobileapps.chefmate.browser.BrowserBookmarkRepository
 import com.plusmobileapps.chefmate.client.database.di.DatabaseComponent
 import com.plusmobileapps.chefmate.database.AiChatConversationQueries
 import com.plusmobileapps.chefmate.database.AiChatMessageQueries
@@ -100,6 +101,7 @@ abstract class IosScreenshotApplicationComponent : IosAppGraph {
     abstract val recipeQueries: RecipeQueries
     abstract val fakeFamilyGroceryListRepository: FakeFamilyGroceryListRepository
     abstract val database: Database
+    abstract val browserBookmarkRepository: BrowserBookmarkRepository
 
     @DependencyGraph.Factory
     fun interface Factory {
@@ -153,7 +155,7 @@ abstract class IosScreenshotApplicationComponent : IosAppGraph {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun settings(): Settings {
+    fun provideSettings(): Settings {
         val defaults = NSUserDefaults(suiteName = SETTINGS_SUITE)
         return NSUserDefaultsSettings(defaults).apply { clear() }
     }

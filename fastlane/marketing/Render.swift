@@ -34,6 +34,8 @@ struct Page: Decodable {
     let eyebrow: String?
     let headline: String
     let pills: [String]
+    /// The title page: a much larger headline (the app name).
+    let hero: Bool?
 }
 
 // MARK: Layout
@@ -132,7 +134,7 @@ struct MarketingPage: View {
         // iPad canvases are wider for their height: shrink the device so it still fits.
         let isTablet = size.width / size.height > 0.6
         let deviceWidth = w * (isTablet ? 0.74 : 0.7)
-        let headlineSize = w * (isTablet ? 0.065 : 0.105)
+        let headlineSize = w * (isTablet ? 0.065 : 0.105) * (page.hero == true ? 1.5 : 1)
         let pillSize = w * (isTablet ? 0.024 : 0.04)
 
         ZStack(alignment: .top) {

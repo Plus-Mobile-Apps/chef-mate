@@ -1,6 +1,8 @@
 package com.plusmobileapps.chefmate.screenshot
 
 import com.plusmobileapps.chefmate.auth.data.ChefMateUser
+import com.plusmobileapps.chefmate.browser.BROWSER_SEARCH_ENGINE_KEY
+import com.plusmobileapps.chefmate.browser.SearchEngine
 import com.plusmobileapps.chefmate.database.Database
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.family.data.FamilyRole
@@ -17,6 +19,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import platform.Foundation.NSBundle
+import platform.Foundation.NSUserDefaults
 
 /**
  * Fills a fresh [IosScreenshotApplicationComponent] with the content the App Store screenshots
@@ -82,6 +85,12 @@ internal object ScreenshotSeeder {
                 FamilyGroceryList(id = "family-list-2", name = "Taco night", itemCount = 6),
             )
         markEverythingSynced(graph.database)
+        seedBookmarks(graph)
+        // `-screenshotGridView YES` shows the recipes as a photo grid (the title shot). The
+        // recipe list reads this preference when it's created, which is after seeding.
+        if (NSUserDefaults.standardUserDefaults.boolForKey("screenshotGridView")) {
+            graph.settings.putBoolean("recipe_list_is_grid_view", true)
+        }
     }
 
     /**
@@ -185,6 +194,21 @@ internal object ScreenshotSeeder {
                 it.id,
             )
         }
+    }
+
+    /** Recipe sites on the browser's start page. Fictional, so no real site's brand is shown. */
+    private suspend fun seedBookmarks(graph: IosScreenshotApplicationComponent) {
+        // Skips the browser's first-run "Choose a search engine" prompt.
+        graph.settings.putString(BROWSER_SEARCH_ENGINE_KEY, SearchEngine.DUCK_DUCK_GO.id)
+        listOf(
+                "https://riverafamilykitchen.com" to "Rivera Family Kitchen",
+                "https://weeknightplates.com" to "Weeknight Plates",
+                "https://thesundaybakehouse.com" to "The Sunday Bakehouse",
+                "https://greenbowldaily.com" to "Green Bowl Daily",
+                "https://slowsimmer.com" to "Slow Simmer",
+                "https://pastanight.com" to "Pasta Night",
+            )
+            .forEach { (url, title) -> graph.browserBookmarkRepository.addBookmark(url, title) }
     }
 
     private fun seedFamily(repository: FakeFamilyRepository): String =

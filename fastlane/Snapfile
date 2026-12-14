@@ -33,3 +33,8 @@ localize_simulator(true)
 # the whole run.
 number_of_retries(1)
 stop_after_first_error(false)
+
+# Raw xcodebuild output instead of xcpretty: xcpretty crashed here with encoding errors under a
+# non-UTF-8 locale, and snapshot then retried the device over and over. The `screenshots` lane now
+# forces UTF-8 too; the full log is still written to ~/Library/Logs/snapshot/.
+disable_xcpretty(true)
