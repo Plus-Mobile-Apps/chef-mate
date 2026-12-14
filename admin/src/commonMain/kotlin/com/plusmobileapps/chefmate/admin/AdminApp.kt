@@ -21,11 +21,13 @@ fun AdminApp() {
     val repo = remember { SupabaseFeatureFlagAdminRepository(client) }
     val releaseNotesRepo = remember { SupabaseReleaseNotesAdminRepository(client) }
     val premiumGrantsRepo = remember { SupabasePremiumGrantsAdminRepository(client) }
+    val usersRepo = remember { SupabaseUsersAdminRepository(client) }
     AdminRoot(
         auth = auth,
         repo = repo,
         releaseNotesRepo = releaseNotesRepo,
         premiumGrantsRepo = premiumGrantsRepo,
+        usersRepo = usersRepo,
     )
 }
 
@@ -35,6 +37,7 @@ fun AdminRoot(
     repo: FeatureFlagAdminRepository,
     releaseNotesRepo: ReleaseNotesAdminRepository,
     premiumGrantsRepo: PremiumGrantsAdminRepository,
+    usersRepo: UsersAdminRepository,
 ) {
     AdminTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
@@ -57,6 +60,12 @@ fun AdminRoot(
                                     AdminSection.PremiumGrants ->
                                         PremiumGrantsScreen(
                                             repo = premiumGrantsRepo,
+                                            onSignOut = { auth.signOut() },
+                                        )
+                                    AdminSection.Users ->
+                                        UsersScreen(
+                                            repo = usersRepo,
+                                            grantsRepo = premiumGrantsRepo,
                                             onSignOut = { auth.signOut() },
                                         )
                                 }
