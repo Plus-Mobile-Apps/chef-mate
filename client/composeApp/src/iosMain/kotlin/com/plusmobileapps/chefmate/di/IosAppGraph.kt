@@ -1,6 +1,7 @@
 package com.plusmobileapps.chefmate.di
 
 import com.plusmobileapps.chefmate.ApplicationComponent
+import com.plusmobileapps.chefmate.CookTimerBridge
 import com.plusmobileapps.chefmate.WatchDataBridge
 import com.plusmobileapps.chefmate.settings.BetaPreferences
 
@@ -13,6 +14,9 @@ import com.plusmobileapps.chefmate.settings.BetaPreferences
 interface IosAppGraph : ApplicationComponent {
     /** Serves grocery data to the watch companion and applies its actions. */
     val watchDataBridge: WatchDataBridge
+
+    /** Feeds Cook Mode timers to the Swift Live Activity. */
+    val cookTimerBridge: CookTimerBridge
 
     /** Read by [com.plusmobileapps.chefmate.RootBlocProvider] to pick the launch UI shell. */
     val betaPreferences: BetaPreferences

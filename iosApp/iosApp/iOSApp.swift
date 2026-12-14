@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import ComposeApp
+import UserNotifications
 
 @main
 struct iOSApp: App {
@@ -16,7 +17,7 @@ struct iOSApp: App {
     }
 }
 
-class AppDelegate: NSObject, UIApplicationDelegate {
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     var backDispatcher: BackDispatcher = BackDispatcherKt.BackDispatcher()
     private var launchDeepLinkUrl: String?
 
@@ -52,15 +53,28 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         if screenshotMode, let link = UserDefaults.standard.string(forKey: "screenshotDeepLink") {
             launchDeepLinkUrl = link
         }
+        // Show Cook Mode "timer done" notifications even while the app is open.
+        UNUserNotificationCenter.current().delegate = self
         // Build the graph (which sets watchDataBridge), then start the watch data bridge.
         _ = root
         _ = watchDataSender
+        // Mirror Cook Mode timers into the Live Activity / Dynamic Island.
+        CookTimerLiveActivityManager.shared.start(bridge: RootBlocProvider.shared.cookTimerBridge)
         // Re-index the grocery names Siri listens for in "Add <item> to Chef Mate". Skipped for
         // screenshot runs so the fake groceries never reach the system's shortcut index.
         if !RootBlocProvider.shared.isScreenshotMode {
             ChefMateAppShortcuts.updateAppShortcutParameters()
         }
         return true
+    }
+
+    /// Cook Mode timer alerts are the only local notifications; present them in the foreground too
+    /// (the in-app chip also flips to "Done", but the sound is what reaches a busy cook).
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 
     lazy var root: RootBloc = RootBlocProvider.shared.buildRootBloc(

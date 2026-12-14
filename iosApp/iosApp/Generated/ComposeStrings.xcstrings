@@ -1705,6 +1705,78 @@
         }
       }
     },
+    "cook_timer_dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Dismiss timer" }
+        }
+      }
+    },
+    "cook_timer_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Done" }
+        }
+      }
+    },
+    "cook_timer_notification_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$@: %2$@ is up" }
+        }
+      }
+    },
+    "cook_timer_notification_channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Cook Mode timers" }
+        }
+      }
+    },
+    "cook_timer_pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pause timer" }
+        }
+      }
+    },
+    "cook_timer_paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Paused" }
+        }
+      }
+    },
+    "cook_timer_resume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Resume timer" }
+        }
+      }
+    },
+    "cook_timer_start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Start a %1$@ timer" }
+        }
+      }
+    },
+    "cook_timer_step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$@" }
+        }
+      }
+    },
     "create_recipe" : {
       "extractionState" : "manual",
       "localizations" : {
