@@ -4,10 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
+import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.impl.StepIngredientMatcher
 import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 
 val previewWhatsCookingBloc: WhatsCookingBloc =
@@ -34,9 +38,29 @@ val previewWhatsCookingBloc: WhatsCookingBloc =
         override fun onCloseClicked() = Unit
     }
 
+/**
+ * Fills in what the real BLoC derives from the active recipe (its lines and the current step's
+ * ingredients), so each preview only has to set the recipe and the progress.
+ */
+private fun CookModeBloc.Model.withRecipeLines(): CookModeBloc.Model {
+    val recipe = activeRecipe ?: return this
+    val ingredients = cookModeLines(recipe.ingredients)
+    val steps = cookModeLines(recipe.directions)
+    return copy(
+        ingredientLines = ingredients.toImmutableList(),
+        directionSteps = steps.toImmutableList(),
+        currentStepIngredients =
+            steps
+                .getOrNull(currentStep)
+                ?.let { StepIngredientMatcher.match(it, ingredients) }
+                .orEmpty()
+                .toImmutableList(),
+    )
+}
+
 private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
     object : CookModeBloc {
-        override val state = MutableStateFlow(model)
+        override val state = MutableStateFlow(model.withRecipeLines())
         override val whatsCookingBloc = previewWhatsCookingBloc
 
         override fun onCloseClicked() = Unit
@@ -54,6 +78,20 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
         override fun onPremiumRequiredDismissed() = Unit
 
         override fun onLayoutToggled() = Unit
+
+        override fun onLayoutModeSelected(mode: CookModeBloc.LayoutMode) = Unit
+
+        override fun onIngredientToggled(index: Int) = Unit
+
+        override fun onNextStepClicked() = Unit
+
+        override fun onPreviousStepClicked() = Unit
+
+        override fun onFinishRecipeClicked() = Unit
+
+        override fun onRatingChanged(stars: Int) = Unit
+
+        override fun onNoteSaved(note: String) = Unit
 
         override fun onKeepScreenOnToggled() = Unit
 
@@ -126,6 +164,27 @@ val previewCookBlocLargeBoldText: CookModeBloc =
 val previewCookBlocSplitLargeBoldText: CookModeBloc =
     cookBloc(
         previewCookBlocLargeBoldText.state.value.copy(layoutMode = CookModeBloc.LayoutMode.Split),
+    )
+
+// Guided walkthrough on step 3 of 5: the step in big text, the ingredients it mentions (eggs,
+// pecorino, black pepper; the eggs already struck out), and Next/Back.
+val previewCookBlocSteps: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            layoutMode = CookModeBloc.LayoutMode.Steps,
+            currentStep = 2,
+            crossedOutIngredients = persistentSetOf(2),
+        ),
+    )
+
+// Stepped past the last step: the Done screen with rating, note and Finish.
+val previewCookBlocStepsDone: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            activeRecipe = sampleWithMarkdown.copy(starRating = 4),
+            layoutMode = CookModeBloc.LayoutMode.Steps,
+            currentStep = 5,
+        ),
     )
 
 val previewCookBlocLoading: CookModeBloc = cookBloc(CookModeBloc.Model(isLoading = true))
@@ -239,4 +298,16 @@ internal fun CookModeStackedLandscapeWidePreview() {
 @Composable
 internal fun CookModeLongTitlePreview() {
     ChefMateTheme { CookModeScreen(bloc = previewCookBlocLongTitle) }
+}
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+internal fun CookModeStepsPreview() {
+    ChefMateTheme { CookModeScreen(bloc = previewCookBlocSteps) }
+}
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+internal fun CookModeStepsDonePreview() {
+    ChefMateTheme { CookModeScreen(bloc = previewCookBlocStepsDone) }
 }
