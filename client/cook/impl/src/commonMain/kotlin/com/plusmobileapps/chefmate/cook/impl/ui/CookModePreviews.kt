@@ -111,6 +111,23 @@ val previewCookBlocWithAiChat: CookModeBloc =
 val previewCookBlocWithLockedAiChat: CookModeBloc =
     cookBloc(previewCookBlocStacked.state.value.copy(showAiChat = true, isSubscribed = false))
 
+// Largest reading text size with bold on: only the ingredient and direction lines grow and bolden;
+// the header, section headers and tabs keep their size.
+val previewCookBlocLargeBoldText: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            textScale = 1.75f,
+            canIncreaseTextSize = false,
+            canDecreaseTextSize = true,
+            boldText = true,
+        ),
+    )
+
+val previewCookBlocSplitLargeBoldText: CookModeBloc =
+    cookBloc(
+        previewCookBlocLargeBoldText.state.value.copy(layoutMode = CookModeBloc.LayoutMode.Split),
+    )
+
 val previewCookBlocLoading: CookModeBloc = cookBloc(CookModeBloc.Model(isLoading = true))
 
 val previewCookBlocEmpty: CookModeBloc = cookBloc(CookModeBloc.Model(isLoading = false))
