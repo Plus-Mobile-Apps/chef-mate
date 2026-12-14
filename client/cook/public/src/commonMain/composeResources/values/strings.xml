@@ -20,6 +20,10 @@
     <string name="cook_mode_layout_split">Show ingredients and directions side by side</string>
     <string name="cook_mode_keep_screen_on">Keep screen on</string>
     <string name="cook_mode_allow_screen_off">Allow screen to turn off</string>
+    <string name="cook_mode_text_size">Text size</string>
+    <string name="cook_mode_text_smaller">Smaller text</string>
+    <string name="cook_mode_text_larger">Larger text</string>
+    <string name="cook_mode_bold_text">Bold text</string>
     <!-- First-run coach marks -->
     <string name="cook_mode_keep_screen_on_onboarding">Keep the screen awake while you cook</string>
     <string name="cook_mode_layout_onboarding">Switch between side-by-side and single-list views</string>

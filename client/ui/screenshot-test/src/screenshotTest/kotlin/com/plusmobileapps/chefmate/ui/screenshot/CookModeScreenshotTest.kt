@@ -5,10 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocEmpty
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLoading
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLongTitle
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSections
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplit
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplitLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStacked
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithAiChat
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithLockedAiChat
@@ -142,6 +144,26 @@ fun CookModeTabletLightScreenshot() {
 @Composable
 fun CookModeTabletDarkScreenshot() {
     ChefMateTheme(darkTheme = true) { previewCookBlocSplit.Content() }
+}
+
+// Reading options at their maximum: 1.75× bold ingredient and direction text, toolbar unchanged.
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeLargeBoldTextScreenshot() {
+    ChefMateTheme { previewCookBlocLargeBoldText.Content() }
+}
+
+@PreviewTest
+@Preview(
+    showBackground = true,
+    widthDp = 800,
+    heightDp = 1100,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun CookModeTabletLargeBoldTextDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocSplitLargeBoldText.Content() }
 }
 
 // ── Tablet/large phone landscape (1000 × 460 dp, EXPANDED width, compact height) ──

@@ -1513,6 +1513,14 @@
         }
       }
     },
+    "cook_mode_bold_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Bold text" }
+        }
+      }
+    },
     "cook_mode_close" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1646,6 +1654,30 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Scale ingredient amounts" }
+        }
+      }
+    },
+    "cook_mode_text_larger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Larger text" }
+        }
+      }
+    },
+    "cook_mode_text_size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Text size" }
+        }
+      }
+    },
+    "cook_mode_text_smaller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Smaller text" }
         }
       }
     },

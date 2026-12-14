@@ -51,6 +51,15 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
 
     fun onKeepScreenOnToggled()
 
+    /** Step the ingredient and direction text up one size (see [Model.textScale]). */
+    fun onTextSizeIncreased()
+
+    /** Step the ingredient and direction text down one size (see [Model.textScale]). */
+    fun onTextSizeDecreased()
+
+    /** Toggle bold, full-contrast ingredient and direction text for reading at arm's length. */
+    fun onBoldTextToggled()
+
     /** Marks the first-run coach mark with [id] as seen so it never shows again. */
     fun onCoachMarkDismissed(id: String)
 
@@ -74,6 +83,15 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         val activeSessions: ImmutableList<Chip> = persistentListOf(),
         val layoutMode: LayoutMode = LayoutMode.Split,
         val keepScreenOn: Boolean = true,
+        /**
+         * Multiplier applied to the ingredient and direction text only (not the header). Persisted
+         * app-wide.
+         */
+        val textScale: Float = 1f,
+        val canIncreaseTextSize: Boolean = true,
+        val canDecreaseTextSize: Boolean = false,
+        /** Bold, full-contrast ingredient and direction text. */
+        val boldText: Boolean = false,
         /** Id of the first-run coach mark currently allowed to show, or null when none. */
         val activeCoachMark: String? = null,
         /** Gated on the AI Chat feature flag — hides the chat button entirely when off. */

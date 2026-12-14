@@ -97,16 +97,19 @@ struct CookModeView: View {
                 crossedOut: $crossedOut,
                 highlightedStep: $highlightedStep
             )
-            switch state.layoutMode {
-            case .stacked:
-                StackedBody(lines: lines)
-            default:
-                if sizeClass == .regular || isLandscape {
-                    SplitWideBody(lines: lines)
-                } else {
-                    SplitCompactBody(lines: lines)
+            Group {
+                switch state.layoutMode {
+                case .stacked:
+                    StackedBody(lines: lines)
+                default:
+                    if sizeClass == .regular || isLandscape {
+                        SplitWideBody(lines: lines)
+                    } else {
+                        SplitCompactBody(lines: lines)
+                    }
                 }
             }
+            .environment(\.cookTextStyle, CookTextStyle(scale: CGFloat(state.textScale), bold: state.boldText))
         } else {
             Text(ComposeStrings["cook_mode_no_active_recipe"])
                 .foregroundStyle(.secondary)
@@ -147,6 +150,11 @@ struct CookModeView: View {
                 scaleMenu(state) {
                     Text(RecipeTextFormatter.shared.scaleLabel(factor: state.ingredientScale))
                 }
+                Menu {
+                    textOptions(state)
+                } label: {
+                    Label(ComposeStrings["cook_mode_text_size"], systemImage: "textformat.size")
+                }
                 keepScreenOnButton(state)
                 layoutButton(state)
             }
@@ -168,6 +176,7 @@ struct CookModeView: View {
                             systemImage: "scalemass"
                         )
                     }
+                    textOptions(state)
                     keepScreenOnButton(state)
                     layoutButton(state)
                 } label: {
@@ -211,6 +220,29 @@ struct CookModeView: View {
         .accessibilityValue(formatter.scaleLabel(factor: state.ingredientScale))
     }
 
+    /// The reading options: an A−/A+ stepper (a compact row of buttons inside a menu) and a bold text
+    /// toggle. Both persist app-wide through the BLoC and only change the recipe lines.
+    @ViewBuilder
+    private func textOptions(_ state: CookModeBlocModel) -> some View {
+        ControlGroup {
+            Button { bloc.onTextSizeDecreased() } label: {
+                Label(ComposeStrings["cook_mode_text_smaller"], systemImage: "textformat.size.smaller")
+            }
+            .disabled(!state.canDecreaseTextSize)
+            Button { bloc.onTextSizeIncreased() } label: {
+                Label(ComposeStrings["cook_mode_text_larger"], systemImage: "textformat.size.larger")
+            }
+            .disabled(!state.canIncreaseTextSize)
+        } label: {
+            Label(ComposeStrings["cook_mode_text_size"], systemImage: "textformat.size")
+        }
+        Toggle(
+            isOn: Binding(get: { model.current.boldText }, set: { _ in bloc.onBoldTextToggled() })
+        ) {
+            Label(ComposeStrings["cook_mode_bold_text"], systemImage: "bold")
+        }
+    }
+
     private func keepScreenOnButton(_ state: CookModeBlocModel) -> some View {
         Button { bloc.onKeepScreenOnToggled() } label: {
             Label(
@@ -240,21 +272,21 @@ private struct CookLines {
     @Binding var crossedOut: Set<Int>
     @Binding var highlightedStep: Int?
 
-    @ViewBuilder
     var ingredientRows: some View {
         ForEach(Array(ingredients.enumerated()), id: \.offset) { index, line in
             IngredientLine(line: line, isCrossedOut: crossedOut.contains(index)) {
                 if crossedOut.contains(index) { crossedOut.remove(index) } else { crossedOut.insert(index) }
             }
+            .modifier(CookLineText())
         }
     }
 
-    @ViewBuilder
     var directionRows: some View {
         ForEach(Array(directions.enumerated()), id: \.offset) { index, line in
             DirectionLine(line: line, isHighlighted: highlightedStep == index) {
                 highlightedStep = highlightedStep == index ? nil : index
             }
+            .modifier(CookLineText())
         }
     }
 }
@@ -280,6 +312,32 @@ private struct StackedBody: View {
             .padding(.bottom, ChefTheme.Spacing.normal)
         }
         .pinnedHeaderEdgeEffect()
+    }
+}
+
+// MARK: - Reading text style
+
+/// The reader's Cook Mode text preferences: a multiplier on the body size and a bold toggle.
+struct CookTextStyle: Equatable {
+    var scale: CGFloat = 1
+    var bold = false
+}
+
+extension EnvironmentValues {
+    @Entry var cookTextStyle = CookTextStyle()
+}
+
+/// Sizes a recipe line at `scale` × the body text style, so it still follows the system Dynamic
+/// Type setting and only the ingredient and direction lines grow (not headers or the toolbar).
+/// Sub-section headers set their own font, which wins over this one.
+private struct CookLineText: ViewModifier {
+    @SwiftUI.Environment(\.cookTextStyle) private var style
+    @SwiftUI.Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let base = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
+        return content.font(.system(size: base * style.scale, weight: style.bold ? .bold : .regular))
     }
 }
 

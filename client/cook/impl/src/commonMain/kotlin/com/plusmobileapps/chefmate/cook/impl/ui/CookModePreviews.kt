@@ -19,8 +19,8 @@ val previewWhatsCookingBloc: WhatsCookingBloc =
                         persistentListOf(
                             WhatsCookingBloc.Model.Item(1L, "Pasta Carbonara", null),
                             WhatsCookingBloc.Model.Item(2L, "Caesar Salad", null),
-                        )
-                )
+                        ),
+                ),
             )
 
         override fun onRecipeClicked(recipeId: Long) = Unit
@@ -57,6 +57,12 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
 
         override fun onKeepScreenOnToggled() = Unit
 
+        override fun onTextSizeIncreased() = Unit
+
+        override fun onTextSizeDecreased() = Unit
+
+        override fun onBoldTextToggled() = Unit
+
         override fun onCoachMarkDismissed(id: String) = Unit
 
         override fun onBackClicked() = Unit
@@ -91,7 +97,7 @@ val previewCookBlocStacked: CookModeBloc =
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 val previewCookBlocSplit: CookModeBloc =
@@ -104,6 +110,23 @@ val previewCookBlocWithAiChat: CookModeBloc =
 // Same, but for a non-subscriber: the button is dimmed and opens the premium upsell.
 val previewCookBlocWithLockedAiChat: CookModeBloc =
     cookBloc(previewCookBlocStacked.state.value.copy(showAiChat = true, isSubscribed = false))
+
+// Largest reading text size with bold on: only the ingredient and direction lines grow and bolden;
+// the header, section headers and tabs keep their size.
+val previewCookBlocLargeBoldText: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            textScale = 1.75f,
+            canIncreaseTextSize = false,
+            canDecreaseTextSize = true,
+            boldText = true,
+        ),
+    )
+
+val previewCookBlocSplitLargeBoldText: CookModeBloc =
+    cookBloc(
+        previewCookBlocLargeBoldText.state.value.copy(layoutMode = CookModeBloc.LayoutMode.Split),
+    )
 
 val previewCookBlocLoading: CookModeBloc = cookBloc(CookModeBloc.Model(isLoading = true))
 
@@ -119,12 +142,12 @@ val previewCookBlocLongTitle: CookModeBloc =
                 Recipe.Sample.copy(
                     title =
                         "Grandma's Authentic Sunday Slow-Simmered Pasta Carbonara with " +
-                            "Hand-Rolled Spaghetti and Crispy Guanciale"
+                            "Hand-Rolled Spaghetti and Crispy Guanciale",
                 ),
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 // Recipe whose ingredients are grouped into sub-sections (issue #177): the "For the …:" headers
@@ -137,7 +160,7 @@ val previewCookBlocSections: CookModeBloc =
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 @Preview(showBackground = true, heightDp = 1100)
