@@ -42,7 +42,7 @@ class RecipeDetailRobot(private val test: ComposeUiTest) {
         test
             .onNode(
                 hasTestTag(RecipeDetailTestTags.INGREDIENT_SCALE_BUTTON) and
-                    hasAnyAncestor(onScreen)
+                    hasAnyAncestor(onScreen),
             )
             .performClick()
         test.onNode(hasText(label)).performClick()
@@ -53,7 +53,7 @@ class RecipeDetailRobot(private val test: ComposeUiTest) {
         test
             .onNode(
                 hasTestTag(RecipeDetailTestTags.INGREDIENT_SCALE_BUTTON) and
-                    hasAnyAncestor(onScreen)
+                    hasAnyAncestor(onScreen),
             )
             .assert(hasText(label))
     }
@@ -62,8 +62,15 @@ class RecipeDetailRobot(private val test: ComposeUiTest) {
     fun tapAddToGroceryList(): RecipeDetailRobot = apply {
         test
             .onNode(
-                hasTestTag(RecipeDetailTestTags.ADD_TO_GROCERY_BUTTON) and hasAnyAncestor(onScreen)
+                hasTestTag(RecipeDetailTestTags.ADD_TO_GROCERY_BUTTON) and hasAnyAncestor(onScreen),
             )
+            .performClick()
+    }
+
+    /** Taps the Cook Mode button, opening Cook Mode on this recipe. */
+    fun tapCookMode(): RecipeDetailRobot = apply {
+        test
+            .onNode(hasTestTag(RecipeDetailTestTags.COOK_MODE_BUTTON) and hasAnyAncestor(onScreen))
             .performClick()
     }
 
