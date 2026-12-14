@@ -377,6 +377,8 @@ private fun RecipeDetailBody(
                                 FloatingActionButton(
                                     onClick = bloc::onCookModeClicked,
                                     shape = ChefMateTheme.shapes.large,
+                                    modifier =
+                                        Modifier.testTag(RecipeDetailTestTags.COOK_MODE_BUTTON),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.SoupKitchen,

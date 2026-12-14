@@ -18,6 +18,22 @@
     <string name="cook_mode_no_active_recipe">No recipe selected</string>
     <string name="cook_mode_layout_stacked">Show as single list</string>
     <string name="cook_mode_layout_split">Show ingredients and directions side by side</string>
+    <string name="cook_mode_layout">Change layout</string>
+    <string name="cook_mode_layout_steps">Step by step</string>
+    <!-- Guided walkthrough (step-by-step layout) -->
+    <string name="cook_mode_step_progress">Step %1$d of %2$d</string>
+    <string name="cook_mode_step_back">Back</string>
+    <string name="cook_mode_step_next">Next</string>
+    <string name="cook_mode_step_done">Done</string>
+    <string name="cook_mode_step_ingredients">For this step</string>
+    <string name="cook_mode_done_title">Done!</string>
+    <string name="cook_mode_done_message">How did it turn out?</string>
+    <string name="cook_mode_done_star">%1$d stars</string>
+    <string name="cook_mode_done_note_label">Add a note</string>
+    <string name="cook_mode_done_note_placeholder">What would you change next time?</string>
+    <string name="cook_mode_done_note_save">Save note</string>
+    <string name="cook_mode_done_note_saved">Note added to the recipe’s description</string>
+    <string name="cook_mode_done_finish">Finish</string>
     <string name="cook_mode_keep_screen_on">Keep screen on</string>
     <string name="cook_mode_allow_screen_off">Allow screen to turn off</string>
     <string name="cook_mode_text_size">Text size</string>
