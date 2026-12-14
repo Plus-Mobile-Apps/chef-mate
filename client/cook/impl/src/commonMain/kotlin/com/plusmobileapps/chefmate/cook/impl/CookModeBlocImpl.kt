@@ -6,6 +6,7 @@ import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
 import com.plusmobileapps.chefmate.di.AppScope
 import com.plusmobileapps.chefmate.di.CoachMarkId
+import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
 import com.plusmobileapps.chefmate.getViewModel
 import com.plusmobileapps.chefmate.mapState
 import com.plusmobileapps.metro.extensions.assistedfactory.ContributesAssistedFactory
@@ -50,6 +51,12 @@ class CookModeBlocImpl(
                         .toImmutableList(),
                 layoutMode = vm.layoutMode,
                 keepScreenOn = vm.keepScreenOn,
+                textScale = vm.textScale,
+                canIncreaseTextSize =
+                    vm.textScale < CookTextPreferencesRepository.TEXT_SCALES.last(),
+                canDecreaseTextSize =
+                    vm.textScale > CookTextPreferencesRepository.TEXT_SCALES.first(),
+                boldText = vm.boldText,
                 activeCoachMark = vm.activeCoachMark,
                 // Only offer AI chat once a recipe is active — it's the context handed to the chat.
                 showAiChat = vm.showAiChat && active != null,
@@ -98,6 +105,18 @@ class CookModeBlocImpl(
     override fun onKeepScreenOnToggled() {
         viewModel.dismissCoachMark(CoachMarkId.COOK_MODE_KEEP_SCREEN_ON)
         viewModel.toggleKeepScreenOn()
+    }
+
+    override fun onTextSizeIncreased() {
+        viewModel.increaseTextSize()
+    }
+
+    override fun onTextSizeDecreased() {
+        viewModel.decreaseTextSize()
+    }
+
+    override fun onBoldTextToggled() {
+        viewModel.toggleBoldText()
     }
 
     override fun onCoachMarkDismissed(id: String) {

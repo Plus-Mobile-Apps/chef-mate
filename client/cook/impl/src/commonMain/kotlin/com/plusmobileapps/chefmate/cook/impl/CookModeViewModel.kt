@@ -6,6 +6,7 @@ import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
+import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
 import com.plusmobileapps.chefmate.di.KeepScreenOnRepository
 import com.plusmobileapps.chefmate.di.Main
 import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
@@ -44,6 +45,7 @@ class CookModeViewModel(
     settings: Settings,
     private val scalePreferences: IngredientScalePreferences,
     private val keepScreenOnRepository: KeepScreenOnRepository,
+    private val textPreferences: CookTextPreferencesRepository,
     private val coachMarkController: CoachMarkController,
     featureFlags: FeatureFlags,
     subscriptionRepository: SubscriptionRepository,
@@ -64,7 +66,9 @@ class CookModeViewModel(
                     if (splitLayoutPref) CookModeBloc.LayoutMode.Split
                     else CookModeBloc.LayoutMode.Stacked,
                 keepScreenOn = keepScreenOnRepository.keepScreenOn.value,
-            )
+                textScale = textPreferences.textScale.value,
+                boldText = textPreferences.boldText.value,
+            ),
         )
 
     // Fold the shared controller's active mark into state so the screen shows at most one coach
@@ -113,6 +117,16 @@ class CookModeViewModel(
         scope.launch {
             keepScreenOnRepository.keepScreenOn.collect { keepScreenOn ->
                 _state.update { it.copy(keepScreenOn = keepScreenOn) }
+            }
+        }
+        scope.launch {
+            textPreferences.textScale.collect { textScale ->
+                _state.update { it.copy(textScale = textScale) }
+            }
+        }
+        scope.launch {
+            textPreferences.boldText.collect { boldText ->
+                _state.update { it.copy(boldText = boldText) }
             }
         }
         // Track the persisted scale of whichever recipe is active, switching the source flow as the
@@ -167,6 +181,12 @@ class CookModeViewModel(
         keepScreenOnRepository.toggle()
     }
 
+    fun increaseTextSize() = textPreferences.increaseTextSize()
+
+    fun decreaseTextSize() = textPreferences.decreaseTextSize()
+
+    fun toggleBoldText() = textPreferences.toggleBoldText()
+
     /**
      * Mark a coach mark seen, but only if it's the one currently showing, so tapping a control
      * dismisses its own tip without consuming tips further down the queue.
@@ -207,6 +227,8 @@ class CookModeViewModel(
         val ingredientScale: Double = DEFAULT_INGREDIENT_SCALE,
         val layoutMode: CookModeBloc.LayoutMode = CookModeBloc.LayoutMode.Split,
         val keepScreenOn: Boolean = true,
+        val textScale: Float = CookTextPreferencesRepository.TEXT_SCALES.first(),
+        val boldText: Boolean = false,
         val activeCoachMark: String? = null,
         val showAiChat: Boolean = false,
         val isSubscribed: Boolean = false,

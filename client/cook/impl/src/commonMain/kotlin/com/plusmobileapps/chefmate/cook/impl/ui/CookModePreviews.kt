@@ -19,8 +19,8 @@ val previewWhatsCookingBloc: WhatsCookingBloc =
                         persistentListOf(
                             WhatsCookingBloc.Model.Item(1L, "Pasta Carbonara", null),
                             WhatsCookingBloc.Model.Item(2L, "Caesar Salad", null),
-                        )
-                )
+                        ),
+                ),
             )
 
         override fun onRecipeClicked(recipeId: Long) = Unit
@@ -57,6 +57,12 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
 
         override fun onKeepScreenOnToggled() = Unit
 
+        override fun onTextSizeIncreased() = Unit
+
+        override fun onTextSizeDecreased() = Unit
+
+        override fun onBoldTextToggled() = Unit
+
         override fun onCoachMarkDismissed(id: String) = Unit
 
         override fun onBackClicked() = Unit
@@ -91,7 +97,7 @@ val previewCookBlocStacked: CookModeBloc =
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 val previewCookBlocSplit: CookModeBloc =
@@ -119,12 +125,12 @@ val previewCookBlocLongTitle: CookModeBloc =
                 Recipe.Sample.copy(
                     title =
                         "Grandma's Authentic Sunday Slow-Simmered Pasta Carbonara with " +
-                            "Hand-Rolled Spaghetti and Crispy Guanciale"
+                            "Hand-Rolled Spaghetti and Crispy Guanciale",
                 ),
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 // Recipe whose ingredients are grouped into sub-sections (issue #177): the "For the …:" headers
@@ -137,7 +143,7 @@ val previewCookBlocSections: CookModeBloc =
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 @Preview(showBackground = true, heightDp = 1100)

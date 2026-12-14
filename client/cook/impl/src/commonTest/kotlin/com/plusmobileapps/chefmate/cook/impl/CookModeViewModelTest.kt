@@ -6,6 +6,7 @@ package com.plusmobileapps.chefmate.cook.impl
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
+import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
 import com.plusmobileapps.chefmate.di.KeepScreenOnRepository
 import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
 import com.plusmobileapps.chefmate.featureflag.testing.FakeFeatureFlags
@@ -41,6 +42,8 @@ class CookModeViewModelTest {
     }
     private val scalePreferences = FakeIngredientScalePreferences()
     private val inAppReviewService = FakeInAppReviewService()
+    private val textSettings = MapSettings()
+    private val textPreferences = CookTextPreferencesRepository(textSettings)
 
     private fun createViewModel(
         coachMarkController: CoachMarkController = CoachMarkController(MapSettings()),
@@ -55,6 +58,7 @@ class CookModeViewModelTest {
             settings = MapSettings(),
             scalePreferences = scalePreferences,
             keepScreenOnRepository = KeepScreenOnRepository(MapSettings()),
+            textPreferences = textPreferences,
             coachMarkController = coachMarkController,
             featureFlags = featureFlags,
             subscriptionRepository = subscriptionRepository,
@@ -79,6 +83,60 @@ class CookModeViewModelTest {
     }
 
     @Test
+    fun When_screen_opens_Then_text_is_default_size_and_not_bold() {
+        val vm = createViewModel()
+        vm.state.value.textScale shouldBe 1f
+        vm.state.value.boldText shouldBe false
+    }
+
+    @Test
+    fun When_text_size_increased_Then_steps_up_and_stops_at_largest() {
+        val vm = createViewModel()
+
+        vm.increaseTextSize()
+        vm.state.value.textScale shouldBe 1.25f
+
+        repeat(5) { vm.increaseTextSize() }
+        vm.state.value.textScale shouldBe 1.75f
+    }
+
+    @Test
+    fun When_text_size_decreased_Then_steps_down_and_stops_at_smallest() {
+        val vm = createViewModel()
+        repeat(2) { vm.increaseTextSize() }
+
+        vm.decreaseTextSize()
+        vm.state.value.textScale shouldBe 1.25f
+
+        repeat(5) { vm.decreaseTextSize() }
+        vm.state.value.textScale shouldBe 1f
+    }
+
+    @Test
+    fun When_bold_text_toggled_Then_state_updates() {
+        val vm = createViewModel()
+
+        vm.toggleBoldText()
+        vm.state.value.boldText shouldBe true
+
+        vm.toggleBoldText()
+        vm.state.value.boldText shouldBe false
+    }
+
+    @Test
+    fun When_text_preferences_changed_Then_persisted_for_next_session() {
+        createViewModel().apply {
+            increaseTextSize()
+            toggleBoldText()
+        }
+
+        val reopened = CookTextPreferencesRepository(textSettings)
+
+        reopened.textScale.value shouldBe 1.25f
+        reopened.boldText.value shouldBe true
+    }
+
+    @Test
     fun When_ai_chat_flag_off_Then_showAiChat_is_false() {
         val vm = createViewModel()
         vm.state.value.showAiChat shouldBe false
@@ -88,7 +146,7 @@ class CookModeViewModelTest {
     fun When_ai_chat_flag_on_Then_showAiChat_is_true() {
         val vm =
             createViewModel(
-                featureFlags = FakeFeatureFlags(mapOf(FeatureFlagRegistry.AiChat to true))
+                featureFlags = FakeFeatureFlags(mapOf(FeatureFlagRegistry.AiChat to true)),
             )
         vm.state.value.showAiChat shouldBe true
     }
@@ -135,7 +193,7 @@ class CookModeViewModelTest {
         // The gate is an upsell, not a hide — only the feature flag removes the button.
         val vm =
             createViewModel(
-                featureFlags = FakeFeatureFlags(mapOf(FeatureFlagRegistry.AiChat to true))
+                featureFlags = FakeFeatureFlags(mapOf(FeatureFlagRegistry.AiChat to true)),
             )
 
         vm.state.value.showAiChat shouldBe true
