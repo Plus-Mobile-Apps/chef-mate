@@ -38,6 +38,13 @@
 			remoteGlobalIDString = CBF9AFC8E8726D886BBB926C;
 			remoteInfo = ChefMateWatch;
 		};
+		A1C0FFEE0000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CDB0B4ADAA143F5F0B669BBA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5342D87862510584B561D3EB;
+			remoteInfo = iosApp;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -80,6 +87,7 @@
 		B9C41D88FCAFE935A1F2856A /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		C9D044ECA48AE60D90F4FCE2 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E84435B955C3CE5732B9C29B /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000001 /* iosAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -121,6 +129,11 @@
 			path = iosApp;
 			sourceTree = "<group>";
 		};
+		A1C0FFEE0000000000000002 /* iosAppUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = iosAppUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -145,6 +158,13 @@
 			files = (
 				853E04962F8986CD00955A73 /* BugsnagNetworkRequestPlugin in Frameworks */,
 				853E04942F8986CD00955A73 /* Bugsnag in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1C0FFEE0000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,6 +201,7 @@
 			children = (
 				A54AB85DFC2E74BAA712FE7C /* Chef Mate.app */,
 				854859182F9B4505001123A9 /* ShareExtension.appex */,
+				A1C0FFEE0000000000000001 /* iosAppUITests.xctest */,
 				8725AFBF3A257499229E57E1 /* ChefMateWatch.app */,
 			);
 			name = Products;
@@ -194,6 +215,7 @@
 				854859192F9B4505001123A9 /* ShareExtension */,
 				2CB41F1E2ADF003F3F88F01A /* Products */,
 				1529A7F27D2B97A5C4E2D981 /* Frameworks */,
+				A1C0FFEE0000000000000002 /* iosAppUITests */,
 				27347867344F580F81BD0966 /* ChefMateWatch */,
 			);
 			sourceTree = "<group>";
@@ -275,6 +297,27 @@
 			productReference = 8725AFBF3A257499229E57E1 /* ChefMateWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A1C0FFEE0000000000000008 /* iosAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1C0FFEE000000000000000B /* Build configuration list for PBXNativeTarget "iosAppUITests" */;
+			buildPhases = (
+				A1C0FFEE0000000000000005 /* Sources */,
+				A1C0FFEE0000000000000006 /* Frameworks */,
+				A1C0FFEE0000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1C0FFEE0000000000000004 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1C0FFEE0000000000000002 /* iosAppUITests */,
+			);
+			name = iosAppUITests;
+			productName = iosAppUITests;
+			productReference = A1C0FFEE0000000000000001 /* iosAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -290,6 +333,10 @@
 					};
 					854859172F9B4505001123A9 = {
 						CreatedOnToolsVersion = 26.4;
+					};
+					A1C0FFEE0000000000000008 = {
+						CreatedOnToolsVersion = 26.4;
+						TestTargetID = 5342D87862510584B561D3EB;
 					};
 				};
 			};
@@ -312,6 +359,7 @@
 			targets = (
 				5342D87862510584B561D3EB /* iosApp */,
 				854859172F9B4505001123A9 /* ShareExtension */,
+				A1C0FFEE0000000000000008 /* iosAppUITests */,
 				CBF9AFC8E8726D886BBB926C /* ChefMateWatch */,
 			);
 		};
@@ -337,6 +385,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF419526CBA2B9512C25EB14 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1C0FFEE0000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -394,6 +449,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1C0FFEE0000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -407,6 +469,11 @@
 			name = ChefMateWatch;
 			target = CBF9AFC8E8726D886BBB926C /* ChefMateWatch */;
 			targetProxy = C39681C8C4DF58B47A02D53B /* PBXContainerItemProxy */;
+		};
+		A1C0FFEE0000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5342D87862510584B561D3EB /* iosApp */;
+			targetProxy = A1C0FFEE0000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -456,6 +523,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y89258SF5P;
+				EXCLUDED_SOURCE_FILE_NAMES = "screenshot_fixture_*";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iosApp/Info.plist;
@@ -729,6 +797,44 @@
 			};
 			name = Release;
 		};
+		A1C0FFEE0000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y89258SF5P;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.plusmobileapps.chefmate.ChefMate.UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = iosApp;
+			};
+			name = Debug;
+		};
+		A1C0FFEE000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y89258SF5P;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.plusmobileapps.chefmate.ChefMate.UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = iosApp;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -764,6 +870,15 @@
 			buildConfigurations = (
 				8E5068A4EAAEF5E9C73A2FB5 /* Debug */,
 				50C837BD97BE4CCFFA99F137 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1C0FFEE000000000000000B /* Build configuration list for PBXNativeTarget "iosAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1C0FFEE0000000000000009 /* Debug */,
+				A1C0FFEE000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

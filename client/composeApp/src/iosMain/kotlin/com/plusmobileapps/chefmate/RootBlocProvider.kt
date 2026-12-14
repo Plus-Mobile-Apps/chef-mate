@@ -1,13 +1,19 @@
 package com.plusmobileapps.chefmate
 
 import com.arkivanov.decompose.ComponentContext
+import com.plusmobileapps.chefmate.di.IosAppGraph
 import com.plusmobileapps.chefmate.di.IosApplicationComponent
 import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import com.plusmobileapps.chefmate.review.InAppReviewService
 import com.plusmobileapps.chefmate.root.DeepLink
 import com.plusmobileapps.chefmate.root.RootBloc
+import com.plusmobileapps.chefmate.screenshot.IosScreenshotApplicationComponent
+import com.plusmobileapps.chefmate.screenshot.ScreenshotSeeder
 import com.plusmobileapps.chefmate.toast.ToastService
 import dev.zacsweers.metro.createGraphFactory
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.Platform
+import kotlinx.coroutines.runBlocking
 import platform.UIKit.UIApplication
 
 object RootBlocProvider {
@@ -61,13 +67,39 @@ object RootBlocProvider {
     var useSwiftUiRedesign: Boolean = false
         private set
 
+    /**
+     * Whether this launch runs in screenshot mode: fake, seeded data and no backend, for the
+     * fastlane `snapshot` UI tests. Set by [buildRootBloc]; Swift reads it to skip side effects
+     * that don't belong in a screenshot run (crash reporting, Siri shortcut indexing).
+     */
+    var isScreenshotMode: Boolean = false
+        private set
+
+    /**
+     * Builds the app graph and the root BLoC.
+     *
+     * [screenshotMode] (the `-screenshotMode` launch argument) swaps in
+     * [IosScreenshotApplicationComponent]. It is honored only in debug Kotlin binaries, so a
+     * release build always runs against the real graph whatever it is launched with.
+     */
+    @OptIn(ExperimentalNativeApi::class)
     fun buildRootBloc(
         componentContext: ComponentContext,
         application: UIApplication,
         deepLinkUrl: String? = null,
+        screenshotMode: Boolean = false,
     ): RootBloc {
-        val applicationComponent =
-            createGraphFactory<IosApplicationComponent.Factory>().create(application)
+        isScreenshotMode = screenshotMode && Platform.isDebugBinary
+        val applicationComponent: IosAppGraph =
+            if (isScreenshotMode) {
+                createGraphFactory<IosScreenshotApplicationComponent.Factory>()
+                    .create(application)
+                    // Seeding only touches the in-memory database and fakes, so blocking launch
+                    // for it is quick, and the first frame is already populated.
+                    .also { graph -> runBlocking { ScreenshotSeeder.seed(graph) } }
+            } else {
+                createGraphFactory<IosApplicationComponent.Factory>().create(application)
+            }
         toastService = applicationComponent.toastService
         inAppReviewService = applicationComponent.inAppReviewService
         whatsNewService = applicationComponent.whatsNewService

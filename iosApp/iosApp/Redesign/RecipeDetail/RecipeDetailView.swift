@@ -202,6 +202,7 @@ struct RecipeDetailView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(ComposeStrings["recipe_detail_cook_mode"])
+            .accessibilityIdentifier("recipeDetail.cookMode")
         }
         .padding(.horizontal, ChefTheme.Spacing.normal)
         .padding(.bottom, ChefTheme.Spacing.small)

@@ -265,4 +265,65 @@ platform :ios do
       force: true,
     )
   end
+
+  # Where `screenshots` writes and `upload_screenshots` reads (matches output_directory in Snapfile).
+  SCREENSHOTS_DIR = File.expand_path("screenshots/ios", __dir__)
+  MARKETING_SCREENSHOTS_DIR = File.expand_path("screenshots/ios-marketing", __dir__)
+
+  desc "Capture App Store screenshots with snapshot (devices and languages are in fastlane/Snapfile)."
+  desc "The UI tests launch a debug build in screenshot mode: seeded fake data, no backend."
+  lane :screenshots do
+    # snapshot checks that all devices share an OS by mapping each name to its simctl device type
+    # and calling `devicetype.name` — but the simctl gem now returns the device type as a plain
+    # identifier String (current Xcode), so any multi-device run dies with "undefined method 'name'
+    # for String". Run the same check on the device names instead (the Snapfile only lists iOS
+    # devices).
+    require "snapshot"
+    Snapshot::TestCommandGenerator.define_singleton_method(:verify_devices_share_os) do |names|
+      names.all? { |name| name =~ /iphone|ipad|ipod/i } || names.count == 1
+    end
+
+    # xcpretty (which snapshot pipes the test log through) crashes with "invalid byte sequence in
+    # US-ASCII" without a UTF-8 locale, and snapshot then retries the device over and over.
+    ENV["LC_ALL"] ||= "en_US.UTF-8"
+    ENV["LANG"] ||= "en_US.UTF-8"
+
+    capture_ios_screenshots(output_directory: SCREENSHOTS_DIR)
+  end
+
+  desc "Render captioned App Store images from the captured screenshots (fastlane/marketing)"
+  lane :marketing_screenshots do
+    UI.user_error!("No screenshots in #{SCREENSHOTS_DIR}; run `fastlane ios screenshots` first") \
+      if Dir.glob(File.join(SCREENSHOTS_DIR, "*", "*.png")).empty?
+
+    FileUtils.rm_rf(MARKETING_SCREENSHOTS_DIR)
+    marketing = File.expand_path("marketing", __dir__)
+    sh(
+      "swift",
+      File.join(marketing, "Render.swift"),
+      SCREENSHOTS_DIR,
+      MARKETING_SCREENSHOTS_DIR,
+      File.join(marketing, "captions.json"),
+    )
+  end
+
+  desc "Replace the App Store screenshots with the captioned ones in fastlane/screenshots/ios-marketing."
+  desc "Uploads to the version being prepared in App Store Connect; nothing is submitted for review."
+  lane :upload_screenshots do
+    UI.user_error!("No marketing images in #{MARKETING_SCREENSHOTS_DIR}; run `fastlane ios screenshots` and `fastlane ios marketing_screenshots` first") \
+      if Dir.glob(File.join(MARKETING_SCREENSHOTS_DIR, "*", "*.png")).empty?
+
+    upload_to_app_store(
+      api_key: asc_api_key,
+      app_identifier: "com.plusmobileapps.chefmate.ChefMate",
+      screenshots_path: MARKETING_SCREENSHOTS_DIR,
+      overwrite_screenshots: true,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_app_version_update: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
+      force: true,
+    )
+  end
 end

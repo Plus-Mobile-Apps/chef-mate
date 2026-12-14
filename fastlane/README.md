@@ -73,6 +73,36 @@ Pass force:true to regenerate profiles after enabling a new capability on an App
 
 Build release IPA and upload to App Store Connect
 
+### ios screenshots
+
+```sh
+[bundle exec] fastlane ios screenshots
+```
+
+Capture App Store screenshots with snapshot (devices and languages are in fastlane/Snapfile).
+
+The UI tests launch a debug build in screenshot mode: seeded fake data, no backend.
+
+### ios marketing_screenshots
+
+```sh
+[bundle exec] fastlane ios marketing_screenshots
+```
+
+Replace the App Store screenshots with the ones in fastlane/screenshots/ios.
+
+Uploads to the version being prepared in App Store Connect; nothing is submitted for review.
+
+Render captioned App Store images from the captured screenshots (fastlane/marketing)
+
+### ios upload_screenshots
+
+```sh
+[bundle exec] fastlane ios upload_screenshots
+```
+
+
+
 ----
 
 This README.md is auto-generated and will be re-generated every time [_fastlane_](https://fastlane.tools) is run.
