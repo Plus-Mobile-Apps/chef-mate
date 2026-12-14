@@ -16,6 +16,7 @@ kotlin {
             implementation(projects.client.featureflag.public)
             implementation(projects.client.subscription.public)
             implementation(projects.client.review.public)
+            implementation(projects.client.util.core.public)
             implementation(libs.arkivanov.decompose.core)
             implementation(libs.arkivanov.decompose.compose.extensions)
             implementation(libs.kotlinx.serialization.json)
@@ -28,6 +29,7 @@ kotlin {
             implementation(projects.client.featureflag.testing)
             implementation(projects.client.subscription.testing)
             implementation(projects.client.review.testing)
+            implementation(projects.client.util.testing)
         }
     }
 }
@@ -36,4 +38,5 @@ plusLibrary {
     namespace = "com.plusmobileapps.chefmate.cook.impl"
     enableDi = true
     enableTesting = true
+    enableDatabaseTesting = true
 }

@@ -3,6 +3,8 @@ CREATE TABLE CookingSession (
     recipeId INTEGER NOT NULL UNIQUE,
     startedAt TEXT NOT NULL DEFAULT (datetime('now')),
     lastSelectedAt TEXT NOT NULL DEFAULT (datetime('now')),
+    currentStep INTEGER NOT NULL DEFAULT 0,
+    crossedOutIngredients TEXT NOT NULL DEFAULT '',
     FOREIGN KEY (recipeId) REFERENCES Recipe(id) ON DELETE CASCADE
 );
 
@@ -14,6 +16,15 @@ SELECT * FROM CookingSession ORDER BY lastSelectedAt DESC;
 
 readRecipeIds:
 SELECT recipeId FROM CookingSession ORDER BY lastSelectedAt DESC;
+
+readProgress:
+SELECT currentStep, crossedOutIngredients FROM CookingSession WHERE recipeId = ?;
+
+setCurrentStep:
+UPDATE CookingSession SET currentStep = ? WHERE recipeId = ?;
+
+setCrossedOutIngredients:
+UPDATE CookingSession SET crossedOutIngredients = ? WHERE recipeId = ?;
 
 isCooking:
 SELECT EXISTS(SELECT 1 FROM CookingSession WHERE recipeId = ?);
