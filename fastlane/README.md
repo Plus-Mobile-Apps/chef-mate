@@ -83,15 +83,25 @@ Capture App Store screenshots with snapshot (devices and languages are in fastla
 
 The UI tests launch a debug build in screenshot mode: seeded fake data, no backend.
 
+### ios marketing_screenshots
+
+```sh
+[bundle exec] fastlane ios marketing_screenshots
+```
+
+Replace the App Store screenshots with the ones in fastlane/screenshots/ios.
+
+Uploads to the version being prepared in App Store Connect; nothing is submitted for review.
+
+Render captioned App Store images from the captured screenshots (fastlane/marketing)
+
 ### ios upload_screenshots
 
 ```sh
 [bundle exec] fastlane ios upload_screenshots
 ```
 
-Replace the App Store screenshots with the ones in fastlane/screenshots/ios.
 
-Uploads to the version being prepared in App Store Connect; nothing is submitted for review.
 
 ----
 

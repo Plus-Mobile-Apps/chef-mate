@@ -1,0 +1,36 @@
+{
+  "_comment": "App Store marketing images, in listing order. 'screenshot' names a capture from fastlane/screenshots/ios/<locale>/ (without the device prefix). The first pill is highlighted. Render with: fastlane ios marketing_screenshots",
+  "en-US": [
+    {
+      "screenshot": "06_Family",
+      "eyebrow": "CHEF MATE",
+      "headline": "Cook together\nas a family",
+      "pills": ["Shared grocery lists", "Shared meal plans", "Shared recipe books"]
+    },
+    {
+      "screenshot": "01_RecipeList",
+      "headline": "Every recipe\nin one place",
+      "pills": ["Works offline", "Save from any site", "Synced everywhere"]
+    },
+    {
+      "screenshot": "04_MealPlanner",
+      "headline": "Plan the week\ntogether",
+      "pills": ["Shared with your family", "Day, week & month views"]
+    },
+    {
+      "screenshot": "05_GroceryList",
+      "headline": "One list for\nthe whole house",
+      "pills": ["Check off items together", "Sorted by aisle"]
+    },
+    {
+      "screenshot": "02_RecipeDetail",
+      "headline": "Recipes\nat a glance",
+      "pills": ["Scale servings", "Add to your grocery list"]
+    },
+    {
+      "screenshot": "03_CookMode",
+      "headline": "Cook Mode",
+      "pills": ["Keep screen on", "Cross off ingredients", "Switch between recipes"]
+    }
+  ]
+}
