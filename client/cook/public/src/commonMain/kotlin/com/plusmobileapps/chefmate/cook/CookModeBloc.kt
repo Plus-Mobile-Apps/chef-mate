@@ -13,6 +13,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
 
 interface CookModeBloc : BackClickBloc, ComposeScreen {
@@ -114,6 +115,8 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         val ingredientScale: Double = DEFAULT_INGREDIENT_SCALE,
         val activeSessions: ImmutableList<Chip> = persistentListOf(),
         val layoutMode: LayoutMode = LayoutMode.Split,
+        /** Layouts the picker offers. [LayoutMode.Steps] is gated on the Cook Mode Steps flag. */
+        val layoutModes: ImmutableList<LayoutMode> = LayoutMode.entries.toImmutableList(),
         val keepScreenOn: Boolean = true,
         /**
          * Multiplier applied to the ingredient and direction text only (not the header). Persisted

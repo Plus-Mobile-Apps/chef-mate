@@ -57,6 +57,8 @@ class CookModeViewModel(
 
     private val showAiChat = featureFlags.isEnabled(FeatureFlagRegistry.AiChat)
 
+    private val stepsEnabled = featureFlags.isEnabled(FeatureFlagRegistry.CookModeSteps)
+
     private val isSubscribed = subscriptionRepository.isSubscribed
 
     private val _state =
@@ -74,13 +76,19 @@ class CookModeViewModel(
     val state: StateFlow<State> =
         combineStates(
             combineStates(
-                combineStates(_state, coachMarkController.activeCoachMark) { state, activeCoachMark
-                    ->
-                    state.copy(activeCoachMark = activeCoachMark)
+                combineStates(
+                    combineStates(_state, coachMarkController.activeCoachMark) {
+                        state,
+                        activeCoachMark ->
+                        state.copy(activeCoachMark = activeCoachMark)
+                    },
+                    showAiChat,
+                ) { state, showChat ->
+                    state.copy(showAiChat = showChat)
                 },
-                showAiChat,
-            ) { state, showChat ->
-                state.copy(showAiChat = showChat)
+                stepsEnabled,
+            ) { state, steps ->
+                state.copy(stepsEnabled = steps)
             },
             isSubscribed,
         ) { state, subscribed ->
@@ -320,6 +328,8 @@ class CookModeViewModel(
         val boldText: Boolean = false,
         val activeCoachMark: String? = null,
         val showAiChat: Boolean = false,
+        /** Gated on the Cook Mode Steps feature flag. */
+        val stepsEnabled: Boolean = false,
         val isSubscribed: Boolean = false,
         val showPremiumRequiredDialog: Boolean = false,
         val progress: CookingProgress = CookingProgress(),

@@ -145,6 +145,20 @@ class CookModeViewModelTest {
     }
 
     @Test
+    fun When_steps_flag_off_Then_stepsEnabled_is_false() {
+        createViewModel().state.value.stepsEnabled shouldBe false
+    }
+
+    @Test
+    fun When_steps_flag_on_Then_stepsEnabled_is_true() {
+        val vm =
+            createViewModel(
+                featureFlags = FakeFeatureFlags(mapOf(FeatureFlagRegistry.CookModeSteps to true)),
+            )
+        vm.state.value.stepsEnabled shouldBe true
+    }
+
+    @Test
     fun When_subscribed_Then_requestAiChat_allows_opening_the_chat() {
         val vm = createViewModel(subscriptionRepository = FakeSubscriptionRepository(true))
 
