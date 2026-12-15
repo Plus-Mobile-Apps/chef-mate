@@ -35,6 +35,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         super.init()
         if !screenshotMode {
             BugsnagStartup_iosKt.initializeBugsnag()
+            // Apple's on-device model for Kotlin (cook mode step ingredients). Left out of
+            // screenshot runs so captures never depend on the simulator's Apple Intelligence.
+            RootBlocProvider.shared.registerOnDeviceTextGenerator(
+                generator: FoundationModelsTextGenerator()
+            )
         }
     }
 
