@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val appComponent = (application as MyApplication).appComponent
+        val appComponent = (application as MyApplication).appComponent(launchIntent = intent)
 
         rootBloc =
             buildRootBloc(

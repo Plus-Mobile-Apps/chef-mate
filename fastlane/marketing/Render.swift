@@ -1,11 +1,14 @@
-// Renders App Store marketing images: headline, device screenshot and feature pills on the
-// Chef Mate brand background (colours from the app icon).
+// Renders App Store and Play Store marketing images: headline, device screenshot and feature pills
+// on the Chef Mate brand background (colours from the app icon).
 //
-//   swift fastlane/marketing/Render.swift <screenshots dir> <output dir> <captions.json>
+//   swift fastlane/marketing/Render.swift <screenshots dir> <output dir> <captions.json> [W:H]
 //
-// Usually run through `fastlane ios marketing_screenshots`. Each output keeps the exact pixel
-// size of its source capture, so iPhone 6.9" (1320x2868) and iPad 13" (2064x2752) captures come
-// out at the sizes App Store Connect accepts.
+// Usually run through `fastlane ios marketing_screenshots` or `fastlane android
+// marketing_screenshots`. Without W:H each output keeps the exact pixel size of its source capture,
+// so iPhone 6.9" (1320x2868) and iPad 13" (2064x2752) captures come out at the sizes App Store
+// Connect accepts. With W:H (Android passes 9:16) the output keeps the capture's width and takes
+// that aspect ratio: Play rejects images more than twice as tall as they are wide, which a 20:9
+// phone capture is.
 
 import AppKit
 import SwiftUI
@@ -131,9 +134,19 @@ struct MarketingPage: View {
 
     var body: some View {
         let w = size.width
-        // iPad canvases are wider for their height: shrink the device so it still fits.
+        let screenAspect = screenshot.size.height / screenshot.size.width
+        // Wider canvases (the iPad's) get smaller type and a wider device.
         let isTablet = size.width / size.height > 0.6
-        let deviceWidth = w * (isTablet ? 0.74 : 0.7)
+        // Tablet screens (taller than 0.6 wide-to-high) get a tablet's thinner bezel and corners.
+        let isTabletScreen = 1 / screenAspect > 0.6
+        // A capture taller than its canvas (a 20:9 Android phone on Play's 9:16) would push the
+        // device off the bottom and squeeze the headline to one line: cap the device's height so
+        // it sits whole under the captions. Captures rendered at their own size are unaffected.
+        let canvasIsShorter = size.height / w < screenAspect * 0.99
+        let deviceWidth = min(
+            w * (isTablet ? 0.74 : 0.7),
+            canvasIsShorter ? size.height * 0.6 / screenAspect : .infinity
+        )
         let headlineSize = w * (isTablet ? 0.065 : 0.105) * (page.hero == true ? 1.5 : 1)
         let pillSize = w * (isTablet ? 0.024 : 0.04)
 
@@ -161,7 +174,7 @@ struct MarketingPage: View {
                 FlowPills(pills: page.pills, fontSize: pillSize, spacing: pillSize * 0.5)
                     .frame(width: w * 0.9)
 
-                Device(image: screenshot, width: deviceWidth, isTablet: isTablet)
+                Device(image: screenshot, width: deviceWidth, isTablet: isTabletScreen)
                     .padding(.top, w * 0.02)
             }
         }
@@ -229,10 +242,19 @@ struct FlowLayout: Layout {
 // MARK: Main
 
 let args = CommandLine.arguments
-guard args.count == 4 else {
-    FileHandle.standardError.write(Data("usage: Render.swift <screenshots dir> <output dir> <captions.json>\n".utf8))
+guard args.count == 4 || args.count == 5 else {
+    FileHandle.standardError.write(Data("usage: Render.swift <screenshots dir> <output dir> <captions.json> [W:H]\n".utf8))
     exit(2)
 }
+/// Output height per unit of width, from the optional W:H argument; nil keeps each capture's size.
+let canvasAspect: CGFloat? = args.count == 5 ? {
+    let parts = args[4].split(separator: ":").compactMap { Double($0) }
+    guard parts.count == 2, parts[0] > 0, parts[1] > 0 else {
+        FileHandle.standardError.write(Data("invalid aspect \(args[4]); expected W:H, e.g. 9:16\n".utf8))
+        exit(2)
+    }
+    return CGFloat(parts[1] / parts[0])
+}() : nil
 let inputRoot = URL(fileURLWithPath: args[1])
 let outputRoot = URL(fileURLWithPath: args[2])
 let config = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: args[3]))) as! [String: Any]
@@ -255,7 +277,11 @@ MainActor.assumeIsolated {
             for file in matches {
                 guard let image = NSImage(contentsOf: inputDir.appendingPathComponent(file)),
                       let rep = image.representations.first else { continue }
-                let pixelSize = CGSize(width: rep.pixelsWide, height: rep.pixelsHigh)
+                let width = CGFloat(rep.pixelsWide)
+                let pixelSize = CGSize(
+                    width: width,
+                    height: canvasAspect.map { (width * $0).rounded() } ?? CGFloat(rep.pixelsHigh)
+                )
                 let device = String(file.dropLast("-\(page.screenshot).png".count))
 
                 let renderer = ImageRenderer(

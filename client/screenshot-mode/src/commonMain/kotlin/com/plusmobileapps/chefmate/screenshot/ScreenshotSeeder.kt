@@ -13,21 +13,20 @@ import com.plusmobileapps.chefmate.grocery.data.FamilyGroceryList
 import com.plusmobileapps.chefmate.meal.data.MealType
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
-import platform.Foundation.NSBundle
-import platform.Foundation.NSUserDefaults
 
 /**
- * Fills a fresh [IosScreenshotApplicationComponent] with the content the App Store screenshots
- * show. Runs once per launch, before the root BLoC is built, so the first frame is already
- * populated. Recipes keep their insertion order, so [Recipe.Samples]' first recipe is always id 1 —
- * the UI tests open it with `chefmate://recipe/1`.
+ * Fills a fresh [ScreenshotGraph] with the content the App Store and Play Store screenshots show,
+ * the same on every platform. Runs once per launch, before the root BLoC is built, so the first
+ * frame is already populated. Recipes keep their insertion order, so [Recipe.Samples]' first recipe
+ * is always id 1 — the capture scripts open it with `chefmate://recipe/1`.
  */
-internal object ScreenshotSeeder {
+object ScreenshotSeeder {
 
     const val USER_EMAIL = "alex@example.com"
 
@@ -51,7 +50,17 @@ internal object ScreenshotSeeder {
             CoachMarkId.cookModeSequence +
             CoachMarkId.GROCERY_LIST_SYNC
 
-    suspend fun seed(graph: IosScreenshotApplicationComponent) {
+    /**
+     * @param photoUrl resolves a bundled recipe photo (`screenshot_fixture_<name>.jpg`, by
+     *   `<name>`) to a URL the image loader can open, or null if the platform build doesn't ship
+     *   it.
+     * @param gridView show the recipes as a photo grid (the title shot) instead of a list.
+     */
+    suspend fun seed(
+        graph: ScreenshotGraph,
+        photoUrl: (fixtureName: String) -> String?,
+        gridView: Boolean = false,
+    ) {
         graph.onboardingRepository.setOnboardingCompleted()
         // First-run coach marks would cover the buttons the tests tap and end up in the shots.
         coachMarks.forEach(graph.coachMarkController::dismiss)
@@ -64,13 +73,22 @@ internal object ScreenshotSeeder {
             ),
         )
 
+        // The recipe book repository creates the default book ("My Recipes") and selects it in the
+        // background when it's built. Wait for that: a recipe created before it exists lands in no
+        // book and is missing from the list. (Calling getDefaultBookId() here instead races that
+        // creation and can make a second, empty "My Recipes".)
+        val defaultBookId = graph.recipeBookRepository.activeBookId.filterNotNull().first()
         val recipes =
             Recipe.Samples.map { sample ->
                 // The samples reference category id 1, but built-in categories aren't in the fresh
                 // in-memory database yet at this point, so attaching one fails its foreign key.
                 val created =
                     graph.recipeRepository.createRecipe(
-                        sample.copy(categories = emptySet(), imageUrl = photoUrl(sample.title)),
+                        sample.copy(
+                            categories = emptySet(),
+                            recipeBookIds = setOf(defaultBookId),
+                            imageUrl = photoNames[sample.title]?.let(photoUrl),
+                        ),
                     )
                 // A remote id marks the row as synced, so the list shows no "Not synced" badge.
                 graph.recipeQueries.updateRemoteId("screenshot-${created.id}", created.id)
@@ -86,25 +104,16 @@ internal object ScreenshotSeeder {
             )
         markEverythingSynced(graph.database)
         seedBookmarks(graph)
-        // `-screenshotGridView YES` shows the recipes as a photo grid (the title shot). The
-        // recipe list reads this preference when it's created, which is after seeding.
-        if (NSUserDefaults.standardUserDefaults.boolForKey("screenshotGridView")) {
+        // The recipe list reads this preference when it's created, which is after seeding.
+        if (gridView) {
             graph.settings.putBoolean("recipe_list_is_grid_view", true)
         }
     }
 
     /**
-     * The bundled photo for a sample recipe, as a `file://` URL that AsyncImage and Coil load like
-     * any other. The photos live in `iosApp/iosApp/ScreenshotFixtures` and ship in Debug builds
-     * only; null (no photo) if one is missing.
+     * Sample recipe title to its bundled photo, `screenshot_fixture_<name>.jpg`. The photos live in
+     * `iosApp/iosApp/ScreenshotFixtures` and ship in debug builds only (on Android as assets).
      */
-    private fun photoUrl(title: String): String? {
-        val name = photoNames[title] ?: return null
-        return NSBundle.mainBundle
-            .URLForResource("screenshot_fixture_$name", withExtension = "jpg")
-            ?.absoluteString
-    }
-
     private val photoNames: Map<String, String> =
         mapOf(
             "Pasta Carbonara" to "carbonara",
@@ -115,7 +124,7 @@ internal object ScreenshotSeeder {
             "Chicken Curry" to "chicken_curry",
         )
 
-    private suspend fun seedGroceries(graph: IosScreenshotApplicationComponent) {
+    private suspend fun seedGroceries(graph: ScreenshotGraph) {
         val repository = graph.groceryRepository
         val listId = repository.ensureDefaultList()
         repository.addGroceries(
@@ -146,7 +155,7 @@ internal object ScreenshotSeeder {
     }
 
     private suspend fun seedMealPlan(
-        graph: IosScreenshotApplicationComponent,
+        graph: ScreenshotGraph,
         recipes: List<Recipe>,
     ) {
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -197,7 +206,7 @@ internal object ScreenshotSeeder {
     }
 
     /** Recipe sites on the browser's start page. Fictional, so no real site's brand is shown. */
-    private suspend fun seedBookmarks(graph: IosScreenshotApplicationComponent) {
+    private suspend fun seedBookmarks(graph: ScreenshotGraph) {
         // Skips the browser's first-run "Choose a search engine" prompt.
         graph.settings.putString(BROWSER_SEARCH_ENGINE_KEY, SearchEngine.DUCK_DUCK_GO.id)
         listOf(

@@ -156,13 +156,16 @@ Compose preview screenshot tests live in **`client/ui/screenshot-test`** — a p
 
 See `client/cook/public/.../CookModePreviews.kt` and `client/ui/screenshot-test/.../CookModeScreenshotTest.kt` for a worked example covering stacked, split, loading, empty, and dark variants.
 
-### App Store Screenshots (iOS, fastlane)
+### Store Screenshots (iOS + Android, fastlane)
 
 Not to be confused with the Compose snapshot tests above: these are the store listing images.
 
 - `bundle exec fastlane ios screenshots` runs the `iosAppUITests` XCUITests (scheme `ChefMateScreenshots`) through `snapshot` on the devices in `fastlane/Snapfile`, writing PNGs to `fastlane/screenshots/ios/` (gitignored). `bundle exec fastlane ios watch_screenshots` (run after `screenshots`, which clears the folder) builds the watch app and captures it on an Apple Watch Ultra 3 simulator in its debug screenshot mode (`WatchScreenshotMode` in `GroceryStore.swift`: sample lists, no phone needed). `bundle exec fastlane ios marketing_screenshots` renders captioned App Store images from those (SwiftUI template `fastlane/marketing/Render.swift`, captions and order in `fastlane/marketing/captions.json`) into `fastlane/screenshots/ios-marketing/`, and copies the watch captures alongside unchanged; `bundle exec fastlane ios upload_screenshots` then replaces every en-US screenshot in App Store Connect, watch included, with that folder, so always run all three capture steps before uploading or the watch set is lost.
 - The tests launch the app with `-screenshotMode` (plus `-screenshotDeepLink chefmate://…` to open a screen). `RootBlocProvider` then builds `IosScreenshotApplicationComponent` instead of the real graph: in-memory DB seeded by `ScreenshotSeeder`, fake user/family/flags/subscription, its own `NSUserDefaults` suite, and a Supabase client pointed at a dead loopback port. The flag is honored only when `Platform.isDebugBinary`.
-- To change what the screenshots show, edit `ScreenshotSeeder` (data and the feature flags it turns on). Running the `ChefMateScreenshots` scheme in Xcode launches the app in screenshot mode for a quick look.
+- **Android (Play Store):** `bundle exec fastlane android screenshots` builds and installs the debug APK on the running emulator (or boots one: `serial:`/`avd:` options) and captures the same shots, names and order as iOS — phone and 10" tablet from one emulator via `wm size`/`wm density` — into `fastlane/screenshots/android/`. Shots are defined in `ANDROID_SCREENSHOTS` in the Fastfile: a launch with `--ez screenshotMode true` (and a `chefmate://` deep link where one exists), then taps found by visible text / content description through `uiautomator dump`. `bundle exec fastlane android marketing_screenshots` renders them with the same `Render.swift` and `captions.json` on a 9:16 canvas (Play rejects the 20:9 raw captures) and lays them out for supply in `fastlane/screenshots/android-play/`; `bundle exec fastlane android upload_screenshots` replaces the listing's phone and 10" tablet screenshots with those (needs `SUPPLY_JSON_KEY_DATA`).
+- On Android, `MainActivity` hands its launch intent to `MyApplication.appComponent(launchIntent)`, which builds the graph lazily: `ScreenshotMode` (src/androidDebug) builds `AndroidScreenshotApplicationComponent` for a screenshot launch; the src/androidRelease stub returns null, so release builds never contain the fakes (`:client:screenshot-mode` is a `debugImplementation`).
+- Both platforms' screenshot graphs share `:client:screenshot-mode`: `ScreenshotBindings` (the fakes, listed in `bindingContainers`), `ScreenshotGraph` and `ScreenshotSeeder`. Each graph still `excludes` the production bindings and provides its own in-memory `Database` and `Settings`.
+- To change what the screenshots show, edit `ScreenshotSeeder` (data and the feature flags it turns on) — it feeds both stores. Running the `ChefMateScreenshots` scheme in Xcode launches the app in screenshot mode for a quick look; on Android, `adb shell am start -n com.plusmobileapps.chefmate/.MainActivity --ez screenshotMode true` does the same for an installed debug build.
 - Navigate with deep links where one exists; otherwise tap by `accessibilityIdentifier` (`recipeDetail.cookMode`, `more.manageFamily`), never by localized labels.
 
 ### Robot UI Tests
@@ -189,6 +192,6 @@ Robots are *not* unit tests of a BLoC — those still live in `impl/src/commonTe
 | Reusable UI | `client/ui/public/` |
 | TextData | `client/text/public/` |
 | Snapshot tests | `client/ui/screenshot-test/` |
-| App Store screenshots (iOS) | `iosApp/iosAppUITests/`, `fastlane/Snapfile`, `client/composeApp/src/iosMain/.../screenshot/` |
+| Store screenshots (iOS + Android) | `client/screenshot-mode/`, `iosApp/iosAppUITests/`, `fastlane/Snapfile`, `fastlane/Fastfile`, `client/composeApp/src/{iosMain,androidDebug}/.../screenshot/` |
 | Robot UI tests | `client/<feature>/impl-robots/` |
 | Architecture docs | `docs/architecture.md` |
