@@ -1,0 +1,40 @@
+# App Store screenshots, captured by `bundle exec fastlane ios screenshots`.
+# The tests live in iosApp/iosAppUITests and launch the app in screenshot mode (debug-only fake
+# graph with seeded data: client/composeApp/src/iosMain/.../screenshot/).
+
+project("iosApp/iosApp.xcodeproj")
+scheme("ChefMateScreenshots")
+configuration("Debug") # screenshot mode is honored only in debug Kotlin binaries
+
+# One device per required App Store display size: the 6.9" iPhone and the 13" iPad. App Store
+# Connect scales these down for the smaller sizes.
+devices([
+  "iPhone 17 Pro Max",
+  "iPad Pro 13-inch (M5)",
+])
+
+languages([
+  "en-US",
+])
+
+output_directory("./fastlane/screenshots/ios")
+clear_previous_screenshots(true)
+
+# 9:41, full battery and signal, no carrier.
+override_status_bar(true)
+dark_mode(false)
+
+# Simulators start from a clean state so nothing from a previous run (permissions prompts,
+# keyboard settings) leaks into the shots.
+erase_simulator(true)
+localize_simulator(true)
+
+# Every test relaunches the app, so the suite is idempotent: retry a flaky one instead of failing
+# the whole run.
+number_of_retries(1)
+stop_after_first_error(false)
+
+# Raw xcodebuild output instead of xcpretty: xcpretty crashed here with encoding errors under a
+# non-UTF-8 locale, and snapshot then retried the device over and over. The `screenshots` lane now
+# forces UTF-8 too; the full log is still written to ~/Library/Logs/snapshot/.
+disable_xcpretty(true)

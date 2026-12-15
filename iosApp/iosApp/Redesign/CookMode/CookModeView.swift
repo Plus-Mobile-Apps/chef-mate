@@ -3,20 +3,20 @@ import ComposeApp
 
 /// The redesigned Cook Mode, mirroring the Android `CookModeScreen`. Presented as a full-screen
 /// cover (see `RootStackModel.modalEntries`). The active recipe's ingredients and directions show in
-/// one of two layouts the BLoC remembers: stacked (one list under pinned headers) or split (swipeable
+/// one of three layouts the BLoC remembers: stacked (one list under pinned headers), split (swipeable
 /// Ingredients / Directions pages on a portrait iPhone, two resizable columns on iPad or in
-/// landscape). A floating glass bar switches between the recipes being cooked and opens What's
+/// landscape) or step by step (one direction at a time, ending on a Done screen). A floating glass bar switches between the recipes being cooked and opens What's
 /// Cooking; in landscape, like the Android compact-height layout, it gives way to a fork-and-knife
 /// toolbar button so the recipe gets the full height.
 ///
-/// Ingredient cross-offs and the highlighted step are screen-local, like on Android: they survive
-/// layout toggles and reset when the active recipe changes.
+/// Ingredient cross-offs and the current step live in the BLoC and are saved with each cooking
+/// session, so they survive switching recipes and reopening cook mode. The highlighted step of the
+/// list layouts is screen-local and resets when the active recipe changes.
 struct CookModeView: View {
     let bloc: CookModeBloc
     @StateObject private var model: ObservedFlow<CookModeBlocModel>
     @State private var showFinishConfirm = false
     @State private var showWhatsCooking = false
-    @State private var crossedOut = Set<Int>()
     @State private var highlightedStep: Int?
     @State private var isLandscape = false
     @SwiftUI.Environment(\.horizontalSizeClass) private var sizeClass
@@ -39,8 +39,12 @@ struct CookModeView: View {
                 if !isLandscape {
                     CookingBar(
                         chips: state.activeSessions,
+                        timers: state.timers,
+                        activeRecipeId: state.activeRecipe?.id,
                         onWhatsCookingClicked: { showWhatsCooking = true },
-                        onChipClicked: { bloc.onRecipeChipClicked(recipeId: $0) }
+                        onChipClicked: { bloc.onRecipeChipClicked(recipeId: $0) },
+                        onTimerClicked: { bloc.onTimerClicked(id: $0) },
+                        onTimerDismissed: { bloc.onTimerDismissed(id: $0) }
                     )
                 }
             }
@@ -71,9 +75,8 @@ struct CookModeView: View {
                 Text(ComposeStrings["premium_required_message"])
             }
             .keepScreenOn(state.keepScreenOn)
-            // Switching recipes starts with a clean slate.
+            // Switching recipes clears the highlight; cross-offs and the step are the BLoC's.
             .onChange(of: state.activeRecipe?.id) {
-                crossedOut = []
                 highlightedStep = nil
             }
             .animation(.snappy, value: state.activeCoachMark)
@@ -94,19 +97,28 @@ struct CookModeView: View {
             let lines = CookLines(
                 ingredients: formatter.ingredientLines(recipe: recipe, scale: state.ingredientScale),
                 directions: formatter.directionLines(recipe: recipe),
-                crossedOut: $crossedOut,
-                highlightedStep: $highlightedStep
+                crossedOut: Set(state.crossedOutIngredients.map(\.intValue)),
+                onIngredientToggled: { bloc.onIngredientToggled(index: Int32($0)) },
+                highlightedStep: $highlightedStep,
+                recipeId: recipe.id,
+                timers: state.timers,
+                onStepTimer: { bloc.onStepTimerClicked(stepIndex: Int32($0), duration: $1) }
             )
-            switch state.layoutMode {
-            case .stacked:
-                StackedBody(lines: lines)
-            default:
-                if sizeClass == .regular || isLandscape {
-                    SplitWideBody(lines: lines)
-                } else {
-                    SplitCompactBody(lines: lines)
+            Group {
+                switch state.layoutMode {
+                case .stacked:
+                    StackedBody(lines: lines)
+                case .steps:
+                    StepsBody(state: state, lines: lines, bloc: bloc)
+                default:
+                    if sizeClass == .regular || isLandscape {
+                        SplitWideBody(lines: lines)
+                    } else {
+                        SplitCompactBody(lines: lines)
+                    }
                 }
             }
+            .environment(\.cookTextStyle, CookTextStyle(scale: CGFloat(state.textScale), bold: state.boldText))
         } else {
             Text(ComposeStrings["cook_mode_no_active_recipe"])
                 .foregroundStyle(.secondary)
@@ -122,6 +134,7 @@ struct CookModeView: View {
             Button { bloc.onCloseClicked() } label: {
                 Label(ComposeStrings["cook_mode_close"], systemImage: "xmark")
             }
+            .accessibilityIdentifier("cookMode.close")
         }
         if isLandscape {
             // The recipe switcher moves up here from the bottom bar, like the Android
@@ -146,6 +159,11 @@ struct CookModeView: View {
                 scaleMenu(state) {
                     Text(RecipeTextFormatter.shared.scaleLabel(factor: state.ingredientScale))
                 }
+                Menu {
+                    textOptions(state)
+                } label: {
+                    Label(ComposeStrings["cook_mode_text_size"], systemImage: "textformat.size")
+                }
                 keepScreenOnButton(state)
                 layoutButton(state)
             }
@@ -167,6 +185,7 @@ struct CookModeView: View {
                             systemImage: "scalemass"
                         )
                     }
+                    textOptions(state)
                     keepScreenOnButton(state)
                     layoutButton(state)
                 } label: {
@@ -210,6 +229,29 @@ struct CookModeView: View {
         .accessibilityValue(formatter.scaleLabel(factor: state.ingredientScale))
     }
 
+    /// The reading options: an A−/A+ stepper (a compact row of buttons inside a menu) and a bold text
+    /// toggle. Both persist app-wide through the BLoC and only change the recipe lines.
+    @ViewBuilder
+    private func textOptions(_ state: CookModeBlocModel) -> some View {
+        ControlGroup {
+            Button { bloc.onTextSizeDecreased() } label: {
+                Label(ComposeStrings["cook_mode_text_smaller"], systemImage: "textformat.size.smaller")
+            }
+            .disabled(!state.canDecreaseTextSize)
+            Button { bloc.onTextSizeIncreased() } label: {
+                Label(ComposeStrings["cook_mode_text_larger"], systemImage: "textformat.size.larger")
+            }
+            .disabled(!state.canIncreaseTextSize)
+        } label: {
+            Label(ComposeStrings["cook_mode_text_size"], systemImage: "textformat.size")
+        }
+        Toggle(
+            isOn: Binding(get: { model.current.boldText }, set: { _ in bloc.onBoldTextToggled() })
+        ) {
+            Label(ComposeStrings["cook_mode_bold_text"], systemImage: "bold")
+        }
+    }
+
     private func keepScreenOnButton(_ state: CookModeBlocModel) -> some View {
         Button { bloc.onKeepScreenOnToggled() } label: {
             Label(
@@ -219,13 +261,37 @@ struct CookModeView: View {
         }
     }
 
+    /// The layout picker: a submenu of the layouts the bloc offers (step by step only with the
+    /// `cook_mode_steps` flag on), with a checkmark on the current one.
     private func layoutButton(_ state: CookModeBlocModel) -> some View {
-        let isStacked = state.layoutMode == .stacked
-        return Button { bloc.onLayoutToggled() } label: {
-            Label(
-                ComposeStrings[isStacked ? "cook_mode_layout_split" : "cook_mode_layout_stacked"],
-                systemImage: isStacked ? "rectangle.split.2x1" : "list.bullet"
-            )
+        Menu {
+            Picker(
+                ComposeStrings["cook_mode_layout"],
+                selection: Binding(get: { model.current.layoutMode }, set: { bloc.onLayoutModeSelected(mode: $0) })
+            ) {
+                ForEach(state.layoutModes, id: \.self) { mode in
+                    Label(Self.layoutLabel(mode), systemImage: Self.layoutIcon(mode)).tag(mode)
+                }
+            }
+        } label: {
+            Label(ComposeStrings["cook_mode_layout"], systemImage: Self.layoutIcon(state.layoutMode))
+        }
+        .accessibilityIdentifier("cookMode.layout")
+    }
+
+    private static func layoutLabel(_ mode: CookModeBlocLayoutMode) -> String {
+        switch mode {
+        case .stacked: ComposeStrings["cook_mode_layout_stacked"]
+        case .steps: ComposeStrings["cook_mode_layout_steps"]
+        default: ComposeStrings["cook_mode_layout_split"]
+        }
+    }
+
+    private static func layoutIcon(_ mode: CookModeBlocLayoutMode) -> String {
+        switch mode {
+        case .stacked: "list.bullet"
+        case .steps: "rectangle.stack"
+        default: "rectangle.split.2x1"
         }
     }
 }
@@ -233,27 +299,45 @@ struct CookModeView: View {
 // MARK: - Layouts
 
 /// The active recipe's lines plus the screen-local cooking progress, shared by every layout.
-private struct CookLines {
+struct CookLines {
     let ingredients: [RecipeTextLine]
     let directions: [RecipeTextLine]
-    @Binding var crossedOut: Set<Int>
+    /// Indexes into `ingredients` the cook has struck out (the BLoC's, saved per session).
+    let crossedOut: Set<Int>
+    let onIngredientToggled: (Int) -> Void
     @Binding var highlightedStep: Int?
+    let recipeId: Int64
+    let timers: [CookTimer]
+    let onStepTimer: (Int, StepDuration) -> Void
 
-    @ViewBuilder
     var ingredientRows: some View {
         ForEach(Array(ingredients.enumerated()), id: \.offset) { index, line in
             IngredientLine(line: line, isCrossedOut: crossedOut.contains(index)) {
-                if crossedOut.contains(index) { crossedOut.remove(index) } else { crossedOut.insert(index) }
+                onIngredientToggled(index)
             }
+            .modifier(CookLineText())
         }
     }
 
-    @ViewBuilder
     var directionRows: some View {
         ForEach(Array(directions.enumerated()), id: \.offset) { index, line in
-            DirectionLine(line: line, isHighlighted: highlightedStep == index) {
-                highlightedStep = highlightedStep == index ? nil : index
+            VStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
+                DirectionLine(line: line, isHighlighted: highlightedStep == index) {
+                    highlightedStep = highlightedStep == index ? nil : index
+                }
+                // Durations in the step ("bake 25 minutes") become tap-to-start timers.
+                if !line.durations.isEmpty {
+                    StepTimerChips(
+                        durations: line.durations,
+                        stepIndex: index,
+                        recipeId: recipeId,
+                        timers: timers,
+                        onTap: { onStepTimer(index, $0) }
+                    )
+                    .padding(.horizontal, ChefTheme.Spacing.normal)
+                }
             }
+            .modifier(CookLineText())
         }
     }
 }
@@ -279,6 +363,33 @@ private struct StackedBody: View {
             .padding(.bottom, ChefTheme.Spacing.normal)
         }
         .pinnedHeaderEdgeEffect()
+    }
+}
+
+// MARK: - Reading text style
+
+/// The reader's Cook Mode text preferences: a multiplier on the body size and a bold toggle.
+struct CookTextStyle: Equatable {
+    var scale: CGFloat = 1
+    var bold = false
+}
+
+extension EnvironmentValues {
+    @Entry var cookTextStyle = CookTextStyle()
+}
+
+/// Sizes a recipe line at `scale` × `textStyle` (the body style by default), so it still follows
+/// the system Dynamic Type setting and only the ingredient and direction lines grow (not headers or
+/// the toolbar). Sub-section headers set their own font, which wins over this one.
+struct CookLineText: ViewModifier {
+    var textStyle: UIFont.TextStyle = .body
+    @SwiftUI.Environment(\.cookTextStyle) private var style
+    @SwiftUI.Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let base = UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: traits).pointSize
+        return content.font(.system(size: base * style.scale, weight: style.bold ? .bold : .regular))
     }
 }
 
@@ -326,29 +437,39 @@ private struct SplitWideBody: View {
         GeometryReader { geometry in
             let handleWidth: CGFloat = 16
             let available = max(geometry.size.width - handleWidth, 1)
-            HStack(spacing: 0) {
-                column(title: ComposeStrings["cook_mode_ingredients"]) { lines.ingredientRows }
-                    .frame(width: available * ingredientsFraction)
-                dragHandle(available: available)
-                    .frame(width: handleWidth)
-                column(title: ComposeStrings["cook_mode_directions"]) { lines.directionRows }
+            VStack(spacing: 0) {
+                // One header row across both columns and the handle gap, so its bar material reaches
+                // up behind the navigation bar unbroken and the divider starts below it.
+                HStack(spacing: 0) {
+                    CookSectionHeader(title: ComposeStrings["cook_mode_ingredients"], hasBackground: false)
+                        .frame(width: available * ingredientsFraction)
+                    Color.clear.frame(width: handleWidth)
+                    CookSectionHeader(title: ComposeStrings["cook_mode_directions"], hasBackground: false)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .background(.bar)
+                .overlay(alignment: .bottom) { Divider() }
+                HStack(spacing: 0) {
+                    column { lines.ingredientRows }
+                        .frame(width: available * ingredientsFraction)
+                    dragHandle(available: available)
+                        .frame(width: handleWidth)
+                    column { lines.directionRows }
+                }
             }
         }
     }
 
-    /// The header sits above the scroll view rather than pinned inside it: two side-by-side scroll
-    /// views under one navigation bar each draw their own edge effect, and in landscape lines still
-    /// slipped past a pinned header into the bar behind the title. Here the lines stop at the header,
-    /// and the header's bar material reaches up behind the navigation bar.
-    private func column<Rows: View>(title: String, @ViewBuilder rows: () -> Rows) -> some View {
-        VStack(spacing: 0) {
-            CookSectionHeader(title: title)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
-                    rows()
-                }
-                .padding(.bottom, ChefTheme.Spacing.normal)
+    /// The headers sit above the scroll views rather than pinned inside them: two side-by-side
+    /// scroll views under one navigation bar each draw their own edge effect, and in landscape lines
+    /// still slipped past a pinned header into the bar behind the title. Here the lines stop at the
+    /// header row.
+    private func column<Rows: View>(@ViewBuilder rows: () -> Rows) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
+                rows()
             }
+            .padding(.bottom, ChefTheme.Spacing.normal)
         }
     }
 
@@ -371,32 +492,43 @@ private struct SplitWideBody: View {
     }
 }
 
-/// A pinned section header on the bar material, so lines scroll under it.
+/// A pinned section header on the bar material, so lines scroll under it. `hasBackground: false`
+/// leaves the material and divider to a containing row (the wide split's shared header).
 private struct CookSectionHeader: View {
     let title: String
+    var hasBackground = true
 
     var body: some View {
-        Text(title)
+        let label = Text(title)
             .font(.headline)
             .foregroundStyle(ChefTheme.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, ChefTheme.Spacing.normal)
             .padding(.vertical, 12)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
             .accessibilityAddTraits(.isHeader)
+        if hasBackground {
+            label
+                .background(.bar)
+                .overlay(alignment: .bottom) { Divider() }
+        } else {
+            label
+        }
     }
 }
 
 // MARK: - Chrome
 
-/// The floating glass bar: What's Cooking plus a chip per recipe in cook mode, the active one
-/// filled. The Android phone layout uses a peeking bottom sheet; iOS uses this bar on every size
+/// The floating glass bar: What's Cooking, the running timers (which keep going across recipes),
+/// then a chip per recipe in cook mode, the active one filled. The Android phone layout uses a peeking bottom sheet; iOS uses this bar on every size
 /// and opens What's Cooking as a native sheet.
 private struct CookingBar: View {
     let chips: [CookModeBlocModel.Chip]
+    let timers: [CookTimer]
+    let activeRecipeId: Int64?
     let onWhatsCookingClicked: () -> Void
     let onChipClicked: (Int64) -> Void
+    let onTimerClicked: (String) -> Void
+    let onTimerDismissed: (String) -> Void
 
     var body: some View {
         HStack(spacing: ChefTheme.Spacing.extraSmall) {
@@ -412,6 +544,20 @@ private struct CookingBar: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: ChefTheme.Spacing.small) {
+                    ForEach(timers, id: \.id) { timer in
+                        CookTimerChip(
+                            timer: timer,
+                            // The recipe on screen labels by step; others by recipe.
+                            label: timer.recipeId == activeRecipeId
+                                ? String(format: ComposeStrings["cook_timer_step"], String(timer.stepNumber))
+                                : timer.recipeTitle,
+                            onTap: { onTimerClicked(timer.id) },
+                            onDismiss: { onTimerDismissed(timer.id) }
+                        )
+                    }
+                    if !timers.isEmpty {
+                        Divider().frame(height: 24)
+                    }
                     ForEach(chips, id: \.recipeId) { chip in
                         Button { onChipClicked(chip.recipeId) } label: {
                             Text(chip.title)

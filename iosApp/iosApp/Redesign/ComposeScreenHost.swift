@@ -49,7 +49,14 @@ enum SwipeBackGate {
 
 extension View {
     func blocksSwipeBack() -> some View {
-        onAppear { SwipeBackGate.isBlocked = true }
+        blocksSwipeBack(true)
+    }
+
+    /// Blocks the edge-swipe back gesture only while `isBlocked`, e.g. while a screen holds work
+    /// that leaving would discard.
+    func blocksSwipeBack(_ isBlocked: Bool) -> some View {
+        onAppear { SwipeBackGate.isBlocked = isBlocked }
+            .onChange(of: isBlocked) { SwipeBackGate.isBlocked = isBlocked }
             .onDisappear { SwipeBackGate.isBlocked = false }
     }
 }

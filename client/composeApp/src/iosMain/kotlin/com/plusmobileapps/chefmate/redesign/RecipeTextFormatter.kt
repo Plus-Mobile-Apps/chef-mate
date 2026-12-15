@@ -4,6 +4,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import com.plusmobileapps.chefmate.cook.timer.CookDirections
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
+import com.plusmobileapps.chefmate.cook.timer.StepDurationParser
 import com.plusmobileapps.chefmate.recipe.categories.pickerLabelRes
 import com.plusmobileapps.chefmate.recipe.data.BuiltinCategory
 import com.plusmobileapps.chefmate.recipe.data.Category
@@ -23,7 +26,12 @@ class TextRun(val text: String, val isBold: Boolean, val isItalic: Boolean, val 
  * One display line of a recipe's ingredients or directions. [isHeader] marks a sub-section header
  * ("For the sauce:"), rendered bold and not tappable.
  */
-class RecipeTextLine(val isHeader: Boolean, val runs: List<TextRun>)
+class RecipeTextLine(
+    val isHeader: Boolean,
+    val runs: List<TextRun>,
+    /** Cook Mode timers on offer for this direction line ("bake 25 minutes"); empty elsewhere. */
+    val durations: List<StepDuration> = emptyList(),
+)
 
 /**
  * Turns recipe text into styled runs for the SwiftUI redesign, reusing the exact parsing the
@@ -47,15 +55,20 @@ object RecipeTextFormatter {
             }
         }
 
-    /** The direction lines; the author's own bullets and numbers are kept, never generated. */
+    /**
+     * The direction lines; the author's own bullets and numbers are kept, never generated. Split by
+     * [CookDirections.lines] so a line's index is the step index Cook Mode keys timers by, and each
+     * line carries the [StepDuration]s it offers timers for.
+     */
     fun directionLines(recipe: Recipe): List<RecipeTextLine> =
-        splitLines(recipe.directions).map { line ->
+        CookDirections.lines(recipe.directions).map { line ->
             if (IngredientSection.isHeader(line)) {
                 RecipeTextLine(isHeader = true, runs = listOf(plainRun(line)))
             } else {
                 RecipeTextLine(
                     isHeader = false,
                     runs = parseListLine(line).toDisplayAnnotatedString(onLinkClick = {}).toRuns(),
+                    durations = StepDurationParser.parse(line),
                 )
             }
         }

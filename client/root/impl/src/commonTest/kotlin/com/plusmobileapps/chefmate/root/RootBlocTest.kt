@@ -5,6 +5,7 @@ package com.plusmobileapps.chefmate.root
 import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.aichat.AiChatRootBloc
+import com.plusmobileapps.chefmate.auth.data.AuthState
 import com.plusmobileapps.chefmate.auth.data.OtpFlow
 import com.plusmobileapps.chefmate.auth.data.testing.FakeAuthenticationRepository
 import com.plusmobileapps.chefmate.auth.ui.AuthenticationBloc
@@ -25,6 +26,7 @@ import com.plusmobileapps.chefmate.recipe.exporter.ExportRecipesBloc
 import com.plusmobileapps.chefmate.releasenotes.ReleaseNotesBloc
 import com.plusmobileapps.chefmate.releasenotes.testing.FakeWhatsNewService
 import com.plusmobileapps.chefmate.settings.root.SettingsRootBloc
+import com.plusmobileapps.chefmate.subscription.testing.FakeSubscriptionRepository
 import com.plusmobileapps.chefmate.testing.TestBlocContext
 import com.russhwolf.settings.MapSettings
 import dev.mokkery.MockMode
@@ -65,6 +67,7 @@ class RootBlocTest {
     var onboardingOutput: Consumer<OnboardingRootBloc.Output> = Consumer {}
     var releaseNotesOutput: Consumer<ReleaseNotesBloc.Output> = Consumer {}
     val whatsNewService = FakeWhatsNewService()
+    val subscriptionRepository = FakeSubscriptionRepository()
     var onboardingProps: OnboardingRootBloc.Props? = null
     val authRepository = FakeAuthenticationRepository()
     lateinit var onboardingRepository: OnboardingRepository
@@ -167,6 +170,7 @@ class RootBlocTest {
                 mock()
             },
             whatsNewService = whatsNewService,
+            subscriptionRepository = subscriptionRepository,
         )
 
     val rootBloc = createRoot(context = context)
@@ -308,6 +312,13 @@ class RootBlocTest {
     }
 
     @Test
+    fun When_bottom_nav_outputs_open_scan_recipe_Then_recipe_root_shown_with_scan_props() {
+        bottomNavOutput.onNext(BottomNavBloc.Output.OpenScanRecipe)
+        rootBloc.instance() should instanceOf<RootBloc.Child.RecipeRoot>()
+        recipeProps shouldBe RecipeRootBloc.Props.Scan
+    }
+
+    @Test
     fun When_bottom_nav_outputs_open_recipe_with_title_Then_detail_props_carry_it() {
         bottomNavOutput.onNext(BottomNavBloc.Output.OpenRecipe(123L, title = "Pancakes"))
         val props = recipeProps as RecipeRootBloc.Props.Detail
@@ -388,6 +399,21 @@ class RootBlocTest {
     fun When_initialized_Then_whats_new_checks_for_a_new_release() {
         rootBloc // instantiate
         whatsNewService.checkCount shouldBe 1
+    }
+
+    @Test
+    fun When_initialized_Then_premium_entitlement_is_refreshed_once() {
+        rootBloc // instantiate
+        subscriptionRepository.refreshCount shouldBe 1
+    }
+
+    @Test
+    fun When_signed_in_user_changes_Then_premium_entitlement_is_refreshed_again() {
+        rootBloc // instantiate
+        authRepository.setAuthenticated()
+        subscriptionRepository.refreshCount shouldBe 2
+        authRepository.setState(AuthState.Unauthenticated)
+        subscriptionRepository.refreshCount shouldBe 3
     }
 
     @Test

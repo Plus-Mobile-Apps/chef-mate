@@ -1,13 +1,22 @@
 package com.plusmobileapps.chefmate.cook.impl.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.tooling.preview.Preview
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
+import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.impl.StepIngredientMatcher
+import com.plusmobileapps.chefmate.cook.timer.CookTimer
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
+import com.plusmobileapps.chefmate.cook.timer.StepDurationParser
 import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
+import com.plusmobileapps.chefmate.cook.ui.LocalCookTimerClock
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 
 val previewWhatsCookingBloc: WhatsCookingBloc =
@@ -19,8 +28,8 @@ val previewWhatsCookingBloc: WhatsCookingBloc =
                         persistentListOf(
                             WhatsCookingBloc.Model.Item(1L, "Pasta Carbonara", null),
                             WhatsCookingBloc.Model.Item(2L, "Caesar Salad", null),
-                        )
-                )
+                        ),
+                ),
             )
 
         override fun onRecipeClicked(recipeId: Long) = Unit
@@ -34,9 +43,29 @@ val previewWhatsCookingBloc: WhatsCookingBloc =
         override fun onCloseClicked() = Unit
     }
 
+/**
+ * Fills in what the real BLoC derives from the active recipe (its lines and the current step's
+ * ingredients), so each preview only has to set the recipe and the progress.
+ */
+private fun CookModeBloc.Model.withRecipeLines(): CookModeBloc.Model {
+    val recipe = activeRecipe ?: return this
+    val ingredients = cookModeLines(recipe.ingredients)
+    val steps = cookModeLines(recipe.directions)
+    return copy(
+        ingredientLines = ingredients.toImmutableList(),
+        directionSteps = steps.toImmutableList(),
+        currentStepIngredients =
+            steps
+                .getOrNull(currentStep)
+                ?.let { StepIngredientMatcher.match(it, ingredients) }
+                .orEmpty()
+                .toImmutableList(),
+    )
+}
+
 private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
     object : CookModeBloc {
-        override val state = MutableStateFlow(model)
+        override val state = MutableStateFlow(model.withRecipeLines())
         override val whatsCookingBloc = previewWhatsCookingBloc
 
         override fun onCloseClicked() = Unit
@@ -53,9 +82,35 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
 
         override fun onPremiumRequiredDismissed() = Unit
 
+        override fun onStepTimerClicked(stepIndex: Int, duration: StepDuration) = Unit
+
+        override fun onTimerClicked(id: String) = Unit
+
+        override fun onTimerDismissed(id: String) = Unit
+
         override fun onLayoutToggled() = Unit
 
+        override fun onLayoutModeSelected(mode: CookModeBloc.LayoutMode) = Unit
+
+        override fun onIngredientToggled(index: Int) = Unit
+
+        override fun onNextStepClicked() = Unit
+
+        override fun onPreviousStepClicked() = Unit
+
+        override fun onFinishRecipeClicked() = Unit
+
+        override fun onRatingChanged(stars: Int) = Unit
+
+        override fun onNoteSaved(note: String) = Unit
+
         override fun onKeepScreenOnToggled() = Unit
+
+        override fun onTextSizeIncreased() = Unit
+
+        override fun onTextSizeDecreased() = Unit
+
+        override fun onBoldTextToggled() = Unit
 
         override fun onCoachMarkDismissed(id: String) = Unit
 
@@ -83,6 +138,75 @@ private val sampleWithMarkdown =
                 "Pour in the egg mixture and toss vigorously until **silky**.",
     )
 
+/**
+ * Fixed "now" for timer previews; provide it via `LocalCookTimerClock` so countdowns are stable.
+ */
+const val PREVIEW_TIMER_NOW_MILLIS: Long = 1_700_000_000_000
+
+private val sampleWithTimers =
+    Recipe.Sample.copy(
+        id = 1L,
+        title = "Weeknight Lasagna",
+        directions =
+            "Simmer the sauce for 10–15 min, stirring occasionally.\n" +
+                "Layer noodles, sauce, and cheese in a 9x13 dish.\n" +
+                "Bake covered 25 minutes, then uncovered 10 minutes until bubbling.\n" +
+                "Let rest for a 10-minute stretch before slicing.",
+    )
+
+private fun previewTimer(
+    stepIndex: Int,
+    durationIndex: Int,
+    build: (CookTimer) -> CookTimer,
+): CookTimer {
+    val lines = sampleWithTimers.directions.split("\n")
+    val duration = StepDurationParser.parse(lines[stepIndex])[durationIndex]
+    return build(
+        CookTimer(
+            id = CookTimer.idFor(sampleWithTimers.id, stepIndex, duration),
+            recipeId = sampleWithTimers.id,
+            recipeTitle = sampleWithTimers.title,
+            stepNumber = stepIndex + 1,
+            label = duration.text,
+            durationMillis = duration.minSeconds * 1000,
+            endsAtMillis = PREVIEW_TIMER_NOW_MILLIS + duration.minSeconds * 1000,
+        ),
+    )
+}
+
+// Step timers: one running (step 3), one paused, one done, and one from another recipe in the bar.
+val previewCookBlocTimers: CookModeBloc =
+    cookBloc(
+        CookModeBloc.Model(
+            isLoading = false,
+            activeRecipe = sampleWithTimers,
+            activeSessions =
+                persistentListOf(
+                    CookModeBloc.Model.Chip(1L, "Weeknight Lasagna", isActive = true),
+                    CookModeBloc.Model.Chip(2L, "Garlic Bread", isActive = false),
+                ),
+            layoutMode = CookModeBloc.LayoutMode.Stacked,
+            keepScreenOn = true,
+            timers =
+                persistentListOf(
+                    previewTimer(2, 0) {
+                        it.copy(endsAtMillis = PREVIEW_TIMER_NOW_MILLIS + 754_000)
+                    },
+                    CookTimer(
+                        id = "2-0-6",
+                        recipeId = 2L,
+                        recipeTitle = "Garlic Bread",
+                        stepNumber = 1,
+                        label = "8 minutes",
+                        durationMillis = 480_000,
+                        endsAtMillis = PREVIEW_TIMER_NOW_MILLIS + 300_000,
+                    ),
+                    previewTimer(0, 0) { it.copy(pausedRemainingMillis = 312_000) },
+                    previewTimer(3, 0) { it.copy(endsAtMillis = PREVIEW_TIMER_NOW_MILLIS - 1_000) },
+                ),
+        ),
+    )
+
 val previewCookBlocStacked: CookModeBloc =
     cookBloc(
         CookModeBloc.Model(
@@ -91,7 +215,7 @@ val previewCookBlocStacked: CookModeBloc =
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 val previewCookBlocSplit: CookModeBloc =
@@ -104,6 +228,44 @@ val previewCookBlocWithAiChat: CookModeBloc =
 // Same, but for a non-subscriber: the button is dimmed and opens the premium upsell.
 val previewCookBlocWithLockedAiChat: CookModeBloc =
     cookBloc(previewCookBlocStacked.state.value.copy(showAiChat = true, isSubscribed = false))
+
+// Largest reading text size with bold on: only the ingredient and direction lines grow and bolden;
+// the header, section headers and tabs keep their size.
+val previewCookBlocLargeBoldText: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            textScale = 1.75f,
+            canIncreaseTextSize = false,
+            canDecreaseTextSize = true,
+            boldText = true,
+        ),
+    )
+
+val previewCookBlocSplitLargeBoldText: CookModeBloc =
+    cookBloc(
+        previewCookBlocLargeBoldText.state.value.copy(layoutMode = CookModeBloc.LayoutMode.Split),
+    )
+
+// Guided walkthrough on step 3 of 5: the step in big text, the ingredients it mentions (eggs,
+// pecorino, black pepper; the eggs already struck out), and Next/Back.
+val previewCookBlocSteps: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            layoutMode = CookModeBloc.LayoutMode.Steps,
+            currentStep = 2,
+            crossedOutIngredients = persistentSetOf(2),
+        ),
+    )
+
+// Stepped past the last step: the Done screen with rating, note and Finish.
+val previewCookBlocStepsDone: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            activeRecipe = sampleWithMarkdown.copy(starRating = 4),
+            layoutMode = CookModeBloc.LayoutMode.Steps,
+            currentStep = 5,
+        ),
+    )
 
 val previewCookBlocLoading: CookModeBloc = cookBloc(CookModeBloc.Model(isLoading = true))
 
@@ -119,12 +281,12 @@ val previewCookBlocLongTitle: CookModeBloc =
                 Recipe.Sample.copy(
                     title =
                         "Grandma's Authentic Sunday Slow-Simmered Pasta Carbonara with " +
-                            "Hand-Rolled Spaghetti and Crispy Guanciale"
+                            "Hand-Rolled Spaghetti and Crispy Guanciale",
                 ),
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 // Recipe whose ingredients are grouped into sub-sections (issue #177): the "For the …:" headers
@@ -137,7 +299,7 @@ val previewCookBlocSections: CookModeBloc =
             activeSessions = activeSessionsSample,
             layoutMode = CookModeBloc.LayoutMode.Stacked,
             keepScreenOn = true,
-        )
+        ),
     )
 
 @Preview(showBackground = true, heightDp = 1100)
@@ -216,4 +378,38 @@ internal fun CookModeStackedLandscapeWidePreview() {
 @Composable
 internal fun CookModeLongTitlePreview() {
     ChefMateTheme { CookModeScreen(bloc = previewCookBlocLongTitle) }
+}
+
+/**
+ * [CookModeScreen] with timers counting from [PREVIEW_TIMER_NOW_MILLIS], so countdowns are stable.
+ */
+@Composable
+fun CookModeTimersPreviewContent(darkTheme: Boolean = false) {
+    CompositionLocalProvider(LocalCookTimerClock provides { PREVIEW_TIMER_NOW_MILLIS }) {
+        ChefMateTheme(darkTheme = darkTheme) { CookModeScreen(bloc = previewCookBlocTimers) }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+internal fun CookModeTimersPreview() {
+    CookModeTimersPreviewContent()
+}
+
+@Preview(showBackground = true, widthDp = 1000, heightDp = 700)
+@Composable
+internal fun CookModeTimersTabletDarkPreview() {
+    CookModeTimersPreviewContent(darkTheme = true)
+}
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+internal fun CookModeStepsPreview() {
+    ChefMateTheme { CookModeScreen(bloc = previewCookBlocSteps) }
+}
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+internal fun CookModeStepsDonePreview() {
+    ChefMateTheme { CookModeScreen(bloc = previewCookBlocStepsDone) }
 }

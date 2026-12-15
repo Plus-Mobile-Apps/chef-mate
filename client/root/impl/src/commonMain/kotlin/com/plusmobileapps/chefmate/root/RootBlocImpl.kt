@@ -12,6 +12,7 @@ import com.arkivanov.decompose.router.stack.pop
 import com.arkivanov.decompose.router.stack.popWhile
 import com.arkivanov.decompose.router.stack.replaceAll
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.lifecycle.doOnResume
 import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.aichat.AiChatRootBloc
 import com.plusmobileapps.chefmate.auth.data.AuthState
@@ -43,9 +44,13 @@ import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import com.plusmobileapps.chefmate.root.RootBloc.Child.BottomNavigation
 import com.plusmobileapps.chefmate.root.RootBlocImpl.Configuration.RecipeRoot
 import com.plusmobileapps.chefmate.settings.root.SettingsRootBloc
+import com.plusmobileapps.chefmate.subscription.SubscriptionRepository
 import com.plusmobileapps.metro.extensions.assistedfactory.ContributesAssistedFactory
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -78,12 +83,32 @@ class RootBlocImpl(
     private val editGroceryList: EditGroceryListBloc.Factory,
     private val releaseNotes: ReleaseNotesBloc.Factory,
     private val whatsNewService: WhatsNewService,
+    private val subscriptionRepository: SubscriptionRepository,
 ) : RootBloc, BlocContext by context {
 
     init {
         createScope().launch { featureFlags.refresh() }
         // Raises the What's New sheet (shown by the app-root host) on a release's first launch.
         createScope().launch { whatsNewService.checkForNewRelease() }
+        refreshEntitlementWhenNeeded()
+    }
+
+    /**
+     * Re-checks admin-issued premium grants on launch and every return to the foreground (so a
+     * grant or revoke from the admin dashboard lands without a restart), and whenever the signed-in
+     * user changes (sign in, sign out, account switch).
+     */
+    private fun refreshEntitlementWhenNeeded() {
+        val scope = createScope()
+        lifecycle.doOnResume { scope.launch { subscriptionRepository.refresh() } }
+        scope.launch {
+            authenticationRepository.state
+                .map { (it as? AuthState.Authenticated)?.user?.userId }
+                .distinctUntilChanged()
+                // The first value is the user at launch, already covered by the first resume.
+                .drop(1)
+                .collect { subscriptionRepository.refresh() }
+        }
     }
 
     private val initialBottomNavTab: BottomNavBloc.Tab? =
@@ -464,6 +489,10 @@ class RootBlocImpl(
         when (output) {
             BottomNavBloc.Output.AddNewRecipe -> {
                 navigation.bringToFront(RecipeRoot(RecipeRootBloc.Props.Create))
+            }
+
+            BottomNavBloc.Output.OpenScanRecipe -> {
+                navigation.bringToFront(RecipeRoot(RecipeRootBloc.Props.Scan))
             }
 
             is BottomNavBloc.Output.OpenRecipe -> {

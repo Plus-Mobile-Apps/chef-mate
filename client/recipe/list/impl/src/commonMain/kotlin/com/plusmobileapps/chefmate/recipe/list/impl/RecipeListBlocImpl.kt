@@ -39,9 +39,6 @@ class RecipeListBlocImpl(
     private val scope = createScope()
 
     init {
-        viewModel.scannedRecipe
-            .onEach { output.onNext(Output.OpenScannedRecipe(it)) }
-            .launchIn(scope)
         viewModel.bulkActionMessage.onEach { toastService.show(it) }.launchIn(scope)
     }
 
@@ -67,9 +64,9 @@ class RecipeListBlocImpl(
                 selectedRecipeIds = it.selectedRecipeIds,
                 isBulkBookPickerOpen = it.isBulkBookPickerOpen,
                 isBulkCategoryPickerOpen = it.isBulkCategoryPickerOpen,
-                isScanning = it.isScanning,
-                scanError = it.scanError,
                 isScanFromPhotoEnabled = it.isScanFromPhotoEnabled,
+                isScanFromPhotoLocked = it.isScanFromPhotoEnabled && !it.isSubscribed,
+                showScanPremiumRequiredDialog = it.showScanPremiumRequiredDialog,
                 recipeBooks = it.recipeBooks,
                 activeBook = it.activeBook,
                 isAllRecipesSelected = it.isAllRecipesSelected,
@@ -92,13 +89,13 @@ class RecipeListBlocImpl(
         output.onNext(Output.AddNewRecipe)
     }
 
-    override fun onScanRecipePhotoPicked(bytes: ByteArray, fileExtension: String) {
+    override fun onScanFromPhotoClicked() {
         viewModel.dismissCoachMark(CoachMarkId.RECIPE_LIST_ADD)
-        viewModel.scanRecipeFromPhoto(bytes = bytes, fileExtension = fileExtension)
+        if (viewModel.canScanFromPhoto()) output.onNext(Output.OpenScanRecipe)
     }
 
-    override fun onScanErrorDismissed() {
-        viewModel.dismissScanError()
+    override fun onScanPremiumRequiredDismissed() {
+        viewModel.dismissScanPremiumRequired()
     }
 
     override fun onDeleteRecipe(recipe: RecipeListItem) {

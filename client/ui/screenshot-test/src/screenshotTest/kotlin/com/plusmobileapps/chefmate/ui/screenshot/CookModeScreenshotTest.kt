@@ -4,12 +4,17 @@ import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.plusmobileapps.chefmate.cook.impl.ui.CookModeTimersPreviewContent
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocEmpty
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLoading
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLongTitle
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSections
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplit
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplitLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStacked
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSteps
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStepsDone
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithAiChat
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithLockedAiChat
 import com.plusmobileapps.chefmate.ui.Content
@@ -144,6 +149,26 @@ fun CookModeTabletDarkScreenshot() {
     ChefMateTheme(darkTheme = true) { previewCookBlocSplit.Content() }
 }
 
+// Reading options at their maximum: 1.75× bold ingredient and direction text, toolbar unchanged.
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeLargeBoldTextScreenshot() {
+    ChefMateTheme { previewCookBlocLargeBoldText.Content() }
+}
+
+@PreviewTest
+@Preview(
+    showBackground = true,
+    widthDp = 800,
+    heightDp = 1100,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+fun CookModeTabletLargeBoldTextDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocSplitLargeBoldText.Content() }
+}
+
 // ── Tablet/large phone landscape (1000 × 460 dp, EXPANDED width, compact height) ──
 // Regression coverage for issue #155: the split body must not double-pad horizontally
 // when the floating header container also handles insets. Screenshot rendering doesn't
@@ -174,4 +199,75 @@ fun CookModeSplitLandscapeDarkScreenshot() {
 @Composable
 fun CookModeStackedLandscapeWideScreenshot() {
     ChefMateTheme { previewCookBlocStacked.Content() }
+}
+
+// ── Step timers ─────────────────────────────────────────────────────────────
+// Durations in steps become timer chips; running timers (one running, one from another recipe,
+// one paused, one done) show in the phone's peek row and the tablet's bottom bar.
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+fun CookModeTimersPhoneScreenshot() {
+    CookModeTimersPreviewContent()
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeTimersPhoneDarkScreenshot() {
+    CookModeTimersPreviewContent(darkTheme = true)
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 1000, heightDp = 700)
+@Composable
+fun CookModeTimersTabletScreenshot() {
+    CookModeTimersPreviewContent()
+}
+
+// ── Guided walkthrough (step-by-step layout) ──────────────────────────────
+// Step 3 of 5: the step in big text, the ingredients it mentions (one struck out), Next/Back.
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeStepsPhoneLightScreenshot() {
+    ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeStepsPhoneDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocSteps.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 800, heightDp = 1100)
+@Composable
+fun CookModeStepsTabletScreenshot() {
+    ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 580, heightDp = 360)
+@Composable
+fun CookModeStepsPhoneLandscapeScreenshot() {
+    ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+// Past the last step: the Done screen offers a rating, a note and Finish.
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeStepsDoneLightScreenshot() {
+    ChefMateTheme { previewCookBlocStepsDone.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeStepsDoneDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocStepsDone.Content() }
 }

@@ -18,8 +18,28 @@
     <string name="cook_mode_no_active_recipe">No recipe selected</string>
     <string name="cook_mode_layout_stacked">Show as single list</string>
     <string name="cook_mode_layout_split">Show ingredients and directions side by side</string>
+    <string name="cook_mode_layout">Change layout</string>
+    <string name="cook_mode_layout_steps">Step by step</string>
+    <!-- Guided walkthrough (step-by-step layout) -->
+    <string name="cook_mode_step_progress">Step %1$d of %2$d</string>
+    <string name="cook_mode_step_back">Back</string>
+    <string name="cook_mode_step_next">Next</string>
+    <string name="cook_mode_step_done">Done</string>
+    <string name="cook_mode_step_ingredients">For this step</string>
+    <string name="cook_mode_done_title">Done!</string>
+    <string name="cook_mode_done_message">How did it turn out?</string>
+    <string name="cook_mode_done_star">%1$d stars</string>
+    <string name="cook_mode_done_note_label">Add a note</string>
+    <string name="cook_mode_done_note_placeholder">What would you change next time?</string>
+    <string name="cook_mode_done_note_save">Save note</string>
+    <string name="cook_mode_done_note_saved">Note added to the recipe’s description</string>
+    <string name="cook_mode_done_finish">Finish</string>
     <string name="cook_mode_keep_screen_on">Keep screen on</string>
     <string name="cook_mode_allow_screen_off">Allow screen to turn off</string>
+    <string name="cook_mode_text_size">Text size</string>
+    <string name="cook_mode_text_smaller">Smaller text</string>
+    <string name="cook_mode_text_larger">Larger text</string>
+    <string name="cook_mode_bold_text">Bold text</string>
     <!-- First-run coach marks -->
     <string name="cook_mode_keep_screen_on_onboarding">Keep the screen awake while you cook</string>
     <string name="cook_mode_layout_onboarding">Switch between side-by-side and single-list views</string>
@@ -28,4 +48,24 @@
     <string name="whats_cooking_cancel_select">Cancel selection</string>
     <string name="whats_cooking_delete_selected">Remove selected</string>
     <string name="whats_cooking_empty">No recipes are currently cooking.</string>
+    <string name="cook_timer_notification_channel">Cook Mode timers</string>
+    <string name="cook_timer_notification_body">Step %1$s: %2$s is up</string>
+    <string name="cook_timer_start">Start a %1$s timer</string>
+    <string name="cook_timer_pause">Pause timer</string>
+    <string name="cook_timer_resume">Resume timer</string>
+    <string name="cook_timer_dismiss">Dismiss timer</string>
+    <string name="cook_timer_done">Done</string>
+    <string name="cook_timer_paused">Paused</string>
+    <string name="cook_timer_step">Step %1$s</string>
+    <string name="cook_timer_running_channel">Running Cook Mode timers</string>
+    <string name="cook_timer_notification_running">Step %1$s · %2$s</string>
+    <string name="cook_timer_notification_paused">Paused · %1$s left</string>
+    <string name="cook_timer_action_pause">Pause</string>
+    <string name="cook_timer_action_resume">Resume</string>
+    <string name="cook_timer_add_minute">+1 min</string>
+    <string name="cook_timer_action_stop">Stop</string>
+    <string name="cook_timer_exact_alarm_title">Ring timers on time?</string>
+    <string name="cook_timer_exact_alarm_message">Android can hold a timer\'s alarm back by a minute or more to save battery. Allow alarms for Chef Mate so timers ring the moment they\'re done.</string>
+    <string name="cook_timer_exact_alarm_allow">Allow</string>
+    <string name="cook_timer_exact_alarm_not_now">Not now</string>
 </resources>

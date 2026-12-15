@@ -238,6 +238,12 @@ kotlin {
             implementation(libs.ktor.client.darwin)
             implementation(libs.bugsnag.kmp)
             implementation(libs.kermit.bugsnag)
+
+            // Screenshot mode (IosScreenshotApplicationComponent): the shared fakes and seeder +
+            // an in-memory database for the fastlane `snapshot` UI tests. Only reachable in debug
+            // binaries.
+            implementation(projects.client.screenshotMode)
+            implementation(projects.client.database.testing)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -248,9 +254,11 @@ kotlin {
             implementation(projects.client.auth.data.testing)
             implementation(projects.client.aichat.implRobots)
             implementation(projects.client.bottomnav.implRobots)
+            implementation(projects.client.cook.implRobots)
             implementation(projects.client.browser.implRobots)
             implementation(projects.client.featureflag.testing)
             implementation(projects.client.subscription.testing)
+            implementation(projects.client.review.testing)
             implementation(projects.client.recipe.categories.implRobots)
             implementation(projects.client.grocery.autocomplete.implRobots)
             implementation(projects.client.grocery.categoryRules.implRobots)
@@ -322,8 +330,8 @@ android {
         applicationId = "com.plusmobileapps.chefmate"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 149
-        versionName = "1.10.7"
+        versionCode = 152
+        versionName = "1.10.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
@@ -332,6 +340,11 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
         }
+    }
+    sourceSets {
+        // The recipe photos screenshot mode seeds (src/androidDebug/.../ScreenshotMode.kt), shared
+        // with the iOS screenshot fixtures. Debug builds only.
+        getByName("debug") { assets.directories.add("../../iosApp/iosApp/ScreenshotFixtures") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -343,6 +356,10 @@ dependencies {
     add("kspAndroid", libs.androidx.appfunctions.compiler)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4.android)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // Screenshot mode (AndroidScreenshotApplicationComponent, src/androidDebug): the shared fakes
+    // and seeder for `fastlane android screenshots`. Debug only, so release builds never ship them.
+    debugImplementation(projects.client.screenshotMode)
+    debugImplementation(libs.sqldelight.drivers.android)
 }
 
 // The app module aggregates every @AppFunction into the XML schema the platform indexes.
@@ -372,7 +389,7 @@ compose.desktop {
             // the OSes they don't apply to, so this one list is correct for all three legs.
             targetFormats(TargetFormat.Pkg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Chef Mate"
-            packageVersion = "1.10.7"
+            packageVersion = "1.10.10"
             description = "Chef Mate - Your AI Cooking Assistant"
             vendor = "Plus Mobile Apps"
 
@@ -418,7 +435,7 @@ compose.desktop {
 
             // macOS configuration — Mac App Store distribution
             macOS {
-                packageVersion = "1.10.7"
+                packageVersion = "1.10.10"
                 // Matches the iOS app id so macOS joins the same App Store record (Universal
                 // Purchase / one "Chef Mate" listing), NOT the Android-style id used above.
                 bundleID = "com.plusmobileapps.chefmate.ChefMate"

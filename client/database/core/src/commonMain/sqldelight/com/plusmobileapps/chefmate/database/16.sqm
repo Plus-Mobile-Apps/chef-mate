@@ -1,0 +1,6 @@
+-- Cook mode progress, saved per cooking session so switching recipes or reopening cook mode picks
+-- up where the cook left off. currentStep is the 0-based direction step (== step count means the
+-- Done screen); crossedOutIngredients is a comma-separated list of struck-out ingredient line
+-- indexes. Both reset when the session is removed.
+ALTER TABLE CookingSession ADD COLUMN currentStep INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE CookingSession ADD COLUMN crossedOutIngredients TEXT NOT NULL DEFAULT '';

@@ -13,8 +13,6 @@ import chefmate.client.recipe.list.public.generated.resources.recipe_list_catego
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_category_other
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_category_side
 import chefmate.client.recipe.list.public.generated.resources.recipe_list_category_snack
-import chefmate.client.recipe.list.public.generated.resources.recipe_list_scan_failed
-import chefmate.client.recipe.list.public.generated.resources.recipe_list_scan_no_api_key
 import com.plusmobileapps.chefmate.ViewModel
 import com.plusmobileapps.chefmate.combineStates
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
@@ -27,12 +25,7 @@ import com.plusmobileapps.chefmate.featureflag.isEnabled
 import com.plusmobileapps.chefmate.recipe.data.BuiltinCategory
 import com.plusmobileapps.chefmate.recipe.data.Category
 import com.plusmobileapps.chefmate.recipe.data.CategoryRepository
-import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
-import com.plusmobileapps.chefmate.recipe.data.PendingRecipePhotoStore
 import com.plusmobileapps.chefmate.recipe.data.Recipe
-import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionError
-import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionException
-import com.plusmobileapps.chefmate.recipe.data.RecipeImageExtractor
 import com.plusmobileapps.chefmate.recipe.data.RecipeRepository
 import com.plusmobileapps.chefmate.recipe.list.RecipeFilterOption
 import com.plusmobileapps.chefmate.recipe.list.RecipeSortOption
@@ -40,11 +33,11 @@ import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookCollaborationRepository
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookInvite
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBookRepository
+import com.plusmobileapps.chefmate.subscription.SubscriptionRepository
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
 import com.plusmobileapps.chefmate.text.ResourceString
 import com.plusmobileapps.chefmate.text.TextData
-import com.plusmobileapps.chefmate.util.mimeTypeForImageExtension
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.boolean
 import com.russhwolf.settings.string
@@ -74,9 +67,8 @@ class RecipeListViewModel(
     private val collaborationRepository: RecipeBookCollaborationRepository,
     private val categoryRepository: CategoryRepository,
     private val cookingSessionRepository: CookingSessionRepository,
-    private val imageExtractor: RecipeImageExtractor,
-    private val pendingPhotoStore: PendingRecipePhotoStore,
     featureFlags: FeatureFlags,
+    private val subscriptionRepository: SubscriptionRepository,
     settings: Settings,
     private val coachMarkController: CoachMarkController,
 ) : ViewModel(mainContext) {
@@ -114,7 +106,7 @@ class RecipeListViewModel(
                         .filter { it.isNotBlank() }
                         .mapNotNull { it.toLongOrNull() }
                         .toSet(),
-            )
+            ),
         )
 
     // Fold the shared controller's active mark into state so the screen shows at most one coach
@@ -123,19 +115,6 @@ class RecipeListViewModel(
         combineStates(_state, coachMarkController.activeCoachMark) { state, activeCoachMark ->
             state.copy(activeCoachMark = activeCoachMark)
         }
-
-    private val _scannedRecipe =
-        MutableSharedFlow<ExtractedRecipeData>(
-            replay = 0,
-            extraBufferCapacity = 1,
-            onBufferOverflow = BufferOverflow.DROP_OLDEST,
-        )
-
-    /**
-     * Emits each time a photo scan succeeds. Collected by the BlocImpl, which forwards it as an
-     * [com.plusmobileapps.chefmate.recipe.list.RecipeListBloc.Output.OpenScannedRecipe].
-     */
-    val scannedRecipe: SharedFlow<ExtractedRecipeData> = _scannedRecipe.asSharedFlow()
 
     private val _bulkActionMessage =
         MutableSharedFlow<TextData>(
@@ -158,6 +137,9 @@ class RecipeListViewModel(
         scope.launch { observeUserCategories() }
         scanFromPhotoEnabled
             .onEach { enabled -> _state.update { it.copy(isScanFromPhotoEnabled = enabled) } }
+            .launchIn(scope)
+        subscriptionRepository.isSubscribed
+            .onEach { subscribed -> _state.update { it.copy(isSubscribed = subscribed) } }
             .launchIn(scope)
         scope.launch { observeRecipeBooks() }
         scope.launch { loadPendingInvites() }
@@ -359,43 +341,17 @@ class RecipeListViewModel(
     }
 
     /**
-     * Scans a recipe out of a picked photo via Gemini vision. On success the picked bytes are
-     * stashed in [pendingPhotoStore] (so the editor can seed them as the recipe image) and the
-     * recipe is emitted on [scannedRecipe]; on failure [State.scanError] is set.
+     * Whether "Scan from photo" may open the scan flow. For a user without premium this raises the
+     * premium upsell instead and returns `false`.
      */
-    fun scanRecipeFromPhoto(bytes: ByteArray, fileExtension: String) {
-        if (_state.value.isScanning) return
-        scope.launch {
-            _state.update { it.copy(isScanning = true, scanError = null) }
-            try {
-                val recipe =
-                    imageExtractor.extractFromImage(
-                        bytes = bytes,
-                        mimeType = mimeTypeForImageExtension(fileExtension),
-                    )
-                pendingPhotoStore.put(bytes = bytes, fileExtension = fileExtension)
-                _scannedRecipe.tryEmit(recipe)
-            } catch (e: RecipeExtractionException) {
-                _state.update {
-                    it.copy(
-                        scanError =
-                            if (e.error == RecipeExtractionError.MISSING_API_KEY)
-                                ResourceString(Res.string.recipe_list_scan_no_api_key)
-                            else ResourceString(Res.string.recipe_list_scan_failed)
-                    )
-                }
-            } catch (_: Throwable) {
-                _state.update {
-                    it.copy(scanError = ResourceString(Res.string.recipe_list_scan_failed))
-                }
-            } finally {
-                _state.update { it.copy(isScanning = false) }
-            }
-        }
+    fun canScanFromPhoto(): Boolean {
+        if (_state.value.isSubscribed) return true
+        _state.update { it.copy(showScanPremiumRequiredDialog = true) }
+        return false
     }
 
-    fun dismissScanError() {
-        _state.update { it.copy(scanError = null) }
+    fun dismissScanPremiumRequired() {
+        _state.update { it.copy(showScanPremiumRequiredDialog = false) }
     }
 
     fun openBookPicker() {
@@ -467,7 +423,7 @@ class RecipeListViewModel(
                     Res.string.recipe_list_bulk_added_to_book,
                     "count" to FixedString(ids.size.toString()),
                     "book" to FixedString(bookName),
-                )
+                ),
             )
             exitSelectionMode()
         }
@@ -512,7 +468,7 @@ class RecipeListViewModel(
                 Res.string.recipe_list_bulk_added_to_category,
                 "count" to FixedString(count.toString()),
                 "category" to categoryLabel,
-            )
+            ),
         )
     }
 
@@ -557,9 +513,10 @@ class RecipeListViewModel(
         val selectedRecipeIds: Set<Long> = emptySet(),
         val isBulkBookPickerOpen: Boolean = false,
         val isBulkCategoryPickerOpen: Boolean = false,
-        val isScanning: Boolean = false,
-        val scanError: TextData? = null,
         val isScanFromPhotoEnabled: Boolean = false,
+        /** ChefMate Premium entitlement (store subscription or admin-issued grant). */
+        val isSubscribed: Boolean = false,
+        val showScanPremiumRequiredDialog: Boolean = false,
         val recipeBooks: List<RecipeBook> = emptyList(),
         val activeBook: RecipeBook? = null,
         /** True when the cross-book "All recipes" view is active (no single book selected). */
@@ -652,6 +609,6 @@ private fun applySort(recipes: List<Recipe>, sort: RecipeSortOption): List<Recip
             // Alphabetical title breaks ties, so unrated recipes are ordered alphabetically.
             recipes.sortedWith(
                 compareByDescending<Recipe> { it.starRating ?: Int.MIN_VALUE }
-                    .thenBy { it.title.lowercase() }
+                    .thenBy { it.title.lowercase() },
             )
     }

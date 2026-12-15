@@ -19,6 +19,287 @@ platform :android do
       skip_upload_screenshots: true,
     )
   end
+
+  ANDROID_PACKAGE = "com.plusmobileapps.chefmate"
+  # Where `screenshots` writes, `marketing_screenshots` renders, and `upload_screenshots` reads.
+  ANDROID_SCREENSHOTS_DIR = File.expand_path("screenshots/android", __dir__)
+  ANDROID_MARKETING_SCREENSHOTS_DIR = File.expand_path("screenshots/android-marketing", __dir__)
+  # supply's metadata layout (<locale>/images/<type>/), holding only the rendered screenshots.
+  ANDROID_PLAY_SCREENSHOTS_DIR = File.expand_path("screenshots/android-play", __dir__)
+  ANDROID_SCREENSHOT_LOCALES = ["en-US"]
+
+  # The Play Store form factors to capture, all on ONE emulator: `wm size`/`wm density` switch it
+  # between a phone (411dp wide) and a 10" tablet (800dp wide), so no tablet AVD is needed. `play`
+  # is supply's screenshot type, which sets where the rendered image is uploaded.
+  ANDROID_SCREENSHOT_DEVICES = {
+    "phone" => { size: "1080x2400", density: 420, play: "phoneScreenshots" },
+    "tablet10" => { size: "1600x2560", density: 320, play: "tenInchScreenshots" },
+  }
+
+  # Recipe titles ScreenshotSeeder gives the seeded recipes.
+  ANDROID_SEEDED_RECIPES = [
+    "Pasta Carbonara", "Margherita Pizza", "Beef Tacos",
+    "Caesar Salad", "Chocolate Chip Cookies", "Chicken Curry",
+  ]
+
+  # The same shots, names and order as the iOS UI tests (iosAppUITests/ChefMateScreenshots.swift),
+  # so fastlane/marketing/captions.json captions both platforms. Each launches the debug app in
+  # screenshot mode (seeded fake data, no backend — see client/screenshot-mode), opens a deep link
+  # where the screen has one, taps by visible text or content description, then waits for `wait`.
+  ANDROID_SCREENSHOTS = [
+    { name: "00_RecipeGrid", grid: true, wait: ANDROID_SEEDED_RECIPES },
+    { name: "01_RecipeList", wait: ANDROID_SEEDED_RECIPES },
+    { name: "02_RecipeDetail", link: "chefmate://recipe/1", wait: ["Cook this recipe"] },
+    { name: "03_CookMode", link: "chefmate://recipe/1", taps: ["Cook this recipe"], wait: ["Finish cooking"] },
+    { name: "04_MealPlanner", link: "chefmate://meal-planner", wait: ["Pasta Carbonara"] },
+    { name: "05_GroceryList", link: "chefmate://groceries", wait: ["Spaghetti"] },
+    { name: "06_Family", taps: ["More", "Manage Family", "The Rivera Family"], wait: ["Sam Rivera"] },
+    { name: "07_Browser", taps: ["Browser"], wait: ["Rivera Family Kitchen"] },
+  ]
+
+  def android_sdk
+    sdk = [ENV["ANDROID_HOME"], ENV["ANDROID_SDK_ROOT"], File.expand_path("~/Library/Android/sdk")]
+      .compact.find { |dir| File.directory?(dir) }
+    UI.user_error!("Android SDK not found; set ANDROID_HOME") unless sdk
+    sdk
+  end
+
+  # Runs adb against `serial` and returns its output (binary-safe, so screencap can use it too).
+  def adb(serial, *args, log: false)
+    require "open3"
+    command = [File.join(android_sdk, "platform-tools", "adb"), "-s", serial, *args]
+    UI.command(command.join(" ")) if log
+    out, err, status = Open3.capture3(*command, binmode: true)
+    UI.user_error!("adb #{args.join(' ')} failed: #{err.strip}") unless status.success?
+    out
+  end
+
+  def adb_shell(serial, command, log: false)
+    adb(serial, "shell", command, log: log).force_encoding(Encoding::UTF_8)
+  end
+
+  def android_attached_emulators(adb_path)
+    `#{adb_path} devices`.lines.drop(1).map(&:split)
+      .select { |id, state| id.to_s.start_with?("emulator-") && state == "device" }
+      .map(&:first)
+  end
+
+  # Uses the device `serial` names, else the one connected emulator; otherwise boots `avd` (or the
+  # first AVD) with a throwaway session. Returns [serial, booted_by_us].
+  def android_screenshot_device(serial:, avd:)
+    adb_path = File.join(android_sdk, "platform-tools", "adb")
+    unless serial
+      emulators = android_attached_emulators(adb_path)
+      UI.user_error!("Several emulators are running (#{emulators.join(', ')}); pass serial:") if emulators.count > 1
+      serial = emulators.first
+    end
+    return [serial, false] if serial
+
+    emulator = File.join(android_sdk, "emulator", "emulator")
+    avd ||= `#{emulator} -list-avds`.lines.map(&:strip).reject(&:empty?).first
+    UI.user_error!("No Android emulator running and no AVD to boot; create one in Android Studio") unless avd
+    UI.message("Booting #{avd}…")
+    # -no-snapshot-save leaves the AVD's saved state as it was; nothing on it is wiped. -cores and
+    # -memory override the AVD's (often 1 core / 2 GB) for this session only: with less, system_server
+    # keeps dying under the install + relaunch load.
+    pid = Process.spawn(emulator, "-avd", avd, "-no-snapshot-save", "-no-boot-anim", "-no-audio",
+                        "-cores", "4", "-memory", "4096",
+                        out: File::NULL, err: File::NULL, pgroup: true)
+    Process.detach(pid)
+    serial = nil
+    60.times do
+      sleep(2)
+      serial = android_attached_emulators(adb_path).first
+      break if serial
+    end
+    UI.user_error!("#{avd} did not come up") unless serial
+    [serial, true]
+  end
+
+  # Waits until the package manager and window manager answer: adb lists an emulator as a
+  # "device" well before it can install or resize.
+  def android_wait_for_boot(serial, timeout: 300)
+    deadline = Time.now + timeout
+    while Time.now < deadline
+      begin
+        return if adb_shell(serial, "getprop sys.boot_completed").strip == "1" &&
+                  adb_shell(serial, "service check window").include?("window: found") &&
+                  adb_shell(serial, "pm path android").start_with?("package:")
+      rescue FastlaneCore::Interface::FastlaneError
+        # adb drops the connection while the device (re)starts; keep waiting.
+      end
+      sleep(3)
+    end
+    UI.user_error!("#{serial} did not finish booting")
+  end
+
+  # The bounds centre of the first node whose text or content description is one of `labels`, from
+  # a uiautomator dump of the current screen; nil if none is on screen. Compose exposes both through
+  # accessibility, so this finds the same handles the Compose UI test robots use.
+  def android_find(serial, labels)
+    require "rexml/document"
+    xml = adb_shell(serial, "uiautomator dump /sdcard/chefmate-ui.xml >/dev/null && cat /sdcard/chefmate-ui.xml")
+    return nil unless xml.include?("<hierarchy")
+    REXML::Document.new(xml[xml.index("<?xml") || xml.index("<hierarchy")..]).elements.each("//node") do |node|
+      next unless labels.include?(node.attributes["text"]) || labels.include?(node.attributes["content-desc"])
+      x1, y1, x2, y2 = node.attributes["bounds"].scan(/\d+/).map(&:to_i)
+      return [(x1 + x2) / 2, (y1 + y2) / 2]
+    end
+    nil
+  rescue REXML::ParseException
+    nil
+  end
+
+  def android_wait_for(serial, labels, timeout: 30, fail: true)
+    deadline = Time.now + timeout
+    while Time.now < deadline
+      found = android_find(serial, labels)
+      return found if found
+      sleep(1)
+    end
+    UI.user_error!("Timed out waiting for #{labels.join(' / ')} on screen") if fail
+    nil
+  end
+
+  def android_capture(serial, shot, path)
+    adb_shell(serial, "am force-stop #{ANDROID_PACKAGE}")
+    start = "am start -W -n #{ANDROID_PACKAGE}/.MainActivity --ez screenshotMode true"
+    start += " --ez screenshotGridView true" if shot[:grid]
+    start += " -a android.intent.action.VIEW -d #{shot[:link]}" if shot[:link]
+    adb_shell(serial, start)
+    # Each tap must bring up the next tap's target (or, after the last, the screen being waited
+    # for). A tap during an entry animation can land on nothing, so tap again until it does.
+    steps = (shot[:taps] || []).map { |label| [label] } + [shot[:wait]]
+    steps.each_cons(2) do |(label), expected|
+      android_wait_for(serial, [label])
+      3.times do
+        sleep(1) # let the target finish animating in
+        x, y = android_find(serial, [label]) || break
+        adb_shell(serial, "input tap #{x} #{y}")
+        break if android_wait_for(serial, expected, timeout: 10, fail: false)
+      end
+    end
+    android_wait_for(serial, shot[:wait])
+    # Let images load and transitions settle.
+    sleep(3)
+    File.binwrite(path, adb(serial, "exec-out", "screencap", "-p"))
+  end
+
+  # A clean status bar: 9:41-style fixed clock, full battery and signal, no notifications.
+  def android_demo_status_bar(serial, enabled)
+    if enabled
+      adb_shell(serial, "settings put global sysui_demo_allowed 1")
+      [
+        "-e command enter",
+        "-e command clock -e hhmm 0941",
+        "-e command battery -e level 100 -e plugged false",
+        "-e command network -e wifi show -e level 4",
+        "-e command network -e mobile show -e datatype none -e level 4",
+        "-e command notifications -e visible false",
+      ].each { |extras| adb_shell(serial, "am broadcast -a com.android.systemui.demo #{extras}") }
+    else
+      adb_shell(serial, "am broadcast -a com.android.systemui.demo -e command exit")
+    end
+  end
+
+  desc "Capture Play Store screenshots on an emulator into fastlane/screenshots/android."
+  desc "Builds and installs the debug app, then launches it in screenshot mode: seeded fake data, no backend."
+  desc "Uses the running emulator, or boots one: pass serial: or avd: to pick. Phone and 10\" tablet come from one emulator."
+  lane :screenshots do |options|
+    gradle(task: ":client:composeApp:assembleDebug")
+    apk = File.expand_path("../client/composeApp/build/outputs/apk/debug/composeApp-debug.apk", __dir__)
+
+    serial, booted = android_screenshot_device(serial: options[:serial], avd: options[:avd])
+    UI.message("Capturing on #{serial}")
+    begin
+      android_wait_for_boot(serial)
+      adb(serial, "install", "-r", "-t", apk, log: true)
+      # Android 13+ asks for notification permission on first use; grant it so no prompt appears.
+      adb_shell(serial, "pm grant #{ANDROID_PACKAGE} android.permission.POST_NOTIFICATIONS 2>/dev/null; true")
+      adb_shell(serial, "svc power stayon true")
+      adb_shell(serial, "input keyevent KEYCODE_WAKEUP")
+      adb_shell(serial, "wm dismiss-keyguard")
+      android_demo_status_bar(serial, true)
+
+      FileUtils.rm_rf(ANDROID_SCREENSHOTS_DIR)
+      ANDROID_SCREENSHOT_LOCALES.each do |locale|
+        output_dir = File.join(ANDROID_SCREENSHOTS_DIR, locale)
+        FileUtils.mkdir_p(output_dir)
+        ANDROID_SCREENSHOT_DEVICES.each do |device, config|
+          adb_shell(serial, "wm size #{config[:size]}")
+          adb_shell(serial, "wm density #{config[:density]}")
+          # Captures are named "<device>-<screenshot>.png", as snapshot names the iOS ones.
+          ANDROID_SCREENSHOTS.each do |shot|
+            path = File.join(output_dir, "#{device}-#{shot[:name]}.png")
+            android_capture(serial, shot, path)
+            UI.success("#{locale}/#{File.basename(path)}")
+          end
+        end
+      end
+    ensure
+      # Put the emulator back as it was. Best effort: a failure here must not hide the real error.
+      begin
+        adb_shell(serial, "am force-stop #{ANDROID_PACKAGE}")
+        adb_shell(serial, "wm size reset")
+        adb_shell(serial, "wm density reset")
+        adb_shell(serial, "svc power stayon false")
+        android_demo_status_bar(serial, false)
+        adb(serial, "emu", "kill") if booted
+      rescue StandardError => e
+        UI.important("Could not restore #{serial}: #{e.message}")
+      end
+    end
+  end
+
+  desc "Render captioned Play Store images from the captured screenshots (fastlane/marketing)"
+  desc "Shares captions.json with iOS; images are 9:16, as Play recommends for phones and tablets."
+  lane :marketing_screenshots do
+    UI.user_error!("No screenshots in #{ANDROID_SCREENSHOTS_DIR}; run `fastlane android screenshots` first") \
+      if Dir.glob(File.join(ANDROID_SCREENSHOTS_DIR, "*", "*.png")).empty?
+
+    FileUtils.rm_rf(ANDROID_MARKETING_SCREENSHOTS_DIR)
+    FileUtils.rm_rf(ANDROID_PLAY_SCREENSHOTS_DIR)
+    marketing = File.expand_path("marketing", __dir__)
+    sh(
+      "swift",
+      File.join(marketing, "Render.swift"),
+      ANDROID_SCREENSHOTS_DIR,
+      ANDROID_MARKETING_SCREENSHOTS_DIR,
+      File.join(marketing, "captions.json"),
+      "9:16",
+    )
+
+    # Lay the rendered images out as supply expects: <locale>/images/<type>/, ordered by name.
+    Dir.glob(File.join(ANDROID_MARKETING_SCREENSHOTS_DIR, "*", "*.png")).each do |image|
+      locale = File.basename(File.dirname(image))
+      device, name = File.basename(image).split("-", 2)
+      type = ANDROID_SCREENSHOT_DEVICES.dig(device, :play)
+      next unless type
+      dir = File.join(ANDROID_PLAY_SCREENSHOTS_DIR, locale, "images", type)
+      FileUtils.mkdir_p(dir)
+      FileUtils.cp(image, File.join(dir, name))
+    end
+  end
+
+  desc "Replace the Play Store listing screenshots with the captioned ones in fastlane/screenshots/android-play."
+  desc "For each locale and form factor uploaded, supply deletes the existing screenshots first."
+  desc "Changes the store listing only: no binary, metadata or changelog is uploaded."
+  lane :upload_screenshots do
+    UI.user_error!("No marketing images in #{ANDROID_PLAY_SCREENSHOTS_DIR}; run `fastlane android screenshots` and `fastlane android marketing_screenshots` first") \
+      if Dir.glob(File.join(ANDROID_PLAY_SCREENSHOTS_DIR, "*", "images", "*", "*.png")).empty?
+
+    supply(
+      package_name: ANDROID_PACKAGE,
+      json_key_data: ENV["SUPPLY_JSON_KEY_DATA"],
+      metadata_path: ANDROID_PLAY_SCREENSHOTS_DIR,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: false,
+    )
+  end
 end
 
 platform :mac do
@@ -250,6 +531,7 @@ platform :ios do
         provisioningProfiles: {
           "com.plusmobileapps.chefmate.ChefMate" => "match AppStore com.plusmobileapps.chefmate.ChefMate",
           "com.plusmobileapps.chefmate.ChefMate.ShareExtension" => "match AppStore com.plusmobileapps.chefmate.ChefMate.ShareExtension",
+          "com.plusmobileapps.chefmate.ChefMate.CookTimerWidget" => "match AppStore com.plusmobileapps.chefmate.ChefMate.CookTimerWidget",
           "com.plusmobileapps.chefmate.ChefMate.watchkitapp" => "match AppStore com.plusmobileapps.chefmate.ChefMate.watchkitapp",
         },
       },
@@ -262,6 +544,130 @@ platform :ios do
       skip_screenshots: true,
       submit_for_review: false,
       precheck_include_in_app_purchases: false,
+      force: true,
+    )
+  end
+
+  # Where `screenshots` writes and `upload_screenshots` reads (matches output_directory in Snapfile).
+  SCREENSHOTS_DIR = File.expand_path("screenshots/ios", __dir__)
+  MARKETING_SCREENSHOTS_DIR = File.expand_path("screenshots/ios-marketing", __dir__)
+
+  desc "Capture App Store screenshots with snapshot (devices and languages are in fastlane/Snapfile)."
+  desc "The UI tests launch a debug build in screenshot mode: seeded fake data, no backend."
+  lane :screenshots do
+    # snapshot checks that all devices share an OS by mapping each name to its simctl device type
+    # and calling `devicetype.name` — but the simctl gem now returns the device type as a plain
+    # identifier String (current Xcode), so any multi-device run dies with "undefined method 'name'
+    # for String". Run the same check on the device names instead (the Snapfile only lists iOS
+    # devices).
+    require "snapshot"
+    Snapshot::TestCommandGenerator.define_singleton_method(:verify_devices_share_os) do |names|
+      names.all? { |name| name =~ /iphone|ipad|ipod/i } || names.count == 1
+    end
+
+    # Under a non-UTF-8 locale (e.g. LANG="" / LC_CTYPE=C in a non-interactive shell) Ruby reads
+    # xcodebuild's output as ASCII and fails on its curly quotes (around 'bugsnag-cocoa'), and snapshot
+    # then retries the device over and over. Force UTF-8 for this process and the tools it runs.
+    Encoding.default_external = Encoding::UTF_8
+    ENV["LC_ALL"] = "en_US.UTF-8" unless ENV["LC_ALL"].to_s =~ /utf-?8/i
+    ENV["LANG"] = "en_US.UTF-8" unless ENV["LANG"].to_s =~ /utf-?8/i
+
+    capture_ios_screenshots(output_directory: SCREENSHOTS_DIR)
+  end
+
+  WATCH_SCREENSHOT_DEVICE = "Apple Watch Ultra 3 (49mm)"
+
+  desc "Capture Apple Watch screenshots (debug screenshot mode, no phone needed) into fastlane/screenshots/ios"
+  desc "Run after `screenshots`, which clears that folder."
+  lane :watch_screenshots do
+    require "json"
+    project = File.expand_path("../iosApp/iosApp.xcodeproj", __dir__)
+    derived_data = File.join(Dir.tmpdir, "chefmate-watch-screenshots")
+    bundle_id = "com.plusmobileapps.chefmate.ChefMate.watchkitapp"
+
+    devices = JSON.parse(sh("xcrun simctl list devices available --json", log: false))["devices"]
+    device = devices
+      .select { |runtime, _| runtime.include?("watchOS") }
+      .sort_by { |runtime, _| Gem::Version.new(runtime[/watchOS-([\d-]+)/, 1].to_s.tr("-", ".")) }
+      .reverse
+      .flat_map { |_, list| list }
+      .find { |d| d["name"] == WATCH_SCREENSHOT_DEVICE }
+    UI.user_error!("No #{WATCH_SCREENSHOT_DEVICE} simulator; add one in Xcode > Devices") unless device
+    udid = device["udid"]
+
+    sh(
+      "xcodebuild", "build",
+      "-project", project,
+      "-scheme", "ChefMateWatch",
+      "-configuration", "Debug",
+      "-destination", "id=#{udid}",
+      "-derivedDataPath", derived_data,
+      "-quiet",
+    )
+    app = File.join(derived_data, "Build/Products/Debug-watchsimulator/ChefMateWatch.app")
+
+    sh("xcrun", "simctl", "boot", udid) unless device["state"] == "Booted"
+    sh("xcrun", "simctl", "bootstatus", udid, "-b", log: false)
+    sh("xcrun", "simctl", "install", udid, app)
+
+    output_dir = File.join(SCREENSHOTS_DIR, "en-US")
+    FileUtils.mkdir_p(output_dir)
+    # Name => extra launch arguments. List 2 is "Taco night" (see WatchScreenshotMode), whose
+    # short name fits the watch title bar without scrolling.
+    {
+      "W1_WatchLists" => [],
+      "W2_WatchItems" => ["-screenshotList", "2"],
+    }.each do |name, args|
+      sh("xcrun", "simctl", "launch", "--terminate-running-process", udid, bundle_id, "-screenshotMode", *args)
+      sleep(5)
+      path = File.join(output_dir, "#{WATCH_SCREENSHOT_DEVICE}-#{name}.png")
+      sh("xcrun", "simctl", "io", udid, "screenshot", "--type=png", path)
+    end
+    sh("xcrun", "simctl", "shutdown", udid)
+  end
+
+  desc "Render captioned App Store images from the captured screenshots (fastlane/marketing)"
+  lane :marketing_screenshots do
+    UI.user_error!("No screenshots in #{SCREENSHOTS_DIR}; run `fastlane ios screenshots` first") \
+      if Dir.glob(File.join(SCREENSHOTS_DIR, "*", "*.png")).empty?
+
+    FileUtils.rm_rf(MARKETING_SCREENSHOTS_DIR)
+    marketing = File.expand_path("marketing", __dir__)
+    sh(
+      "swift",
+      File.join(marketing, "Render.swift"),
+      SCREENSHOTS_DIR,
+      MARKETING_SCREENSHOTS_DIR,
+      File.join(marketing, "captions.json"),
+    )
+    # Watch screenshots go up as captured: App Store Connect shows them as the watch's screen.
+    Dir.glob(File.join(SCREENSHOTS_DIR, "*", "Apple Watch*.png")).each do |watch|
+      locale_dir = File.join(MARKETING_SCREENSHOTS_DIR, File.basename(File.dirname(watch)))
+      FileUtils.mkdir_p(locale_dir)
+      FileUtils.cp(watch, locale_dir)
+    end
+  end
+
+  desc "Replace the App Store screenshots with the captioned ones in fastlane/screenshots/ios-marketing."
+  desc "Deletes every existing screenshot for each locale first, Apple Watch included, so run watch_screenshots before marketing_screenshots."
+  desc "Uploads to the version being prepared in App Store Connect; nothing is submitted for review."
+  lane :upload_screenshots do
+    UI.user_error!("No marketing images in #{MARKETING_SCREENSHOTS_DIR}; run `fastlane ios screenshots` and `fastlane ios marketing_screenshots` first") \
+      if Dir.glob(File.join(MARKETING_SCREENSHOTS_DIR, "*", "*.png")).empty?
+    # overwrite_screenshots deletes the watch set too; refuse rather than leave the listing without it.
+    UI.user_error!("No Apple Watch screenshots in #{MARKETING_SCREENSHOTS_DIR}; run `fastlane ios watch_screenshots` then `fastlane ios marketing_screenshots`") \
+      if Dir.glob(File.join(MARKETING_SCREENSHOTS_DIR, "*", "Apple Watch*.png")).empty?
+
+    upload_to_app_store(
+      api_key: asc_api_key,
+      app_identifier: "com.plusmobileapps.chefmate.ChefMate",
+      screenshots_path: MARKETING_SCREENSHOTS_DIR,
+      overwrite_screenshots: true,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_app_version_update: true,
+      submit_for_review: false,
+      run_precheck_before_submit: false,
       force: true,
     )
   end

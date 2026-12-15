@@ -1,4 +1,4 @@
 git_url(ENV["MATCH_GIT_URL"] || "git@github.com:Plus-Mobile-Apps/certificates.git")
 type("appstore")
-app_identifier(["com.plusmobileapps.chefmate.ChefMate", "com.plusmobileapps.chefmate.ChefMate.ShareExtension", "com.plusmobileapps.chefmate.ChefMate.watchkitapp"])
+app_identifier(["com.plusmobileapps.chefmate.ChefMate", "com.plusmobileapps.chefmate.ChefMate.ShareExtension", "com.plusmobileapps.chefmate.ChefMate.CookTimerWidget", "com.plusmobileapps.chefmate.ChefMate.watchkitapp"])
 username("andrew@plusmobileapps.com")

@@ -23,6 +23,40 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 Build release AAB and upload to Play Store internal track
 
+### android screenshots
+
+```sh
+[bundle exec] fastlane android screenshots
+```
+
+Capture Play Store screenshots on an emulator into fastlane/screenshots/android.
+
+Builds and installs the debug app, then launches it in screenshot mode: seeded fake data, no backend.
+
+Uses the running emulator, or boots one: pass serial: or avd: to pick. Phone and 10" tablet come from one emulator.
+
+### android marketing_screenshots
+
+```sh
+[bundle exec] fastlane android marketing_screenshots
+```
+
+Render captioned Play Store images from the captured screenshots (fastlane/marketing)
+
+Shares captions.json with iOS; images are 9:16, as Play recommends for phones and tablets.
+
+### android upload_screenshots
+
+```sh
+[bundle exec] fastlane android upload_screenshots
+```
+
+Replace the Play Store listing screenshots with the captioned ones in fastlane/screenshots/android-play.
+
+For each locale and form factor uploaded, supply deletes the existing screenshots first.
+
+Changes the store listing only: no binary, metadata or changelog is uploaded.
+
 ----
 
 
@@ -72,6 +106,46 @@ Pass force:true to regenerate profiles after enabling a new capability on an App
 ```
 
 Build release IPA and upload to App Store Connect
+
+### ios screenshots
+
+```sh
+[bundle exec] fastlane ios screenshots
+```
+
+Capture App Store screenshots with snapshot (devices and languages are in fastlane/Snapfile).
+
+The UI tests launch a debug build in screenshot mode: seeded fake data, no backend.
+
+### ios watch_screenshots
+
+```sh
+[bundle exec] fastlane ios watch_screenshots
+```
+
+Capture Apple Watch screenshots (debug screenshot mode, no phone needed) into fastlane/screenshots/ios
+
+Run after `screenshots`, which clears that folder.
+
+### ios marketing_screenshots
+
+```sh
+[bundle exec] fastlane ios marketing_screenshots
+```
+
+Render captioned App Store images from the captured screenshots (fastlane/marketing)
+
+### ios upload_screenshots
+
+```sh
+[bundle exec] fastlane ios upload_screenshots
+```
+
+Replace the App Store screenshots with the captioned ones in fastlane/screenshots/ios-marketing.
+
+Deletes every existing screenshot for each locale first, Apple Watch included, so run watch_screenshots before marketing_screenshots.
+
+Uploads to the version being prepared in App Store Connect; nothing is submitted for review.
 
 ----
 

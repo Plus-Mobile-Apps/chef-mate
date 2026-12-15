@@ -2,6 +2,7 @@ package com.plusmobileapps.chefmate.di
 
 import com.plusmobileapps.chefmate.ApplicationComponent
 import com.plusmobileapps.chefmate.browser.BrowserBookmarkRepository
+import com.plusmobileapps.chefmate.cook.timer.CookTimerAlarmScheduler
 import com.plusmobileapps.chefmate.fakes.FakeDatabase
 import com.plusmobileapps.chefmate.fakes.FakeGeminiClient
 import com.plusmobileapps.chefmate.fakes.FakeGeminiRecipeExtractor
@@ -25,6 +26,9 @@ interface TestApplicationComponent : ApplicationComponent {
     val browserBookmarkRepository: BrowserBookmarkRepository
     val testReleaseNotesRepository: TestReleaseNotesRepository
     val testVoiceAssistantProvider: TestVoiceAssistantProvider
+
+    /** A `RecordingCookTimerAlarmScheduler` on every test platform. */
+    val cookTimerAlarmScheduler: CookTimerAlarmScheduler
 }
 
 expect fun createTestApplicationComponent(): TestApplicationComponent

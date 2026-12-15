@@ -2,4 +2,6 @@
     <string name="create_recipe">Create Recipe</string>
     <string name="edit_recipe">Edit Recipe</string>
     <string name="edit_recipe_upload_failed">Failed to upload photo. Please try again.</string>
+    <string name="scan_recipe_failed">We couldn’t read a recipe from those photos. Try clearer shots of the full recipe.</string>
+    <string name="scan_recipe_no_api_key">Gemini API key missing. Set gemini.key in your gradle properties.</string>
 </resources>

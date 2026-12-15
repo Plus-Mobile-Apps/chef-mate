@@ -33,7 +33,10 @@ kotlin {
             implementation(libs.ktor.serialization.json)
             implementation(libs.turbine)
         }
-        getByName("androidMain").dependencies { implementation(libs.ktor.client.cio) }
+        getByName("androidMain").dependencies {
+            implementation(libs.ktor.client.cio)
+            implementation(libs.mlkit.genai.prompt)
+        }
         getByName("jvmMain").dependencies { implementation(libs.ktor.client.cio) }
         getByName("iosMain").dependencies { implementation(libs.ktor.client.darwin) }
     }

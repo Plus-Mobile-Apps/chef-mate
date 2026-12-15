@@ -11,20 +11,16 @@ import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
 import com.plusmobileapps.chefmate.featureflag.testing.FakeFeatureFlags
 import com.plusmobileapps.chefmate.recipe.data.BuiltinCategory
 import com.plusmobileapps.chefmate.recipe.data.Category
-import com.plusmobileapps.chefmate.recipe.data.ExtractedRecipeData
 import com.plusmobileapps.chefmate.recipe.data.Recipe
-import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionError
-import com.plusmobileapps.chefmate.recipe.data.RecipeExtractionException
 import com.plusmobileapps.chefmate.recipe.data.SyncStatus
 import com.plusmobileapps.chefmate.recipe.data.testing.FakeCategoryRepository
-import com.plusmobileapps.chefmate.recipe.data.testing.FakePendingRecipePhotoStore
-import com.plusmobileapps.chefmate.recipe.data.testing.FakeRecipeImageExtractor
 import com.plusmobileapps.chefmate.recipe.data.testing.FakeRecipeRepository
 import com.plusmobileapps.chefmate.recipe.list.RecipeFilterOption
 import com.plusmobileapps.chefmate.recipe.list.RecipeSortOption
 import com.plusmobileapps.chefmate.recipebook.data.RecipeBook
 import com.plusmobileapps.chefmate.recipebook.data.testing.FakeRecipeBookCollaborationRepository
 import com.plusmobileapps.chefmate.recipebook.data.testing.FakeRecipeBookRepository
+import com.plusmobileapps.chefmate.subscription.testing.FakeSubscriptionRepository
 import com.plusmobileapps.chefmate.text.FixedString
 import com.plusmobileapps.chefmate.text.PhraseModel
 import com.russhwolf.settings.MapSettings
@@ -61,9 +57,8 @@ class RecipeListViewModelTest {
         every { putString(any(), any()) } returns Unit
     }
     private val categoryRepository = FakeCategoryRepository()
-    private val imageExtractor = FakeRecipeImageExtractor()
-    private val pendingPhotoStore = FakePendingRecipePhotoStore()
     private val featureFlags = FakeFeatureFlags()
+    private val subscriptionRepository = FakeSubscriptionRepository(initiallySubscribed = true)
     private val recipeBookRepository = FakeRecipeBookRepository(MutableStateFlow(emptyList()))
     private val collaborationRepository = FakeRecipeBookCollaborationRepository()
     private val coachMarkController = CoachMarkController(MapSettings())
@@ -75,50 +70,34 @@ class RecipeListViewModelTest {
             collaborationRepository = collaborationRepository,
             categoryRepository = categoryRepository,
             cookingSessionRepository = cookingSessionRepository,
-            imageExtractor = imageExtractor,
-            pendingPhotoStore = pendingPhotoStore,
             featureFlags = featureFlags,
+            subscriptionRepository = subscriptionRepository,
             settings = settings,
             coachMarkController = coachMarkController,
         )
 
     @Test
-    fun When_scan_succeeds_Then_emits_recipe_stores_photo_and_clears_scanning() =
-        runTest(UnconfinedTestDispatcher()) {
-            imageExtractor.response = sampleExtracted()
-            val bytes = byteArrayOf(1, 2, 3)
+    fun Given_not_subscribed_When_scan_requested_Then_premium_required_and_dismissable() {
+        subscriptionRepository.setSubscribed(false)
 
-            viewModel.scannedRecipe.test {
-                viewModel.scanRecipeFromPhoto(bytes, "jpg")
-                awaitItem() shouldBe sampleExtracted()
-                cancelAndIgnoreRemainingEvents()
-            }
+        viewModel.canScanFromPhoto() shouldBe false
+        viewModel.state.value.showScanPremiumRequiredDialog shouldBe true
 
-            pendingPhotoStore.consume()?.fileExtension shouldBe "jpg"
-            imageExtractor.calls.single().mimeType shouldBe "image/jpeg"
-            viewModel.state.value.isScanning shouldBe false
-            viewModel.state.value.scanError shouldBe null
-        }
-
-    @Test
-    fun When_scan_fails_with_missing_api_key_Then_scan_error_set() {
-        imageExtractor.error = RecipeExtractionException(RecipeExtractionError.MISSING_API_KEY)
-
-        viewModel.scanRecipeFromPhoto(byteArrayOf(1), "jpg")
-
-        (viewModel.state.value.scanError != null) shouldBe true
-        viewModel.state.value.isScanning shouldBe false
+        viewModel.dismissScanPremiumRequired()
+        viewModel.state.value.showScanPremiumRequiredDialog shouldBe false
     }
 
     @Test
-    fun When_scan_fails_generically_Then_scan_error_set_and_dismissable() {
-        imageExtractor.error = RecipeExtractionException(RecipeExtractionError.MALFORMED_JSON)
+    fun Given_subscribed_When_scan_requested_Then_allowed_without_upsell() {
+        viewModel.canScanFromPhoto() shouldBe true
+        viewModel.state.value.showScanPremiumRequiredDialog shouldBe false
+    }
 
-        viewModel.scanRecipeFromPhoto(byteArrayOf(1), "jpg")
-        (viewModel.state.value.scanError != null) shouldBe true
-
-        viewModel.dismissScanError()
-        viewModel.state.value.scanError shouldBe null
+    @Test
+    fun When_entitlement_changes_Then_state_tracks_it() {
+        viewModel.state.value.isSubscribed shouldBe true
+        subscriptionRepository.setSubscribed(false)
+        viewModel.state.value.isSubscribed shouldBe false
     }
 
     @Test
@@ -135,7 +114,7 @@ class RecipeListViewModelTest {
                     memberId = "m1",
                     bookName = "Shared Book",
                     role = com.plusmobileapps.chefmate.recipebook.data.RecipeBookRole.EDITOR,
-                )
+                ),
             )
             val vm =
                 RecipeListViewModel(
@@ -145,9 +124,8 @@ class RecipeListViewModelTest {
                     collaborationRepository = collaborationRepository,
                     categoryRepository = categoryRepository,
                     cookingSessionRepository = cookingSessionRepository,
-                    imageExtractor = imageExtractor,
-                    pendingPhotoStore = pendingPhotoStore,
                     featureFlags = featureFlags,
+                    subscriptionRepository = subscriptionRepository,
                     settings = settings,
                     coachMarkController = CoachMarkController(MapSettings()),
                 )
@@ -172,7 +150,7 @@ class RecipeListViewModelTest {
                     memberId = "m9",
                     bookName = "Late Book",
                     role = com.plusmobileapps.chefmate.recipebook.data.RecipeBookRole.EDITOR,
-                )
+                ),
             )
 
             viewModel.onSyncClicked()
@@ -191,30 +169,14 @@ class RecipeListViewModelTest {
                 collaborationRepository = FakeRecipeBookCollaborationRepository(),
                 categoryRepository = categoryRepository,
                 cookingSessionRepository = cookingSessionRepository,
-                imageExtractor = imageExtractor,
-                pendingPhotoStore = pendingPhotoStore,
                 featureFlags = flags,
+                subscriptionRepository = subscriptionRepository,
                 settings = settings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
 
         vm.state.value.isScanFromPhotoEnabled shouldBe true
     }
-
-    private fun sampleExtracted() =
-        ExtractedRecipeData(
-            title = "Scanned",
-            description = null,
-            ingredients = listOf("flour"),
-            directions = listOf("mix"),
-            imageUrl = null,
-            sourceUrl = "",
-            servings = null,
-            prepTime = null,
-            cookTime = null,
-            totalTime = null,
-            calories = null,
-        )
 
     private fun recipe(
         id: Long,
@@ -408,9 +370,8 @@ class RecipeListViewModelTest {
                 collaborationRepository = FakeRecipeBookCollaborationRepository(),
                 categoryRepository = FakeCategoryRepository(),
                 cookingSessionRepository = cookingSessionRepository,
-                imageExtractor = imageExtractor,
-                pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = gridSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -484,9 +445,8 @@ class RecipeListViewModelTest {
             collaborationRepository = FakeRecipeBookCollaborationRepository(),
             categoryRepository = categoryRepository,
             cookingSessionRepository = cookingSessionRepository,
-            imageExtractor = imageExtractor,
-            pendingPhotoStore = pendingPhotoStore,
             featureFlags = featureFlags,
+            subscriptionRepository = subscriptionRepository,
             settings = settings,
             coachMarkController = CoachMarkController(MapSettings()),
         )
@@ -585,9 +545,8 @@ class RecipeListViewModelTest {
                 collaborationRepository = FakeRecipeBookCollaborationRepository(),
                 categoryRepository = FakeCategoryRepository(),
                 cookingSessionRepository = cookingSessionRepository,
-                imageExtractor = imageExtractor,
-                pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = sortSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -618,9 +577,8 @@ class RecipeListViewModelTest {
                 collaborationRepository = FakeRecipeBookCollaborationRepository(),
                 categoryRepository = FakeCategoryRepository(),
                 cookingSessionRepository = cookingSessionRepository,
-                imageExtractor = imageExtractor,
-                pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = filterSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -808,9 +766,8 @@ class RecipeListViewModelTest {
                 collaborationRepository = FakeRecipeBookCollaborationRepository(),
                 categoryRepository = FakeCategoryRepository(),
                 cookingSessionRepository = cookingSessionRepository,
-                imageExtractor = imageExtractor,
-                pendingPhotoStore = pendingPhotoStore,
                 featureFlags = featureFlags,
+                subscriptionRepository = subscriptionRepository,
                 settings = catSettings,
                 coachMarkController = CoachMarkController(MapSettings()),
             )
@@ -843,9 +800,8 @@ class RecipeListViewModelTest {
             collaborationRepository = FakeRecipeBookCollaborationRepository(),
             categoryRepository = categoryRepository,
             cookingSessionRepository = cookingSessionRepository,
-            imageExtractor = imageExtractor,
-            pendingPhotoStore = pendingPhotoStore,
             featureFlags = featureFlags,
+            subscriptionRepository = subscriptionRepository,
             settings = settings,
             coachMarkController = CoachMarkController(MapSettings()),
         )

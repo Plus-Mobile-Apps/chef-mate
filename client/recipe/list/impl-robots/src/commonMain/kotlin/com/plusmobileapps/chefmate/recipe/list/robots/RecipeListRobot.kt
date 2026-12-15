@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.plusmobileapps.chefmate.recipe.list.RecipeListTestTags
+import com.plusmobileapps.chefmate.subscription.SubscriptionTestTags
 
 /**
  * Robot for interacting with and asserting on the recipe list screen. Lives next to
@@ -72,12 +73,30 @@ class RecipeListRobot(private val test: ComposeUiTest) {
         test.onNode(hasTestTag(RecipeListTestTags.ADD_MENU_SCAN)).assertIsDisplayed()
     }
 
+    /** Asserts "Scan from photo" carries the premium lock badge (no premium entitlement). */
+    fun assertScanFromPhotoLocked(): RecipeListRobot = apply {
+        test.waitUntilExactlyOneExists(hasTestTag(RecipeListTestTags.ADD_MENU_SCAN))
+        test
+            .onNode(
+                hasTestTag(SubscriptionTestTags.PREMIUM_LOCK_BADGE) and
+                    hasAnyAncestor(hasTestTag(RecipeListTestTags.ADD_MENU_SCAN)),
+                // The menu item merges its children, hiding the badge's own tag in the merged tree.
+                useUnmergedTree = true,
+            )
+            .assertIsDisplayed()
+    }
+
+    /** Asserts the premium upsell dialog is shown (it renders in a dialog window, so unscoped). */
+    fun assertPremiumRequiredShown(): RecipeListRobot = apply {
+        test.waitUntilExactlyOneExists(hasTestTag(SubscriptionTestTags.PREMIUM_REQUIRED_DIALOG))
+    }
+
     /** Taps "Create recipe" in the chooser menu. */
     fun tapCreateRecipe(): RecipeListRobot = apply {
         test.onNode(hasTestTag(RecipeListTestTags.ADD_MENU_CREATE)).performClick()
     }
 
-    /** Taps "Scan from photo" in the chooser menu (launches the platform image picker). */
+    /** Taps "Scan from photo" in the chooser menu (opens the multi-photo scan screen). */
     fun tapScanFromPhoto(): RecipeListRobot = apply {
         test.onNode(hasTestTag(RecipeListTestTags.ADD_MENU_SCAN)).performClick()
     }

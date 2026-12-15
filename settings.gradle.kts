@@ -72,6 +72,8 @@ include(":client:composeApp")
 
 include(":client:cook:impl")
 
+include(":client:cook:impl-robots")
+
 include(":client:cook:public")
 
 include(":client:database:core")
@@ -221,6 +223,8 @@ include(":client:review:testing")
 include(":client:root:impl")
 
 include(":client:root:public")
+
+include(":client:screenshot-mode")
 
 include(":client:settings:impl")
 

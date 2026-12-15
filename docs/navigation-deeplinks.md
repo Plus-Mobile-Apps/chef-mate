@@ -23,7 +23,7 @@ Unknown URIs, a missing recipe segment (`chefmate://recipe`, `chefmate://recipe/
 
 ## Public recipe sharing
 
-Recipes are private by default (RLS-scoped to the owner and accepted recipe-book collaborators). The **Share → "Share recipe link"** action on the recipe detail screen makes a recipe public (after a confirmation dialog) and shares `https://chefmate.plusmobileapps.com/recipe/{remoteId}`, where `remoteId` is the recipe's global Supabase UUID. "Stop sharing link" makes it private again. Backing pieces: `recipes.is_public` + an additive `SELECT` RLS policy (`supabase/migrations/20260713_add_recipe_public_sharing.sql`), and `RecipeRepository.setRecipePublic` / `fetchPublicRecipe`.
+Recipes are private by default (RLS-scoped to the owner and accepted recipe-book collaborators). The **Share → "Share recipe link"** action on the recipe detail screen makes a recipe public (after a confirmation dialog) and shares `https://chefmate.plusmobileapps.com/recipe/{remoteId}`, where `remoteId` is the recipe's global Supabase UUID. "Stop sharing link" makes it private again. Backing pieces: `recipes.is_public` + an additive `SELECT` RLS policy (`supabase/archived_migrations/20260713_add_recipe_public_sharing.sql`), and `RecipeRepository.setRecipePublic` / `fetchPublicRecipe`.
 
 A recipient opening the link routes to `DeepLink.PublicRecipe(remoteId)` → `RootBloc.Child.PublicRecipe` (`PublicRecipeBloc`): if they already have the recipe locally it opens the normal detail screen; otherwise it fetches the public row and shows a read-only preview with **"Save to my recipes"** (which files an owned copy via `createRecipe`).
 

@@ -6,10 +6,12 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,10 +48,15 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.TextDecrease
+import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -72,35 +79,43 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import chefmate.client.cook.public.generated.resources.Res
 import chefmate.client.cook.public.generated.resources.cook_mode_ai_chat
 import chefmate.client.cook.public.generated.resources.cook_mode_ai_chat_premium
 import chefmate.client.cook.public.generated.resources.cook_mode_allow_screen_off
+import chefmate.client.cook.public.generated.resources.cook_mode_bold_text
 import chefmate.client.cook.public.generated.resources.cook_mode_directions
 import chefmate.client.cook.public.generated.resources.cook_mode_finish
 import chefmate.client.cook.public.generated.resources.cook_mode_finish_cancel_button
@@ -110,21 +125,26 @@ import chefmate.client.cook.public.generated.resources.cook_mode_finish_confirm_
 import chefmate.client.cook.public.generated.resources.cook_mode_ingredients
 import chefmate.client.cook.public.generated.resources.cook_mode_keep_screen_on
 import chefmate.client.cook.public.generated.resources.cook_mode_keep_screen_on_onboarding
+import chefmate.client.cook.public.generated.resources.cook_mode_layout
 import chefmate.client.cook.public.generated.resources.cook_mode_layout_onboarding
 import chefmate.client.cook.public.generated.resources.cook_mode_layout_split
 import chefmate.client.cook.public.generated.resources.cook_mode_layout_stacked
+import chefmate.client.cook.public.generated.resources.cook_mode_layout_steps
 import chefmate.client.cook.public.generated.resources.cook_mode_loading
 import chefmate.client.cook.public.generated.resources.cook_mode_more_options
 import chefmate.client.cook.public.generated.resources.cook_mode_no_active_recipe
 import chefmate.client.cook.public.generated.resources.cook_mode_scale_ingredients
+import chefmate.client.cook.public.generated.resources.cook_mode_text_larger
+import chefmate.client.cook.public.generated.resources.cook_mode_text_size
+import chefmate.client.cook.public.generated.resources.cook_mode_text_smaller
 import chefmate.client.cook.public.generated.resources.cook_mode_view_recipe
 import chefmate.client.cook.public.generated.resources.cook_mode_whats_cooking
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
+import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.recipe.data.IngredientScaler
 import com.plusmobileapps.chefmate.recipe.data.IngredientSection
-import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.subscription.ui.PremiumLockedIcon
 import com.plusmobileapps.chefmate.subscription.ui.PremiumRequiredDialog
 import com.plusmobileapps.chefmate.text.FixedString
@@ -141,9 +161,9 @@ import com.plusmobileapps.chefmate.ui.components.WindowSizeClass
 import com.plusmobileapps.chefmate.ui.stableWindowInsets
 import com.plusmobileapps.chefmate.ui.text.parseListLine
 import com.plusmobileapps.chefmate.ui.text.toDisplayAnnotatedString
-import com.plusmobileapps.chefmate.ui.text.withoutLineBreakTags
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -161,7 +181,10 @@ fun CookModeScreen(bloc: CookModeBloc, modifier: Modifier = Modifier) {
     // across Cook Mode / recipe detail; the header control and body both read it from state.
     val ingredientScale = state.ingredientScale
 
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(
+        modifier = modifier.fillMaxSize().testTag(CookModeTestTags.SCREEN),
+        color = MaterialTheme.colorScheme.background,
+    ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val windowSizeClass =
                 when {
@@ -272,6 +295,61 @@ private fun CookModeAiChatButton(visible: Boolean, subscribed: Boolean, onClick:
     }
 }
 
+/** What each layout is called in the layout picker, phrased as the action of switching to it. */
+internal val CookModeBloc.LayoutMode.label: StringResource
+    get() =
+        when (this) {
+            CookModeBloc.LayoutMode.Split -> Res.string.cook_mode_layout_split
+            CookModeBloc.LayoutMode.Stacked -> Res.string.cook_mode_layout_stacked
+            CookModeBloc.LayoutMode.Steps -> Res.string.cook_mode_layout_steps
+        }
+
+internal val CookModeBloc.LayoutMode.icon: ImageVector
+    get() =
+        when (this) {
+            CookModeBloc.LayoutMode.Split -> Icons.Default.ViewWeek
+            CookModeBloc.LayoutMode.Stacked -> Icons.Default.ViewAgenda
+            CookModeBloc.LayoutMode.Steps -> Icons.Default.ViewCarousel
+        }
+
+/**
+ * Header control that picks the body layout: split, stacked, or the step-by-step walkthrough. The
+ * button shows the current layout's icon; the menu lists the other two.
+ */
+@Composable
+private fun CookModeLayoutButton(
+    layoutMode: CookModeBloc.LayoutMode,
+    layoutModes: List<CookModeBloc.LayoutMode>,
+    onLayoutModeSelected: (CookModeBloc.LayoutMode) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.testTag(CookModeTestTags.LAYOUT_MENU),
+        ) {
+            Icon(
+                imageVector = layoutMode.icon,
+                contentDescription = stringResource(Res.string.cook_mode_layout),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            layoutModes
+                .filter { it != layoutMode }
+                .forEach { mode ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(mode.label)) },
+                        leadingIcon = { Icon(imageVector = mode.icon, contentDescription = null) },
+                        onClick = {
+                            expanded = false
+                            onLayoutModeSelected(mode)
+                        },
+                    )
+                }
+        }
+    }
+}
+
 /**
  * Check-mark control that ends cook mode. Tapping it opens a confirmation dialog first; confirming
  * runs [onFinish], which clears every recipe from cook mode and closes the screen.
@@ -343,6 +421,7 @@ private fun CookModeTabletLayout(
                                 onClick = bloc::onAiChatClicked,
                             )
                             CookModeScaleButton(scale = scale, onScaleChange = onScaleChange)
+                            CookModeTextOptionsButton(bloc = bloc, state = state)
                             CookModeCoachMark(
                                 id = CoachMarkId.COOK_MODE_KEEP_SCREEN_ON,
                                 text = Res.string.cook_mode_keep_screen_on_onboarding.asTextData(),
@@ -358,7 +437,7 @@ private fun CookModeTabletLayout(
                                             stringResource(
                                                 if (state.keepScreenOn)
                                                     Res.string.cook_mode_allow_screen_off
-                                                else Res.string.cook_mode_keep_screen_on
+                                                else Res.string.cook_mode_keep_screen_on,
                                             ),
                                     )
                                 }
@@ -369,23 +448,11 @@ private fun CookModeTabletLayout(
                                 activeCoachMark = state.activeCoachMark,
                                 onDismiss = bloc::onCoachMarkDismissed,
                             ) {
-                                IconButton(onClick = bloc::onLayoutToggled) {
-                                    Icon(
-                                        imageVector =
-                                            if (state.layoutMode == CookModeBloc.LayoutMode.Stacked)
-                                                Icons.Default.ViewWeek
-                                            else Icons.Default.ViewAgenda,
-                                        contentDescription =
-                                            stringResource(
-                                                if (
-                                                    state.layoutMode ==
-                                                        CookModeBloc.LayoutMode.Stacked
-                                                )
-                                                    Res.string.cook_mode_layout_split
-                                                else Res.string.cook_mode_layout_stacked
-                                            ),
-                                    )
-                                }
+                                CookModeLayoutButton(
+                                    layoutMode = state.layoutMode,
+                                    layoutModes = state.layoutModes,
+                                    onLayoutModeSelected = bloc::onLayoutModeSelected,
+                                )
                             }
                             CookModeFinishButton(onFinish = bloc::onFinishClicked)
                         },
@@ -399,11 +466,11 @@ private fun CookModeTabletLayout(
             maxContentWidth = Dp.Unspecified,
         ) {
             CookModeBody(
-                isLoading = state.isLoading,
-                recipe = state.activeRecipe,
-                layoutMode = state.layoutMode,
+                bloc = bloc,
+                state = state,
                 windowSizeClass = windowSizeClass,
                 scale = scale,
+                textStyle = CookTextStyle(state.textScale, state.boldText),
                 bottomReserve = if (isCompactHeight) 0.dp else BottomBarReserve,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -411,8 +478,12 @@ private fun CookModeTabletLayout(
         if (!isCompactHeight) {
             CookModeBottomBar(
                 chips = state.activeSessions,
+                timers = state.timers,
+                activeRecipeId = state.activeRecipe?.id,
                 onWhatsCookingClicked = { showWhatsCooking = true },
                 onChipClicked = bloc::onRecipeChipClicked,
+                onTimerClicked = bloc::onTimerClicked,
+                onTimerDismissed = bloc::onTimerDismissed,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -475,7 +546,11 @@ private fun CookModeMobileLayout(
         sheetContent = {
             CookingPeekRow(
                 title = state.activeRecipe?.title,
+                timers = state.timers,
+                activeRecipeId = state.activeRecipe?.id,
                 onIconClicked = { scope.launch { sheetState.expand() } },
+                onTimerClicked = bloc::onTimerClicked,
+                onTimerDismissed = bloc::onTimerDismissed,
             )
             HorizontalDivider()
             WhatsCookingScreen(
@@ -534,11 +609,11 @@ private fun CookModeMobileLayout(
                 maxContentWidth = Dp.Unspecified,
             ) {
                 CookModeBody(
-                    isLoading = state.isLoading,
-                    recipe = state.activeRecipe,
-                    layoutMode = state.layoutMode,
+                    bloc = bloc,
+                    state = state,
                     windowSizeClass = windowSizeClass,
                     scale = scale,
+                    textStyle = CookTextStyle(state.textScale, state.boldText),
                     bottomReserve = bodyPadding.calculateBottomPadding(),
                     // The sheet peek already sits above the nav bar and covers it, so don't add the
                     // bottom system inset on top of the reserve — that's what left the clipped gap.
@@ -570,7 +645,10 @@ private fun CookModeOverflowMenu(
         showScaleOptions = false
     }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.testTag(CookModeTestTags.LAYOUT_MENU),
+        ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = stringResource(Res.string.cook_mode_more_options),
@@ -637,13 +715,14 @@ private fun CookModeOverflowMenu(
                 trailingIcon = { Text(IngredientScaler.label(scale)) },
                 onClick = { showScaleOptions = true },
             )
+            CookModeTextOptions(bloc = bloc, state = state)
             DropdownMenuItem(
                 text = {
                     Text(
                         stringResource(
                             if (state.keepScreenOn) Res.string.cook_mode_allow_screen_off
-                            else Res.string.cook_mode_keep_screen_on
-                        )
+                            else Res.string.cook_mode_keep_screen_on,
+                        ),
                     )
                 },
                 leadingIcon = {
@@ -659,36 +738,94 @@ private fun CookModeOverflowMenu(
                     bloc.onKeepScreenOnToggled()
                 },
             )
-            val isStacked = state.layoutMode == CookModeBloc.LayoutMode.Stacked
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringResource(
-                            if (isStacked) Res.string.cook_mode_layout_split
-                            else Res.string.cook_mode_layout_stacked
-                        )
+            state.layoutModes
+                .filter { it != state.layoutMode }
+                .forEach { mode ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(mode.label)) },
+                        leadingIcon = { Icon(imageVector = mode.icon, contentDescription = null) },
+                        onClick = {
+                            dismiss()
+                            bloc.onLayoutModeSelected(mode)
+                        },
                     )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector =
-                            if (isStacked) Icons.Default.ViewWeek else Icons.Default.ViewAgenda,
-                        contentDescription = null,
-                    )
-                },
-                onClick = {
-                    dismiss()
-                    bloc.onLayoutToggled()
-                },
+                }
+        }
+    }
+}
+
+/**
+ * Header control (tablet widths) that opens the reading options: the A−/A+ text size stepper and
+ * the bold text toggle. On phones the same items sit inline in [CookModeOverflowMenu].
+ */
+@Composable
+private fun CookModeTextOptionsButton(bloc: CookModeBloc, state: CookModeBloc.Model) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Default.FormatSize,
+                contentDescription = stringResource(Res.string.cook_mode_text_size),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            CookModeTextOptions(bloc = bloc, state = state)
+        }
+    }
+}
+
+/**
+ * Menu rows for the reading options. Neither row dismisses the menu, so the reader can step the
+ * size and watch the recipe text change behind it.
+ */
+@Composable
+private fun ColumnScope.CookModeTextOptions(bloc: CookModeBloc, state: CookModeBloc.Model) {
+    val dimens = ChefMateTheme.dimens
+    Row(
+        modifier = Modifier.padding(start = dimens.paddingSmall + dimens.paddingExtraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(imageVector = Icons.Default.FormatSize, contentDescription = null)
+        Spacer(Modifier.width(dimens.paddingSmall + dimens.paddingExtraSmall))
+        Text(
+            text = stringResource(Res.string.cook_mode_text_size),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(Modifier.width(dimens.paddingSmall))
+        IconButton(onClick = bloc::onTextSizeDecreased, enabled = state.canDecreaseTextSize) {
+            Icon(
+                imageVector = Icons.Default.TextDecrease,
+                contentDescription = stringResource(Res.string.cook_mode_text_smaller),
+            )
+        }
+        IconButton(onClick = bloc::onTextSizeIncreased, enabled = state.canIncreaseTextSize) {
+            Icon(
+                imageVector = Icons.Default.TextIncrease,
+                contentDescription = stringResource(Res.string.cook_mode_text_larger),
             )
         }
     }
+    DropdownMenuItem(
+        text = { Text(stringResource(Res.string.cook_mode_bold_text)) },
+        leadingIcon = { Icon(imageVector = Icons.Default.FormatBold, contentDescription = null) },
+        trailingIcon = {
+            if (state.boldText) {
+                Icon(imageVector = Icons.Default.Check, contentDescription = null)
+            }
+        },
+        onClick = bloc::onBoldTextToggled,
+    )
 }
 
 @Composable
 private fun CookingPeekRow(
     title: String?,
+    timers: List<CookTimer>,
+    activeRecipeId: Long?,
     onIconClicked: () -> Unit,
+    onTimerClicked: (String) -> Unit,
+    onTimerDismissed: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -702,89 +839,154 @@ private fun CookingPeekRow(
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(
-            text = title ?: stringResource(Res.string.cook_mode_no_active_recipe),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        if (timers.isEmpty()) {
+            Text(
+                text = title ?: stringResource(Res.string.cook_mode_no_active_recipe),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            // Running timers take the title's place (it's already in the header) so they stay in
+            // view whichever recipe or tab is showing.
+            Row(
+                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(ChefMateTheme.dimens.paddingSmall),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RunningTimerChips(
+                    timers = timers,
+                    activeRecipeId = activeRecipeId,
+                    onClick = onTimerClicked,
+                    onDismiss = onTimerDismissed,
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun CookModeBody(
-    isLoading: Boolean,
-    recipe: Recipe?,
-    layoutMode: CookModeBloc.LayoutMode,
+    bloc: CookModeBloc,
+    state: CookModeBloc.Model,
     windowSizeClass: WindowSizeClass,
     scale: Double,
+    textStyle: CookTextStyle,
     bottomReserve: Dp,
     modifier: Modifier = Modifier,
     applyBottomInset: Boolean = true,
 ) {
+    val recipe = state.activeRecipe
     when {
-        isLoading -> LoadingState(modifier)
+        state.isLoading -> LoadingState(modifier)
         recipe == null -> EmptyState(modifier)
         else -> {
-            // Strikethrough + highlight state lives at this level so it survives layout-mode
-            // toggles for the same recipe; reset when the active recipe changes.
-            val ingredientLines = remember(recipe.ingredients) { splitLines(recipe.ingredients) }
-            val crossedOut =
-                remember(recipe.id, recipe.ingredients) {
-                    mutableStateListOf(*BooleanArray(ingredientLines.size) { false }.toTypedArray())
+            // Struck-out ingredients live in the BLoC, saved with the cooking session, so they
+            // survive layout changes, switching recipes and reopening cook mode. The highlighted
+            // direction is a lighter, screen-local marker that resets when the recipe changes.
+            val ingredientLines = state.ingredientLines
+            val crossedOut = state.crossedOutIngredients
+            val onIngredientToggled: (Int) -> Unit = bloc::onIngredientToggled
+            val directionParagraphs = state.directionSteps
+            val stepTimers =
+                remember(recipe.id, state.timers, bloc) {
+                    StepTimers(recipe.id, state.timers, bloc::onStepTimerClicked)
                 }
-            val directionParagraphs = remember(recipe.directions) { splitLines(recipe.directions) }
             var highlightedDirectionIndex by
                 remember(recipe.id, recipe.directions) { mutableStateOf(-1) }
             val onDirectionToggled: (Int) -> Unit = { index ->
                 highlightedDirectionIndex = if (highlightedDirectionIndex == index) -1 else index
             }
 
-            Box(modifier = modifier) {
-                when (layoutMode) {
-                    CookModeBloc.LayoutMode.Stacked ->
-                        StackedLayout(
-                            ingredientLines = ingredientLines,
-                            crossedOut = crossedOut,
-                            scale = scale,
-                            directionParagraphs = directionParagraphs,
-                            highlightedIndex = highlightedDirectionIndex,
-                            onDirectionToggled = onDirectionToggled,
-                            bottomReserve = bottomReserve,
-                            applyBottomInset = applyBottomInset,
-                        )
-                    CookModeBloc.LayoutMode.Split ->
-                        when (windowSizeClass) {
-                            WindowSizeClass.COMPACT ->
-                                SplitCompactLayout(
-                                    ingredientLines = ingredientLines,
-                                    crossedOut = crossedOut,
-                                    scale = scale,
-                                    directionParagraphs = directionParagraphs,
-                                    highlightedIndex = highlightedDirectionIndex,
-                                    onDirectionToggled = onDirectionToggled,
-                                    bottomReserve = bottomReserve,
-                                    applyBottomInset = applyBottomInset,
-                                )
-                            WindowSizeClass.MEDIUM,
-                            WindowSizeClass.EXPANDED ->
-                                SplitWideLayout(
-                                    ingredientLines = ingredientLines,
-                                    crossedOut = crossedOut,
-                                    scale = scale,
-                                    directionParagraphs = directionParagraphs,
-                                    highlightedIndex = highlightedDirectionIndex,
-                                    onDirectionToggled = onDirectionToggled,
-                                    bottomReserve = bottomReserve,
-                                    applyBottomInset = applyBottomInset,
-                                )
-                        }
+            CompositionLocalProvider(LocalCookTextStyle provides textStyle) {
+                Box(modifier = modifier) {
+                    when (state.layoutMode) {
+                        CookModeBloc.LayoutMode.Stacked ->
+                            StackedLayout(
+                                ingredientLines = ingredientLines,
+                                crossedOut = crossedOut,
+                                onIngredientToggled = onIngredientToggled,
+                                scale = scale,
+                                directionParagraphs = directionParagraphs,
+                                highlightedIndex = highlightedDirectionIndex,
+                                onDirectionToggled = onDirectionToggled,
+                                stepTimers = stepTimers,
+                                bottomReserve = bottomReserve,
+                                applyBottomInset = applyBottomInset,
+                            )
+                        CookModeBloc.LayoutMode.Split ->
+                            when (windowSizeClass) {
+                                WindowSizeClass.COMPACT ->
+                                    SplitCompactLayout(
+                                        ingredientLines = ingredientLines,
+                                        crossedOut = crossedOut,
+                                        onIngredientToggled = onIngredientToggled,
+                                        scale = scale,
+                                        directionParagraphs = directionParagraphs,
+                                        highlightedIndex = highlightedDirectionIndex,
+                                        onDirectionToggled = onDirectionToggled,
+                                        stepTimers = stepTimers,
+                                        bottomReserve = bottomReserve,
+                                        applyBottomInset = applyBottomInset,
+                                    )
+                                WindowSizeClass.MEDIUM,
+                                WindowSizeClass.EXPANDED ->
+                                    SplitWideLayout(
+                                        ingredientLines = ingredientLines,
+                                        crossedOut = crossedOut,
+                                        onIngredientToggled = onIngredientToggled,
+                                        scale = scale,
+                                        directionParagraphs = directionParagraphs,
+                                        highlightedIndex = highlightedDirectionIndex,
+                                        onDirectionToggled = onDirectionToggled,
+                                        stepTimers = stepTimers,
+                                        bottomReserve = bottomReserve,
+                                        applyBottomInset = applyBottomInset,
+                                    )
+                            }
+                        CookModeBloc.LayoutMode.Steps ->
+                            StepsLayout(
+                                bloc = bloc,
+                                state = state,
+                                scale = scale,
+                                stepTimers = stepTimers,
+                                contentPadding =
+                                    bodyContentPadding(bottomReserve, applyBottomInset),
+                            )
+                    }
                 }
             }
         }
     }
 }
+
+/**
+ * The reader's text preferences for the recipe lines. Provided at the body root rather than through
+ * [LocalDensity]'s font scale so only ingredient and direction rows grow — section headers, tabs
+ * and the toolbar keep their size.
+ */
+@Immutable private data class CookTextStyle(val scale: Float = 1f, val bold: Boolean = false)
+
+private val LocalCookTextStyle = staticCompositionLocalOf { CookTextStyle() }
+
+/**
+ * A recipe line's style, scaled and weighted per [LocalCookTextStyle]. [base] defaults to the body
+ * style of the list rows; the step-by-step view passes its larger styles.
+ */
+@Composable
+internal fun cookLineTextStyle(
+    base: TextStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
+): TextStyle {
+    val prefs = LocalCookTextStyle.current
+    return base.copy(
+        fontSize = base.fontSize.scaledBy(prefs.scale),
+        lineHeight = base.lineHeight.scaledBy(prefs.scale),
+        fontWeight = if (prefs.bold) FontWeight.Bold else base.fontWeight,
+    )
+}
+
+private fun TextUnit.scaledBy(factor: Float): TextUnit = if (isSpecified) this * factor else this
 
 @Composable
 private fun LoadingState(modifier: Modifier) {
@@ -827,7 +1029,10 @@ private val MobilePeekHeight = 96.dp
  * sets [applyBottomInset] = false (the sheet sits above and covers the bottom system inset).
  */
 @Composable
-private fun bodyContentPadding(bottomReserve: Dp, applyBottomInset: Boolean = true): PaddingValues {
+internal fun bodyContentPadding(
+    bottomReserve: Dp,
+    applyBottomInset: Boolean = true,
+): PaddingValues {
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
     val layoutDir = LocalLayoutDirection.current
     val bottomInset = if (applyBottomInset) safe.calculateBottomPadding() else 0.dp
@@ -842,11 +1047,13 @@ private fun bodyContentPadding(bottomReserve: Dp, applyBottomInset: Boolean = tr
 @Composable
 private fun StackedLayout(
     ingredientLines: List<String>,
-    crossedOut: SnapshotStateList<Boolean>,
+    crossedOut: Set<Int>,
+    onIngredientToggled: (Int) -> Unit,
     scale: Double,
     directionParagraphs: List<String>,
     highlightedIndex: Int,
     onDirectionToggled: (Int) -> Unit,
+    stepTimers: StepTimers,
     bottomReserve: Dp,
     applyBottomInset: Boolean,
 ) {
@@ -895,8 +1102,8 @@ private fun StackedLayout(
                 IngredientRow(
                     text = line,
                     scale = scale,
-                    crossedOut = crossedOut[index],
-                    onClick = { crossedOut[index] = !crossedOut[index] },
+                    crossedOut = index in crossedOut,
+                    onClick = { onIngredientToggled(index) },
                 )
             }
             // Directions header as a regular scrollable item — acts as a visual section divider.
@@ -907,6 +1114,8 @@ private fun StackedLayout(
                     text = paragraph,
                     highlighted = highlightedIndex == index,
                     onClick = { onDirectionToggled(index) },
+                    stepIndex = index,
+                    stepTimers = stepTimers,
                 )
             }
         }
@@ -926,11 +1135,13 @@ private fun StackedLayout(
 @Composable
 private fun SplitCompactLayout(
     ingredientLines: List<String>,
-    crossedOut: SnapshotStateList<Boolean>,
+    crossedOut: Set<Int>,
+    onIngredientToggled: (Int) -> Unit,
     scale: Double,
     directionParagraphs: List<String>,
     highlightedIndex: Int,
     onDirectionToggled: (Int) -> Unit,
+    stepTimers: StepTimers,
     bottomReserve: Dp,
     applyBottomInset: Boolean,
 ) {
@@ -953,7 +1164,7 @@ private fun SplitCompactLayout(
                     end = contentPadding.calculateEndPadding(layoutDir),
                     top = contentPadding.calculateTopPadding(),
                     bottom = contentPadding.calculateBottomPadding(),
-                )
+                ),
     ) {
         SecondaryTabRow(selectedTabIndex = pagerState.currentPage) {
             tabs.forEachIndexed { index, title ->
@@ -983,8 +1194,8 @@ private fun SplitCompactLayout(
                             IngredientRow(
                                 text = line,
                                 scale = scale,
-                                crossedOut = crossedOut[index],
-                                onClick = { crossedOut[index] = !crossedOut[index] },
+                                crossedOut = index in crossedOut,
+                                onClick = { onIngredientToggled(index) },
                             )
                         }
                     1 ->
@@ -993,6 +1204,8 @@ private fun SplitCompactLayout(
                                 text = paragraph,
                                 highlighted = highlightedIndex == index,
                                 onClick = { onDirectionToggled(index) },
+                                stepIndex = index,
+                                stepTimers = stepTimers,
                             )
                         }
                 }
@@ -1004,11 +1217,13 @@ private fun SplitCompactLayout(
 @Composable
 private fun SplitWideLayout(
     ingredientLines: List<String>,
-    crossedOut: SnapshotStateList<Boolean>,
+    crossedOut: Set<Int>,
+    onIngredientToggled: (Int) -> Unit,
     scale: Double,
     directionParagraphs: List<String>,
     highlightedIndex: Int,
     onDirectionToggled: (Int) -> Unit,
+    stepTimers: StepTimers,
     bottomReserve: Dp,
     applyBottomInset: Boolean,
 ) {
@@ -1035,7 +1250,7 @@ private fun SplitWideLayout(
                     start = contentPadding.calculateStartPadding(layoutDir),
                     end = contentPadding.calculateEndPadding(layoutDir),
                     top = contentPadding.calculateTopPadding(),
-                )
+                ),
     ) {
         LazyColumn(
             modifier = Modifier.weight(ingredientsWeight).fillMaxHeight(),
@@ -1049,8 +1264,8 @@ private fun SplitWideLayout(
                 IngredientRow(
                     text = line,
                     scale = scale,
-                    crossedOut = crossedOut[index],
-                    onClick = { crossedOut[index] = !crossedOut[index] },
+                    crossedOut = index in crossedOut,
+                    onClick = { onIngredientToggled(index) },
                 )
             }
         }
@@ -1058,7 +1273,7 @@ private fun SplitWideLayout(
             onDrag = { dx ->
                 val deltaWeight = dx * 0.001f
                 ingredientsWeight = (ingredientsWeight + deltaWeight).coerceIn(0.2f, 0.8f)
-            }
+            },
         )
         LazyColumn(
             modifier = Modifier.weight(1f - ingredientsWeight).fillMaxHeight(),
@@ -1074,6 +1289,8 @@ private fun SplitWideLayout(
                     text = paragraph,
                     highlighted = highlightedIndex == index,
                     onClick = { onDirectionToggled(index) },
+                    stepIndex = index,
+                    stepTimers = stepTimers,
                 )
             }
         }
@@ -1099,7 +1316,7 @@ private fun VerticalDragHandle(onDrag: (Float) -> Unit) {
                     .background(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         shape = MaterialTheme.shapes.small,
-                    )
+                    ),
         )
     }
 }
@@ -1122,12 +1339,26 @@ private fun CookSectionHeader(title: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun IngredientRow(text: String, scale: Double, crossedOut: Boolean, onClick: () -> Unit) {
+internal fun IngredientRow(
+    text: String,
+    scale: Double,
+    crossedOut: Boolean,
+    onClick: () -> Unit,
+    /** Overrides the recipe-line style; by default it follows the reader's text preferences. */
+    textStyle: TextStyle? = null,
+) {
     if (IngredientSection.isHeader(text)) {
         // Sub-section header (e.g. "For the sauce:") — bold and not crossable.
         Text(
             text = text,
-            style = MaterialTheme.typography.titleSmall,
+            style =
+                MaterialTheme.typography.titleSmall.let {
+                    val factor = LocalCookTextStyle.current.scale
+                    it.copy(
+                        fontSize = it.fontSize.scaledBy(factor),
+                        lineHeight = it.lineHeight.scaledBy(factor),
+                    )
+                },
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier =
@@ -1149,7 +1380,7 @@ private fun IngredientRow(text: String, scale: Double, crossedOut: Boolean, onCl
         }
     Text(
         text = rendered,
-        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
+        style = textStyle ?: cookLineTextStyle(),
         textDecoration = if (crossedOut) TextDecoration.LineThrough else TextDecoration.None,
         color =
             if (crossedOut) {
@@ -1165,12 +1396,16 @@ private fun IngredientRow(text: String, scale: Double, crossedOut: Boolean, onCl
 }
 
 @Composable
-private fun DirectionRow(text: String, highlighted: Boolean, onClick: () -> Unit) {
+private fun DirectionRow(
+    text: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    stepIndex: Int,
+    stepTimers: StepTimers,
+) {
     val dimens = ChefMateTheme.dimens
     val rendered = remember(text) { parseListLine(text).toDisplayAnnotatedString() }
-    Text(
-        text = rendered,
-        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
+    Column(
         modifier =
             Modifier.fillMaxWidth()
                 .clickable(onClick = onClick)
@@ -1182,20 +1417,28 @@ private fun DirectionRow(text: String, highlighted: Boolean, onClick: () -> Unit
                         )
                     } else {
                         Modifier
-                    }
+                    },
                 )
                 .padding(
                     vertical = dimens.paddingExtraSmall,
                     horizontal = dimens.paddingExtraSmall,
                 ),
-    )
+    ) {
+        Text(text = rendered, style = cookLineTextStyle())
+        // Durations in the step ("bake 25 minutes") become tap-to-start timers.
+        StepTimerChips(text = text, stepIndex = stepIndex, stepTimers = stepTimers)
+    }
 }
 
 @Composable
 private fun CookModeBottomBar(
     chips: List<CookModeBloc.Model.Chip>,
+    timers: List<CookTimer>,
+    activeRecipeId: Long?,
     onWhatsCookingClicked: () -> Unit,
     onChipClicked: (Long) -> Unit,
+    onTimerClicked: (String) -> Unit,
+    onTimerDismissed: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BottomAppBar(
@@ -1220,6 +1463,24 @@ private fun CookModeBottomBar(
             verticalAlignment = Alignment.CenterVertically,
             contentPadding = PaddingValues(horizontal = 4.dp),
         ) {
+            // Running timers lead the bar so they stay visible across recipe chips.
+            if (timers.isNotEmpty()) {
+                item(key = "timers") {
+                    Row(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(ChefMateTheme.dimens.paddingSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RunningTimerChips(
+                            timers = timers,
+                            activeRecipeId = activeRecipeId,
+                            onClick = onTimerClicked,
+                            onDismiss = onTimerDismissed,
+                        )
+                        VerticalDivider(modifier = Modifier.height(24.dp))
+                    }
+                }
+            }
             items(chips, key = { it.recipeId }) { chip ->
                 FilterChip(
                     selected = chip.isActive,
@@ -1231,10 +1492,3 @@ private fun CookModeBottomBar(
         }
     }
 }
-
-/**
- * Splits stored recipe text into displayable lines, dropping blanks and the stray `<br>` tags
- * recipes edited by an older build may still carry (see [withoutLineBreakTags]).
- */
-private fun splitLines(text: String): List<String> =
-    text.withoutLineBreakTags().split("\n").filter { it.isNotBlank() }
