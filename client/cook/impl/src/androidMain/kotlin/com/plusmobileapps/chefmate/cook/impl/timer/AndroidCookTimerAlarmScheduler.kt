@@ -1,31 +1,38 @@
 package com.plusmobileapps.chefmate.cook.impl.timer
 
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
 import chefmate.client.cook.public.generated.resources.Res
+import chefmate.client.cook.public.generated.resources.cook_timer_action_pause
+import chefmate.client.cook.public.generated.resources.cook_timer_action_resume
+import chefmate.client.cook.public.generated.resources.cook_timer_add_minute
 import chefmate.client.cook.public.generated.resources.cook_timer_notification_body
 import chefmate.client.cook.public.generated.resources.cook_timer_notification_channel
+import chefmate.client.cook.public.generated.resources.cook_timer_notification_paused
+import chefmate.client.cook.public.generated.resources.cook_timer_notification_running
+import chefmate.client.cook.public.generated.resources.cook_timer_running_channel
 import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.cook.timer.CookTimerAlarmScheduler
+import com.plusmobileapps.chefmate.cook.timer.formatCountdown
 import com.plusmobileapps.chefmate.di.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Clock
 import org.jetbrains.compose.resources.getString
 
 /**
- * Fires the "timer done" notification through [AlarmManager] so it arrives with the app in the
- * background or killed. Uses an exact while-idle alarm when the user allows exact alarms, else an
- * inexact while-idle one (which Doze may delay by a few minutes).
+ * Android's Cook Mode timer notifications, the counterpart of the iOS Live Activity:
+ * - While a timer runs or is paused, an ongoing notification shows it, counting down on its own (a
+ *   chronometer), with Pause/Resume and +1 min actions ([CookTimerActionReceiver]). On Android 16
+ *   it's a promoted "Live Update": a countdown chip in the status bar and on the lock screen.
+ * - When it ends, an [AlarmManager] alarm fires [CookTimerAlarmReceiver], which replaces the
+ *   ongoing notification with an alerting "timer done" one, even with the app killed. The alarm is
+ *   exact when the user allows exact alarms, else inexact while-idle (Doze may delay it).
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -33,24 +40,64 @@ import org.jetbrains.compose.resources.getString
 class AndroidCookTimerAlarmScheduler(private val context: Context) : CookTimerAlarmScheduler {
 
     override suspend fun schedule(timer: CookTimer) {
+        CookTimerNotifications.ensureChannels(
+            context,
+            runningName = getString(Res.string.cook_timer_running_channel),
+            doneName = getString(Res.string.cook_timer_notification_channel),
+        )
+        val labels = labels(timer)
+        if (timer.isPaused) cancelAlarm(timer.id) else setAlarm(timer, labels)
+        CookTimerNotifications.post(
+            context,
+            timer.id,
+            CookTimerNotifications.ongoing(
+                context,
+                timer,
+                labels,
+                nowMillis = Clock.System.now().toEpochMilliseconds(),
+            ),
+        )
+    }
+
+    override suspend fun cancel(timerId: String) {
+        cancelAlarm(timerId)
+        CookTimerNotifications.cancel(context, timerId)
+    }
+
+    private suspend fun labels(timer: CookTimer) =
+        CookTimerNotifications.Labels(
+            running =
+                getString(
+                    Res.string.cook_timer_notification_running,
+                    timer.stepNumber.toString(),
+                    timer.label,
+                ),
+            paused =
+                getString(
+                    Res.string.cook_timer_notification_paused,
+                    formatCountdown(timer.pausedRemainingMillis ?: 0),
+                ),
+            done =
+                getString(
+                    Res.string.cook_timer_notification_body,
+                    timer.stepNumber.toString(),
+                    timer.label,
+                ),
+            pause = getString(Res.string.cook_timer_action_pause),
+            resume = getString(Res.string.cook_timer_action_resume),
+            addMinute = getString(Res.string.cook_timer_add_minute),
+        )
+
+    private fun setAlarm(timer: CookTimer, labels: CookTimerNotifications.Labels) {
         val alarmManager = context.getSystemService<AlarmManager>() ?: return
-        ensureChannel(context, getString(Res.string.cook_timer_notification_channel))
-        val intent =
-            alarmIntent(context, timer.id)
-                .putExtra(CookTimerAlarmReceiver.EXTRA_TITLE, timer.recipeTitle)
-                .putExtra(
-                    CookTimerAlarmReceiver.EXTRA_BODY,
-                    getString(
-                        Res.string.cook_timer_notification_body,
-                        timer.stepNumber.toString(),
-                        timer.label,
-                    ),
-                )
         val pending =
             PendingIntent.getBroadcast(
                 context,
-                requestCode(timer.id),
-                intent,
+                CookTimerNotifications.requestCode(timer.id),
+                CookTimerAlarmReceiver.intent(context, timer.id)
+                    .putExtra(CookTimerAlarmReceiver.EXTRA_TITLE, timer.recipeTitle)
+                    .putExtra(CookTimerAlarmReceiver.EXTRA_BODY, labels.done)
+                    .putExtra(CookTimerAlarmReceiver.EXTRA_ADD_MINUTE, labels.addMinute),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val canExact =
@@ -66,85 +113,29 @@ class AndroidCookTimerAlarmScheduler(private val context: Context) : CookTimerAl
         }
     }
 
-    override suspend fun cancel(timerId: String) {
+    private fun cancelAlarm(timerId: String) {
         val pending =
             PendingIntent.getBroadcast(
                 context,
-                requestCode(timerId),
-                alarmIntent(context, timerId),
+                CookTimerNotifications.requestCode(timerId),
+                CookTimerAlarmReceiver.intent(context, timerId),
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-            )
-        if (pending != null) {
-            context.getSystemService<AlarmManager>()?.cancel(pending)
-            pending.cancel()
-        }
-        NotificationManagerCompat.from(context).cancel(TAG, requestCode(timerId))
-    }
-
-    internal companion object {
-        const val CHANNEL_ID = "cook_timers"
-        const val TAG = "cook_timer"
-
-        fun requestCode(timerId: String): Int = timerId.hashCode()
-
-        fun alarmIntent(context: Context, timerId: String): Intent =
-            Intent(context, CookTimerAlarmReceiver::class.java)
-                .setAction(CookTimerAlarmReceiver.ACTION_TIMER_DONE)
-                .putExtra(CookTimerAlarmReceiver.EXTRA_ID, timerId)
-
-        fun ensureChannel(context: Context, name: String) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-            val manager = context.getSystemService<NotificationManager>() ?: return
-            if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_HIGH),
-            )
-        }
+            ) ?: return
+        context.getSystemService<AlarmManager>()?.cancel(pending)
+        pending.cancel()
     }
 }
 
-/** Posts the "timer done" notification when a Cook Mode timer's alarm fires. */
-class CookTimerAlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_TIMER_DONE) return
-        val id = intent.getStringExtra(EXTRA_ID) ?: return
-        val notificationManager = NotificationManagerCompat.from(context)
-        if (!notificationManager.areNotificationsEnabled()) return
-        val launch =
-            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                PendingIntent.getActivity(
-                    context,
-                    0,
-                    it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                    PendingIntent.FLAG_IMMUTABLE,
-                )
-            }
-        val notification =
-            NotificationCompat.Builder(context, AndroidCookTimerAlarmScheduler.CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(intent.getStringExtra(EXTRA_TITLE))
-                .setContentText(intent.getStringExtra(EXTRA_BODY))
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
-                .setAutoCancel(true)
-                .setContentIntent(launch)
-                .build()
-        try {
-            notificationManager.notify(
-                AndroidCookTimerAlarmScheduler.TAG,
-                AndroidCookTimerAlarmScheduler.requestCode(id),
-                notification,
-            )
-        } catch (_: SecurityException) {
-            // Notification permission revoked between the check and the post.
-        }
-    }
-
-    internal companion object {
-        const val ACTION_TIMER_DONE = "com.plusmobileapps.chefmate.cook.TIMER_DONE"
-        const val EXTRA_ID = "timer_id"
-        const val EXTRA_TITLE = "title"
-        const val EXTRA_BODY = "body"
+/** Keeps [NotificationManagerCompat] calls that need the notification permission in one place. */
+internal fun NotificationManagerCompat.notifyIfAllowed(
+    tag: String,
+    id: Int,
+    notification: android.app.Notification,
+) {
+    if (!areNotificationsEnabled()) return
+    try {
+        notify(tag, id, notification)
+    } catch (_: SecurityException) {
+        // Notification permission revoked between the check and the post.
     }
 }

@@ -21,7 +21,8 @@ class FakeCookTimerAlarmScheduler : CookTimerAlarmScheduler {
     val cancelled = mutableListOf<String>()
 
     override suspend fun schedule(timer: CookTimer) {
-        scheduled[timer.id] = timer
+        // A paused timer has no alarm pending.
+        if (timer.isPaused) scheduled.remove(timer.id) else scheduled[timer.id] = timer
     }
 
     override suspend fun cancel(timerId: String) {
@@ -83,6 +84,47 @@ class CookTimerRepositoryImplTest {
         resumed.isPaused shouldBe false
         resumed.endsAtMillis shouldBe now + 20.minutes.inWholeMilliseconds
         scheduler.scheduled[id] shouldBe resumed
+    }
+
+    @Test
+    fun When_minute_added_to_running_timer_Then_ends_a_minute_later_and_reschedules() {
+        val repo = repository()
+        repo.startBake()
+        val id = repo.timers.value.single().id
+
+        repo.addMinute(id)
+
+        val timer = repo.timers.value.single()
+        timer.endsAtMillis shouldBe now + 26.minutes.inWholeMilliseconds
+        scheduler.scheduled[id] shouldBe timer
+    }
+
+    @Test
+    fun When_minute_added_to_paused_timer_Then_more_time_left_and_still_paused() {
+        val repo = repository()
+        repo.startBake()
+        val id = repo.timers.value.single().id
+        repo.toggle(id)
+
+        repo.addMinute(id)
+
+        repo.timers.value.single().pausedRemainingMillis shouldBe 26.minutes.inWholeMilliseconds
+        scheduler.scheduled.containsKey(id) shouldBe false
+    }
+
+    @Test
+    fun When_minute_added_to_finished_timer_Then_runs_one_more_minute() {
+        val repo = repository()
+        repo.startBake()
+        val id = repo.timers.value.single().id
+        clock.fakeNow += 30.minutes
+
+        repo.addMinute(id)
+
+        val timer = repo.timers.value.single()
+        timer.isFinished(now) shouldBe false
+        timer.endsAtMillis shouldBe now + 1.minutes.inWholeMilliseconds
+        scheduler.scheduled[id] shouldBe timer
     }
 
     @Test

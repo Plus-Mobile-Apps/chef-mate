@@ -87,10 +87,26 @@ class CookTimerRepositoryImpl(
             } else {
                 timer.copy(pausedRemainingMillis = timer.remainingMillis(now))
             }
-        update(_timers.value.map { if (it.id == id) toggled else it })
-        scope.launch {
-            if (toggled.isPaused) alarmScheduler.cancel(id) else alarmScheduler.schedule(toggled)
-        }
+        replace(toggled)
+    }
+
+    override fun addMinute(id: String) {
+        val timer = _timers.value.firstOrNull { it.id == id } ?: return
+        val now = nowMillis()
+        val extended =
+            when {
+                timer.isPaused ->
+                    timer.copy(pausedRemainingMillis = (timer.pausedRemainingMillis ?: 0) + MINUTE)
+                // Done: one more minute from now ("needs another minute").
+                timer.isFinished(now) -> timer.copy(endsAtMillis = now + MINUTE)
+                else -> timer.copy(endsAtMillis = timer.endsAtMillis + MINUTE)
+            }
+        replace(extended)
+    }
+
+    private fun replace(timer: CookTimer) {
+        update(_timers.value.map { if (it.id == timer.id) timer else it })
+        scope.launch { alarmScheduler.schedule(timer) }
     }
 
     override fun dismiss(id: String) {
@@ -129,6 +145,7 @@ class CookTimerRepositoryImpl(
     private companion object {
         const val KEY_TIMERS = "cook_mode_timers"
         const val STALE_AFTER_MILLIS = 6L * 60 * 60 * 1000
+        const val MINUTE = 60_000L
         val json = Json { ignoreUnknownKeys = true }
         val serializer = ListSerializer(CookTimer.serializer())
 

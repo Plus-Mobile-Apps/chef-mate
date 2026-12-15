@@ -34,6 +34,11 @@ class IosCookTimerAlarmScheduler : CookTimerAlarmScheduler {
         get() = UNUserNotificationCenter.currentNotificationCenter()
 
     override suspend fun schedule(timer: CookTimer) {
+        if (timer.isPaused) {
+            // Nothing to fire while paused; resuming schedules it again.
+            center.removePendingNotificationRequestsWithIdentifiers(listOf(identifier(timer.id)))
+            return
+        }
         if (!hasRequestedAuthorization) {
             hasRequestedAuthorization = true
             center.requestAuthorizationWithOptions(

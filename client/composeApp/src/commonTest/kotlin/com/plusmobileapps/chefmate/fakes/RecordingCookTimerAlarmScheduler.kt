@@ -14,7 +14,8 @@ open class RecordingCookTimerAlarmScheduler : CookTimerAlarmScheduler {
     val scheduled = mutableMapOf<String, CookTimer>()
 
     override suspend fun schedule(timer: CookTimer) {
-        scheduled[timer.id] = timer
+        // A paused timer has no alarm pending.
+        if (timer.isPaused) scheduled.remove(timer.id) else scheduled[timer.id] = timer
     }
 
     override suspend fun cancel(timerId: String) {

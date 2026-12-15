@@ -1,6 +1,7 @@
 package com.plusmobileapps.chefmate.di
 
 import com.plusmobileapps.chefmate.ApplicationComponent
+import com.plusmobileapps.chefmate.cook.timer.CookTimerRepository
 import com.plusmobileapps.chefmate.grocery.data.GroceryRepository
 
 /**
@@ -11,4 +12,7 @@ import com.plusmobileapps.chefmate.grocery.data.GroceryRepository
 interface AndroidAppGraph : ApplicationComponent {
     /** Read by `BaseChefMateAppFunctionService`, which the platform binds outside any activity. */
     val groceryRepository: GroceryRepository
+
+    /** Read by Cook Mode's timer notification actions, which can start the process. */
+    val cookTimerRepository: CookTimerRepository
 }

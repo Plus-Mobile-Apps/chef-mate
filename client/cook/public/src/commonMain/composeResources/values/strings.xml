@@ -57,4 +57,10 @@
     <string name="cook_timer_done">Done</string>
     <string name="cook_timer_paused">Paused</string>
     <string name="cook_timer_step">Step %1$s</string>
+    <string name="cook_timer_running_channel">Running Cook Mode timers</string>
+    <string name="cook_timer_notification_running">Step %1$s · %2$s</string>
+    <string name="cook_timer_notification_paused">Paused · %1$s left</string>
+    <string name="cook_timer_action_pause">Pause</string>
+    <string name="cook_timer_action_resume">Resume</string>
+    <string name="cook_timer_add_minute">+1 min</string>
 </resources>

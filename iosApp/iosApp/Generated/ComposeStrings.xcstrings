@@ -1825,6 +1825,30 @@
         }
       }
     },
+    "cook_timer_action_pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pause" }
+        }
+      }
+    },
+    "cook_timer_action_resume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Resume" }
+        }
+      }
+    },
+    "cook_timer_add_minute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "+1 min" }
+        }
+      }
+    },
     "cook_timer_dismiss" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1857,6 +1881,22 @@
         }
       }
     },
+    "cook_timer_notification_paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Paused · %1$@ left" }
+        }
+      }
+    },
+    "cook_timer_notification_running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$@ · %2$@" }
+        }
+      }
+    },
     "cook_timer_pause" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1878,6 +1918,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Resume timer" }
+        }
+      }
+    },
+    "cook_timer_running_channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Running Cook Mode timers" }
         }
       }
     },

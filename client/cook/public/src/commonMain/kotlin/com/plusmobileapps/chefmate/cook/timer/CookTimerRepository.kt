@@ -29,6 +29,12 @@ interface CookTimerRepository {
      */
     fun toggle(id: String)
 
+    /**
+     * Adds a minute to a timer: to the time left if it's running or paused, or, once it's done,
+     * restarts it for one more minute.
+     */
+    fun addMinute(id: String)
+
     /** Removes a timer, cancelling its notification. */
     fun dismiss(id: String)
 
@@ -42,7 +48,11 @@ interface CookTimerRepository {
  * no background alert and relies on the in-app countdown.
  */
 interface CookTimerAlarmScheduler {
-    /** Schedules (or reschedules) the notification for [timer] at [CookTimer.endsAtMillis]. */
+    /**
+     * Called whenever [timer] starts or changes. A running timer gets its notification scheduled
+     * (or rescheduled) for [CookTimer.endsAtMillis]; a paused one gets it unscheduled, though the
+     * platform may keep showing the paused timer (Android's ongoing notification does).
+     */
     suspend fun schedule(timer: CookTimer)
 
     /** Cancels [timerId]'s pending notification and clears it if already delivered. */
