@@ -16,7 +16,9 @@ import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
 import com.plusmobileapps.chefmate.featureflag.testing.FakeFeatureFlags
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.recipe.data.testing.FakeIngredientScalePreferences
+import com.plusmobileapps.chefmate.recipe.data.testing.FakeOnDeviceStepIngredientDetector
 import com.plusmobileapps.chefmate.recipe.data.testing.FakeRecipeRepository
+import com.plusmobileapps.chefmate.recipe.data.testing.FakeStepIngredientDetector
 import com.plusmobileapps.chefmate.review.ReviewMilestone
 import com.plusmobileapps.chefmate.review.testing.FakeInAppReviewService
 import com.plusmobileapps.chefmate.subscription.testing.FakeSubscriptionRepository
@@ -47,6 +49,8 @@ class CookModeViewModelTest {
             alarmScheduler = timerScheduler,
             mainContext = UnconfinedTestDispatcher(),
         )
+    private val cloudDetector = FakeStepIngredientDetector()
+    private val onDeviceDetector = FakeOnDeviceStepIngredientDetector()
 
     private fun createViewModel(
         coachMarkController: CoachMarkController = CoachMarkController(MapSettings()),
@@ -68,6 +72,7 @@ class CookModeViewModelTest {
             subscriptionRepository = subscriptionRepository,
             inAppReviewService = inAppReviewService,
             timerRepository = timerRepository,
+            aiStepIngredients = AiStepIngredients(onDeviceDetector, cloudDetector, MapSettings()),
         )
 
     @Test
@@ -559,6 +564,111 @@ class CookModeViewModelTest {
 
         recipes.value.first { it.id == 1L }.description shouldBe "Grandma's pancakes."
         vm.state.value.isNoteSaved shouldBe false
+    }
+
+    // endregion
+    // region AI step ingredients
+
+    private val aiAnswer = listOf(listOf(1, 2), listOf(0), emptyList())
+
+    private fun aiStepsViewModel(
+        subscribed: Boolean = true,
+        featureFlags: FakeFeatureFlags =
+            FakeFeatureFlags(mapOf(FeatureFlagRegistry.CookModeSteps to true)),
+    ): CookModeViewModel {
+        recipes.value = listOf(stepsRecipe)
+        recipeIds.value = listOf(1L)
+        cloudDetector.response = aiAnswer
+        onDeviceDetector.response = aiAnswer
+        return createViewModel(
+                featureFlags = featureFlags,
+                subscriptionRepository = FakeSubscriptionRepository(subscribed),
+            )
+            .apply { setLayoutMode(CookModeBloc.LayoutMode.Steps) }
+    }
+
+    private val expectedMatch =
+        CookModeViewModel.AiStepIngredientMatch(
+            recipeId = 1L,
+            steps =
+                listOf("Whisk the eggs and milk.", "Fold in the flour.", "Bake for 30 minutes."),
+            ingredients = aiAnswer,
+        )
+
+    @Test
+    fun When_on_device_model_available_Then_it_answers_and_cloud_not_asked() {
+        onDeviceDetector.available = true
+
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+        onDeviceDetector.calls.size shouldBe 1
+        cloudDetector.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun When_on_device_model_available_and_not_subscribed_Then_it_still_answers() {
+        onDeviceDetector.available = true
+
+        val vm = aiStepsViewModel(subscribed = false)
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+    }
+
+    @Test
+    fun When_no_on_device_model_and_subscribed_Then_cloud_answers() {
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+        cloudDetector.calls.size shouldBe 1
+    }
+
+    @Test
+    fun When_on_device_model_fails_and_subscribed_Then_cloud_answers() {
+        onDeviceDetector.available = true
+        onDeviceDetector.error = IllegalStateException("bad JSON")
+
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+        cloudDetector.calls.size shouldBe 1
+    }
+
+    @Test
+    fun When_no_on_device_model_and_not_subscribed_Then_no_ai_answer() {
+        val vm = aiStepsViewModel(subscribed = false)
+
+        vm.state.value.aiStepIngredients shouldBe null
+        cloudDetector.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun When_steps_flag_off_Then_ai_never_asked() {
+        onDeviceDetector.available = true
+
+        val vm = aiStepsViewModel(featureFlags = FakeFeatureFlags())
+
+        vm.state.value.aiStepIngredients shouldBe null
+        onDeviceDetector.calls shouldBe emptyList()
+        cloudDetector.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun When_not_in_steps_layout_Then_ai_answer_cleared() {
+        val vm = aiStepsViewModel()
+
+        vm.setLayoutMode(CookModeBloc.LayoutMode.Split)
+
+        vm.state.value.aiStepIngredients shouldBe null
+    }
+
+    @Test
+    fun When_every_model_fails_Then_no_ai_answer_so_word_matching_is_used() {
+        cloudDetector.error = IllegalStateException("offline")
+
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe null
     }
 
     // endregion

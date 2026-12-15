@@ -34,6 +34,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -58,6 +59,7 @@ class CookModeViewModel(
     private val timerRepository: CookTimerRepository,
     private val settings: Settings,
     private val dateTimeUtil: DateTimeUtil,
+    private val aiStepIngredients: AiStepIngredients,
 ) : ViewModel(mainContext) {
 
     private val showAiChat = featureFlags.isEnabled(FeatureFlagRegistry.AiChat)
@@ -170,6 +172,51 @@ class CookModeViewModel(
                     else sessionRepository.observeProgress(id)
                 }
                 .collect { progress -> _state.update { it.copy(progress = progress) } }
+        }
+        // In step-by-step mode, ask AI which ingredients each step uses (once per recipe content;
+        // the answer is cached): the device's own model for everyone, the cloud one only for
+        // subscribers. Until it answers, or when none can, the bloc falls back to matching
+        // ingredient names in the step text.
+        scope.launch {
+            combine(_state, stepsEnabled, isSubscribed) { state, steps, subscribed ->
+                    val recipe = state.activeRecipe
+                    if (
+                        !steps ||
+                            state.layoutMode != CookModeBloc.LayoutMode.Steps ||
+                            recipe == null
+                    ) {
+                        null
+                    } else {
+                        AiStepRequest(
+                            recipeId = recipe.id,
+                            ingredientLines = cookModeLines(recipe.ingredients),
+                            steps = cookModeLines(recipe.directions),
+                            allowCloud = subscribed,
+                        )
+                    }
+                }
+                .distinctUntilChanged()
+                .collectLatest { request ->
+                    _state.update { it.copy(aiStepIngredients = null) }
+                    if (request == null || request.steps.isEmpty()) return@collectLatest
+                    val result =
+                        aiStepIngredients.forRecipe(
+                            recipeId = request.recipeId,
+                            ingredientLines = request.ingredientLines,
+                            steps = request.steps,
+                            allowCloud = request.allowCloud,
+                        ) ?: return@collectLatest
+                    _state.update {
+                        it.copy(
+                            aiStepIngredients =
+                                AiStepIngredientMatch(
+                                    recipeId = request.recipeId,
+                                    steps = request.steps,
+                                    ingredients = result,
+                                ),
+                        )
+                    }
+                }
         }
         // A saved note belongs to the recipe it was written for.
         scope.launch {
@@ -382,10 +429,26 @@ class CookModeViewModel(
         val timers: List<CookTimer> = emptyList(),
         val progress: CookingProgress = CookingProgress(),
         val isNoteSaved: Boolean = false,
+        /** The AI's per-step ingredients for the active recipe, once it has answered. */
+        val aiStepIngredients: AiStepIngredientMatch? = null,
     ) {
         val activeRecipe: Recipe?
             get() = cookingRecipes.firstOrNull { it.id == activeRecipeId }
     }
+
+    /** The AI's per-step ingredient indexes for [recipeId], as asked about [steps]. */
+    data class AiStepIngredientMatch(
+        val recipeId: Long,
+        val steps: List<String>,
+        val ingredients: List<List<Int>>,
+    )
+
+    private data class AiStepRequest(
+        val recipeId: Long,
+        val ingredientLines: List<String>,
+        val steps: List<String>,
+        val allowCloud: Boolean,
+    )
 
     @AssistedFactory
     fun interface Factory {

@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- ML Kit's on-device Gemini Nano (Prompt API) needs API 26; the app still supports 24 and
+         only calls it on 26+ (see OnDeviceLanguageModel.android.kt in aichat/impl). -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt, com.google.mlkit.genai.common"/>
+
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
             android:name=".MyApplication"
