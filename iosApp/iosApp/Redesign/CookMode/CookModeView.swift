@@ -254,14 +254,15 @@ struct CookModeView: View {
         }
     }
 
-    /// The layout picker: a submenu of the three layouts with a checkmark on the current one.
+    /// The layout picker: a submenu of the layouts the bloc offers (step by step only with the
+    /// `cook_mode_steps` flag on), with a checkmark on the current one.
     private func layoutButton(_ state: CookModeBlocModel) -> some View {
         Menu {
             Picker(
                 ComposeStrings["cook_mode_layout"],
                 selection: Binding(get: { model.current.layoutMode }, set: { bloc.onLayoutModeSelected(mode: $0) })
             ) {
-                ForEach([CookModeBlocLayoutMode.stacked, .split, .steps], id: \.self) { mode in
+                ForEach(state.layoutModes, id: \.self) { mode in
                     Label(Self.layoutLabel(mode), systemImage: Self.layoutIcon(mode)).tag(mode)
                 }
             }
