@@ -10,6 +10,7 @@ import com.plusmobileapps.chefmate.recipe.data.Category
 import com.plusmobileapps.chefmate.recipe.data.IngredientScaler
 import com.plusmobileapps.chefmate.recipe.data.IngredientSection
 import com.plusmobileapps.chefmate.recipe.data.Recipe
+import com.plusmobileapps.chefmate.ui.text.LineMarker
 import com.plusmobileapps.chefmate.ui.text.ListLine
 import com.plusmobileapps.chefmate.ui.text.parseListLine
 import com.plusmobileapps.chefmate.ui.text.toDisplayAnnotatedString
@@ -59,6 +60,20 @@ object RecipeTextFormatter {
                 )
             }
         }
+
+    /**
+     * Cook mode's step-by-step [steps] (the BLoC's `directionSteps`) as display lines, with the
+     * author's own marker dropped because the step list numbers each step in its badge.
+     */
+    fun stepLines(steps: List<String>): List<RecipeTextLine> = steps.map { step ->
+        RecipeTextLine(
+            isHeader = false,
+            runs =
+                ListLine(LineMarker.None, parseListLine(step).content)
+                    .toDisplayAnnotatedString(onLinkClick = {})
+                    .toRuns(),
+        )
+    }
 
     /** Free-form editor text as display lines (directions rules), for the editor's preview. */
     fun lines(text: String): List<RecipeTextLine> =

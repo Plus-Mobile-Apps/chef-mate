@@ -1769,6 +1769,14 @@
         }
       }
     },
+    "cook_mode_step_no_ingredients" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Nothing to measure out for this step." }
+        }
+      }
+    },
     "cook_mode_step_progress" : {
       "extractionState" : "manual",
       "localizations" : {
