@@ -339,6 +339,11 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
     }
+    sourceSets {
+        // The recipe photos screenshot mode seeds (src/androidDebug/.../ScreenshotMode.kt), shared
+        // with the iOS screenshot fixtures. Debug builds only.
+        getByName("debug") { assets.directories.add("../../iosApp/iosApp/ScreenshotFixtures") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -349,6 +354,10 @@ dependencies {
     add("kspAndroid", libs.androidx.appfunctions.compiler)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4.android)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // Screenshot mode (AndroidScreenshotApplicationComponent, src/androidDebug): the shared fakes
+    // and seeder for `fastlane android screenshots`. Debug only, so release builds never ship them.
+    debugImplementation(projects.client.screenshotMode)
+    debugImplementation(libs.sqldelight.drivers.android)
 }
 
 // The app module aggregates every @AppFunction into the XML schema the platform indexes.
