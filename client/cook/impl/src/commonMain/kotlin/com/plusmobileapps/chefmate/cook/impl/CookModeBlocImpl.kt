@@ -89,7 +89,16 @@ class CookModeBlocImpl(
                 currentStep = currentStep,
                 currentStepIngredients =
                     directionSteps.getOrNull(currentStep)?.let { step ->
-                        StepIngredientMatcher.match(step, ingredientLines).toImmutableList()
+                        val ai =
+                            vm.aiStepIngredients
+                                ?.takeIf {
+                                    it.recipeId == active?.id && it.steps == directionSteps
+                                }
+                                ?.ingredients
+                                ?.getOrNull(currentStep)
+                        (ai?.filter { it in ingredientLines.indices }
+                                ?: StepIngredientMatcher.match(step, ingredientLines))
+                            .toImmutableList()
                     } ?: persistentListOf(),
                 isNoteSaved = vm.isNoteSaved,
             )
