@@ -1537,6 +1537,70 @@
         }
       }
     },
+    "cook_mode_done_finish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Finish" }
+        }
+      }
+    },
+    "cook_mode_done_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "How did it turn out?" }
+        }
+      }
+    },
+    "cook_mode_done_note_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add a note" }
+        }
+      }
+    },
+    "cook_mode_done_note_placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "What would you change next time?" }
+        }
+      }
+    },
+    "cook_mode_done_note_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Save note" }
+        }
+      }
+    },
+    "cook_mode_done_note_saved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Note added to the recipe’s description" }
+        }
+      }
+    },
+    "cook_mode_done_star" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "%1$lld stars" }
+        }
+      }
+    },
+    "cook_mode_done_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Done!" }
+        }
+      }
+    },
     "cook_mode_finish" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1601,6 +1665,14 @@
         }
       }
     },
+    "cook_mode_layout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Change layout" }
+        }
+      }
+    },
     "cook_mode_layout_onboarding" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1622,6 +1694,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Show as single list" }
+        }
+      }
+    },
+    "cook_mode_layout_steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step by step" }
         }
       }
     },
@@ -1654,6 +1734,46 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Scale ingredient amounts" }
+        }
+      }
+    },
+    "cook_mode_step_back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Back" }
+        }
+      }
+    },
+    "cook_mode_step_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Done" }
+        }
+      }
+    },
+    "cook_mode_step_ingredients" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "For this step" }
+        }
+      }
+    },
+    "cook_mode_step_next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Next" }
+        }
+      }
+    },
+    "cook_mode_step_progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$lld of %2$lld" }
         }
       }
     },

@@ -5,31 +5,99 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.plusmobileapps.chefmate.cook.ui.CookModeTestTags
 
 /**
- * Robot for Cook Mode. Lookups are scoped to the Cook Mode screen so text on the screen behind it
- * (recipe detail) never satisfies a matcher.
+ * Robot for cook mode, including the step-by-step guided walkthrough and its Done screen.
  *
  * Construct via [cookMode] from inside a `runComposeUiTest { … }` block.
  */
 @OptIn(ExperimentalTestApi::class)
 class CookModeRobot(private val test: ComposeUiTest) {
 
-    private val onScreen = hasAnyAncestor(hasTestTag(CookModeTestTags.SCREEN))
+    private val onScreen = hasTestTag(CookModeTestTags.SCREEN)
+
+    private fun tagged(tag: String) = hasTestTag(tag) and hasAnyAncestor(onScreen)
+
+    fun awaitDisplayed(): CookModeRobot = apply { test.waitUntilExactlyOneExists(onScreen) }
+
+    fun awaitDismissed(): CookModeRobot = apply { test.waitUntilDoesNotExist(onScreen) }
+
+    /** Picks a layout by its menu label, e.g. `Step by step`. */
+    fun selectLayout(label: String): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.LAYOUT_MENU)).performClick()
+        test.onNode(hasText(label)).performClick()
+    }
+
+    /** Opens the layout menu and asserts it has no [label] option. Leaves the menu open. */
+    fun assertLayoutNotOffered(label: String): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.LAYOUT_MENU)).performClick()
+        test.onNode(hasText(label)).assertDoesNotExist()
+    }
+
+    /** Asserts the walkthrough's progress label, e.g. `Step 3 of 4`. */
+    fun assertStepProgress(text: String): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(tagged(CookModeTestTags.STEP_PROGRESS) and hasText(text))
+        test.onNode(tagged(CookModeTestTags.STEP_PROGRESS)).assertTextEquals(text)
+    }
+
+    /** Asserts the current step card lists the ingredient [text] (as rendered, e.g. scaled). */
+    fun assertStepIngredient(text: String): CookModeRobot = apply {
+        test
+            .onNode(hasText(text) and hasAnyAncestor(hasTestTag(CookModeTestTags.STEP_INGREDIENTS)))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    /** Taps the ingredient [text] on the step card, striking it out (or back in). */
+    fun tapStepIngredient(text: String): CookModeRobot = apply {
+        test
+            .onNode(hasText(text) and hasAnyAncestor(hasTestTag(CookModeTestTags.STEP_INGREDIENTS)))
+            .performScrollTo()
+            .performClick()
+    }
+
+    fun tapNext(): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.STEP_NEXT)).performClick()
+    }
+
+    fun tapBack(): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.STEP_BACK)).performClick()
+    }
+
+    fun awaitDoneScreen(): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(tagged(CookModeTestTags.DONE))
+    }
+
+    /** Done screen: taps the star giving [stars] stars. */
+    fun rate(stars: Int): CookModeRobot = apply {
+        test
+            .onNode(hasContentDescription("$stars stars") and hasAnyAncestor(onScreen))
+            .performClick()
+    }
+
+    /** Done screen: finishes the active recipe. */
+    fun tapFinish(): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.DONE_FINISH)).performScrollTo().performClick()
+    }
+
+    /** Closes cook mode without finishing, keeping the recipe's progress. */
+    fun close(): CookModeRobot = apply {
+        test.onNode(hasContentDescription("Close") and hasAnyAncestor(onScreen)).performClick()
+    }
 
     private fun runningTimer(label: String) =
-        hasTestTag(CookModeTestTags.RUNNING_TIMER) and hasText(label, substring = true) and onScreen
-
-    fun awaitDisplayed(): CookModeRobot = apply {
-        test.waitUntilExactlyOneExists(hasTestTag(CookModeTestTags.SCREEN))
-    }
+        tagged(CookModeTestTags.RUNNING_TIMER) and hasText(label, substring = true)
 
     /**
      * Taps the timer chip for [duration] (as written in the step, e.g. "45 minutes"). On a phone in
@@ -39,15 +107,11 @@ class CookModeRobot(private val test: ComposeUiTest) {
         val directionsTab =
             SemanticsMatcher.keyIsDefined(SemanticsProperties.Role) and
                 hasText("Directions") and
-                onScreen
-        test
-            .onAllNodes(directionsTab)
-            .fetchSemanticsNodes()
-            .takeIf { it.isNotEmpty() }
-            ?.let {
-                test.onNode(directionsTab).performClick()
-            }
-        val chip = hasTestTag(CookModeTestTags.STEP_TIMER) and hasText(duration) and onScreen
+                hasAnyAncestor(onScreen)
+        if (test.onAllNodes(directionsTab).fetchSemanticsNodes().isNotEmpty()) {
+            test.onNode(directionsTab).performClick()
+        }
+        val chip = tagged(CookModeTestTags.STEP_TIMER) and hasText(duration)
         test.waitUntilExactlyOneExists(chip)
         test.onNode(chip).performClick()
     }
@@ -85,7 +149,7 @@ class CookModeRobot(private val test: ComposeUiTest) {
     }
 
     fun assertNoRunningTimers(): CookModeRobot = apply {
-        test.waitUntilDoesNotExist(hasTestTag(CookModeTestTags.RUNNING_TIMER) and onScreen)
+        test.waitUntilDoesNotExist(tagged(CookModeTestTags.RUNNING_TIMER))
     }
 }
 

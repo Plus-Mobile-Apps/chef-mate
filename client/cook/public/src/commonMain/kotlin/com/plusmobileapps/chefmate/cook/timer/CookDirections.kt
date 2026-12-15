@@ -1,7 +1,7 @@
 package com.plusmobileapps.chefmate.cook.timer
 
+import com.plusmobileapps.chefmate.cook.cookModeLines
 import com.plusmobileapps.chefmate.recipe.data.IngredientSection
-import com.plusmobileapps.chefmate.ui.text.withoutLineBreakTags
 
 /**
  * How Cook Mode splits a recipe's directions into lines. Shared by the Compose screen, the SwiftUI
@@ -10,11 +10,10 @@ import com.plusmobileapps.chefmate.ui.text.withoutLineBreakTags
  */
 object CookDirections {
     /**
-     * Display lines of [directions], dropping blanks and stray `<br>` tags from older builds (see
-     * [withoutLineBreakTags]).
+     * Display lines of [directions]: [cookModeLines], so a timer's line index is also the
+     * step-by-step walkthrough's step index.
      */
-    fun lines(directions: String): List<String> =
-        directions.withoutLineBreakTags().split("\n").filter { it.isNotBlank() }
+    fun lines(directions: String): List<String> = cookModeLines(directions)
 
     /**
      * 1-based step number of line [index] in [lines]; section headers ("For the sauce:") don't

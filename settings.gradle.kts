@@ -224,6 +224,8 @@ include(":client:root:impl")
 
 include(":client:root:public")
 
+include(":client:screenshot-mode")
+
 include(":client:settings:impl")
 
 include(":client:settings:impl-robots")

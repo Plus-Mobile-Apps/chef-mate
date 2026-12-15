@@ -8,7 +8,6 @@ import com.plusmobileapps.chefmate.review.InAppReviewService
 import com.plusmobileapps.chefmate.root.DeepLink
 import com.plusmobileapps.chefmate.root.RootBloc
 import com.plusmobileapps.chefmate.screenshot.IosScreenshotApplicationComponent
-import com.plusmobileapps.chefmate.screenshot.ScreenshotSeeder
 import com.plusmobileapps.chefmate.toast.ToastService
 import dev.zacsweers.metro.createGraphFactory
 import kotlin.experimental.ExperimentalNativeApi
@@ -103,7 +102,7 @@ object RootBlocProvider {
                     .create(application)
                     // Seeding only touches the in-memory database and fakes, so blocking launch
                     // for it is quick, and the first frame is already populated.
-                    .also { graph -> runBlocking { ScreenshotSeeder.seed(graph) } }
+                    .also { graph -> runBlocking { graph.seed() } }
             } else {
                 createGraphFactory<IosApplicationComponent.Factory>().create(application)
             }

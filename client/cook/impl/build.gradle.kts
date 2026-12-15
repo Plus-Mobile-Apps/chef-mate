@@ -31,6 +31,7 @@ kotlin {
             implementation(projects.client.featureflag.testing)
             implementation(projects.client.subscription.testing)
             implementation(projects.client.review.testing)
+            implementation(projects.client.util.testing)
         }
     }
 }
@@ -39,4 +40,5 @@ plusLibrary {
     namespace = "com.plusmobileapps.chefmate.cook.impl"
     enableDi = true
     enableTesting = true
+    enableDatabaseTesting = true
 }

@@ -239,20 +239,11 @@ kotlin {
             implementation(libs.bugsnag.kmp)
             implementation(libs.kermit.bugsnag)
 
-            // Screenshot mode (IosScreenshotApplicationComponent): fakes + an in-memory database
-            // for the fastlane `snapshot` UI tests. Only reachable in debug binaries.
+            // Screenshot mode (IosScreenshotApplicationComponent): the shared fakes and seeder +
+            // an in-memory database for the fastlane `snapshot` UI tests. Only reachable in debug
+            // binaries.
+            implementation(projects.client.screenshotMode)
             implementation(projects.client.database.testing)
-            implementation(projects.client.auth.data.testing)
-            implementation(projects.client.family.data.testing)
-            implementation(projects.client.featureflag.testing)
-            implementation(projects.client.subscription.testing)
-            implementation(projects.client.releasenotes.testing)
-            implementation(projects.client.recipebook.data.testing)
-            implementation(projects.client.grocery.data.testing)
-            implementation(libs.supabase.postgrest)
-            implementation(libs.supabase.realtime)
-            implementation(libs.supabase.storage)
-            implementation(libs.supabase.functions)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -267,6 +258,7 @@ kotlin {
             implementation(projects.client.browser.implRobots)
             implementation(projects.client.featureflag.testing)
             implementation(projects.client.subscription.testing)
+            implementation(projects.client.review.testing)
             implementation(projects.client.recipe.categories.implRobots)
             implementation(projects.client.grocery.autocomplete.implRobots)
             implementation(projects.client.grocery.categoryRules.implRobots)
@@ -349,6 +341,11 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
     }
+    sourceSets {
+        // The recipe photos screenshot mode seeds (src/androidDebug/.../ScreenshotMode.kt), shared
+        // with the iOS screenshot fixtures. Debug builds only.
+        getByName("debug") { assets.directories.add("../../iosApp/iosApp/ScreenshotFixtures") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -359,6 +356,10 @@ dependencies {
     add("kspAndroid", libs.androidx.appfunctions.compiler)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4.android)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // Screenshot mode (AndroidScreenshotApplicationComponent, src/androidDebug): the shared fakes
+    // and seeder for `fastlane android screenshots`. Debug only, so release builds never ship them.
+    debugImplementation(projects.client.screenshotMode)
+    debugImplementation(libs.sqldelight.drivers.android)
 }
 
 // The app module aggregates every @AppFunction into the XML schema the platform indexes.

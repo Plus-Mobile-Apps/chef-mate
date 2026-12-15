@@ -67,7 +67,7 @@ class RecipeDetailRobot(private val test: ComposeUiTest) {
             .performClick()
     }
 
-    /** Taps the Cook Mode button, opening Cook Mode on this recipe. */
+    /** Taps the Cook Mode button, opening cook mode on this recipe. */
     fun tapCookMode(): RecipeDetailRobot = apply {
         test
             .onNode(hasTestTag(RecipeDetailTestTags.COOK_MODE_BUTTON) and hasAnyAncestor(onScreen))

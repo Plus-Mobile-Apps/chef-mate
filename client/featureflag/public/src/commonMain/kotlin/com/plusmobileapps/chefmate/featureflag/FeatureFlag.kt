@@ -78,6 +78,15 @@ object FeatureFlagRegistry {
             description = "Let families share recipe books, managed from Manage Family.",
         )
 
+    object CookModeSteps :
+        BooleanFlag(
+            key = "cook_mode_steps",
+            defaultValue = false,
+            description =
+                "Offer the step-by-step layout (one step at a time, with a Done screen) in Cook " +
+                    "Mode's layout picker.",
+        )
+
     val all: List<FeatureFlag<*>> =
         listOf(
             CookModeV2,
@@ -88,5 +97,6 @@ object FeatureFlagRegistry {
             FamilyMealPlans,
             FamilyGroceryLists,
             FamilyRecipeBooks,
+            CookModeSteps,
         )
 }

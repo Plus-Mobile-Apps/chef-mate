@@ -4,6 +4,7 @@ import com.plusmobileapps.chefmate.BlocContext
 import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
+import com.plusmobileapps.chefmate.cook.cookModeLines
 import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.di.AppScope
 import com.plusmobileapps.chefmate.di.CoachMarkId
@@ -13,7 +14,9 @@ import com.plusmobileapps.chefmate.mapState
 import com.plusmobileapps.metro.extensions.assistedfactory.ContributesAssistedFactory
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.StateFlow
 
 @AssistedInject
@@ -35,7 +38,11 @@ class CookModeBlocImpl(
 
     override val state: StateFlow<CookModeBloc.Model> =
         viewModel.state.mapState { vm ->
-            val active = vm.cookingRecipes.firstOrNull { it.id == vm.activeRecipeId }
+            val active = vm.activeRecipe
+            val ingredientLines = active?.let { cookModeLines(it.ingredients) }.orEmpty()
+            val directionSteps = active?.let { cookModeLines(it.directions) }.orEmpty()
+            // A recipe edited mid-cook can have fewer lines than the saved progress points at.
+            val currentStep = vm.progress.currentStep.coerceIn(0, directionSteps.size)
             CookModeBloc.Model(
                 isLoading = vm.isLoading,
                 activeRecipe = active,
@@ -50,7 +57,18 @@ class CookModeBlocImpl(
                             )
                         }
                         .toImmutableList(),
-                layoutMode = vm.layoutMode,
+                // With the flag off, a saved step-by-step choice shows as split but stays saved,
+                // so it comes back if the flag is turned on again.
+                layoutMode =
+                    if (!vm.stepsEnabled && vm.layoutMode == CookModeBloc.LayoutMode.Steps) {
+                        CookModeBloc.LayoutMode.Split
+                    } else {
+                        vm.layoutMode
+                    },
+                layoutModes =
+                    CookModeBloc.LayoutMode.entries
+                        .filter { vm.stepsEnabled || it != CookModeBloc.LayoutMode.Steps }
+                        .toImmutableList(),
                 keepScreenOn = vm.keepScreenOn,
                 textScale = vm.textScale,
                 canIncreaseTextSize =
@@ -64,6 +82,18 @@ class CookModeBlocImpl(
                 isSubscribed = vm.isSubscribed,
                 showPremiumRequiredDialog = vm.showPremiumRequiredDialog,
                 timers = vm.timers.toImmutableList(),
+                ingredientLines = ingredientLines.toImmutableList(),
+                directionSteps = directionSteps.toImmutableList(),
+                crossedOutIngredients =
+                    vm.progress.crossedOutIngredients
+                        .filter { it in ingredientLines.indices }
+                        .toImmutableSet(),
+                currentStep = currentStep,
+                currentStepIngredients =
+                    directionSteps.getOrNull(currentStep)?.let { step ->
+                        StepIngredientMatcher.match(step, ingredientLines).toImmutableList()
+                    } ?: persistentListOf(),
+                isNoteSaved = vm.isNoteSaved,
             )
         }
 
@@ -114,6 +144,35 @@ class CookModeBlocImpl(
     override fun onLayoutToggled() {
         viewModel.dismissCoachMark(CoachMarkId.COOK_MODE_LAYOUT)
         viewModel.toggleLayout()
+    }
+
+    override fun onLayoutModeSelected(mode: CookModeBloc.LayoutMode) {
+        viewModel.dismissCoachMark(CoachMarkId.COOK_MODE_LAYOUT)
+        viewModel.setLayoutMode(mode)
+    }
+
+    override fun onIngredientToggled(index: Int) {
+        viewModel.toggleIngredient(index)
+    }
+
+    override fun onNextStepClicked() {
+        viewModel.nextStep()
+    }
+
+    override fun onPreviousStepClicked() {
+        viewModel.previousStep()
+    }
+
+    override fun onFinishRecipeClicked() {
+        viewModel.finishActiveRecipe { output.onNext(CookModeBloc.Output.Finished) }
+    }
+
+    override fun onRatingChanged(stars: Int) {
+        viewModel.setRating(stars)
+    }
+
+    override fun onNoteSaved(note: String) {
+        viewModel.saveNote(note)
     }
 
     override fun onKeepScreenOnToggled() {
