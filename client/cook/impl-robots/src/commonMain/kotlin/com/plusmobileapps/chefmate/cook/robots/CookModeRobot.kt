@@ -36,6 +36,12 @@ class CookModeRobot(private val test: ComposeUiTest) {
         test.onNode(hasText(label)).performClick()
     }
 
+    /** Opens the layout menu and asserts it has no [label] option. Leaves the menu open. */
+    fun assertLayoutNotOffered(label: String): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.LAYOUT_MENU)).performClick()
+        test.onNode(hasText(label)).assertDoesNotExist()
+    }
+
     /** Asserts the walkthrough's progress label, e.g. `Step 3 of 4`. */
     fun assertStepProgress(text: String): CookModeRobot = apply {
         test.waitUntilExactlyOneExists(tagged(CookModeTestTags.STEP_PROGRESS) and hasText(text))

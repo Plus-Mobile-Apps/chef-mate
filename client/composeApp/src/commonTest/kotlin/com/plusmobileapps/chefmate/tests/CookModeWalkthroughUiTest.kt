@@ -2,6 +2,8 @@ package com.plusmobileapps.chefmate.tests
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import com.plusmobileapps.chefmate.cook.robots.cookMode
+import com.plusmobileapps.chefmate.di.TestApplicationComponent
+import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
 import com.plusmobileapps.chefmate.fixtures.TestRecipes
 import com.plusmobileapps.chefmate.harness.runRootBlocTest
 import com.plusmobileapps.chefmate.recipe.core.robots.recipeDetail
@@ -16,8 +18,8 @@ import kotlin.test.Test
 class CookModeWalkthroughUiTest {
 
     @Test
-    fun step_card_lists_the_ingredients_the_step_mentions() = runRootBlocTest {
-        openCookMode()
+    fun step_card_lists_the_ingredients_the_step_mentions() = runRootBlocTest { component ->
+        openCookMode(component)
         cookMode()
             .selectLayout("Step by step")
             .assertStepProgress("Step 1 of 4")
@@ -32,8 +34,8 @@ class CookModeWalkthroughUiTest {
     }
 
     @Test
-    fun reopening_cook_mode_resumes_at_the_saved_step() = runRootBlocTest {
-        openCookMode()
+    fun reopening_cook_mode_resumes_at_the_saved_step() = runRootBlocTest { component ->
+        openCookMode(component)
         cookMode()
             .selectLayout("Step by step")
             .tapNext()
@@ -47,8 +49,8 @@ class CookModeWalkthroughUiTest {
     }
 
     @Test
-    fun finishing_from_the_done_screen_closes_cook_mode() = runRootBlocTest {
-        openCookMode()
+    fun finishing_from_the_done_screen_closes_cook_mode() = runRootBlocTest { component ->
+        openCookMode(component)
         cookMode()
             .selectLayout("Step by step")
             .tapNext()
@@ -63,7 +65,17 @@ class CookModeWalkthroughUiTest {
         recipeDetail().awaitDisplayed()
     }
 
-    private fun androidx.compose.ui.test.ComposeUiTest.openCookMode() {
+    @Test
+    fun step_by_step_is_not_offered_when_the_flag_is_off() = runRootBlocTest { component ->
+        openCookMode(component, stepsEnabled = false)
+        cookMode().assertLayoutNotOffered("Step by step")
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.openCookMode(
+        component: TestApplicationComponent,
+        stepsEnabled: Boolean = true,
+    ) {
+        component.testFeatureFlags.set(FeatureFlagRegistry.CookModeSteps, stepsEnabled)
         recipeList().clickRecipe(TestRecipes.fullyPopulated.title)
         recipeDetail().awaitDisplayed().tapCookMode()
         cookMode().awaitDisplayed()

@@ -316,6 +316,7 @@ internal val CookModeBloc.LayoutMode.icon: ImageVector
 @Composable
 private fun CookModeLayoutButton(
     layoutMode: CookModeBloc.LayoutMode,
+    layoutModes: List<CookModeBloc.LayoutMode>,
     onLayoutModeSelected: (CookModeBloc.LayoutMode) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -330,7 +331,7 @@ private fun CookModeLayoutButton(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            CookModeBloc.LayoutMode.entries
+            layoutModes
                 .filter { it != layoutMode }
                 .forEach { mode ->
                     DropdownMenuItem(
@@ -446,6 +447,7 @@ private fun CookModeTabletLayout(
                             ) {
                                 CookModeLayoutButton(
                                     layoutMode = state.layoutMode,
+                                    layoutModes = state.layoutModes,
                                     onLayoutModeSelected = bloc::onLayoutModeSelected,
                                 )
                             }
@@ -725,7 +727,7 @@ private fun CookModeOverflowMenu(
                     bloc.onKeepScreenOnToggled()
                 },
             )
-            CookModeBloc.LayoutMode.entries
+            state.layoutModes
                 .filter { it != state.layoutMode }
                 .forEach { mode ->
                     DropdownMenuItem(

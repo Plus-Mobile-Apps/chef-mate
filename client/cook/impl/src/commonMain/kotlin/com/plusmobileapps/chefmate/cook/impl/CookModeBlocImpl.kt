@@ -56,7 +56,18 @@ class CookModeBlocImpl(
                             )
                         }
                         .toImmutableList(),
-                layoutMode = vm.layoutMode,
+                // With the flag off, a saved step-by-step choice shows as split but stays saved,
+                // so it comes back if the flag is turned on again.
+                layoutMode =
+                    if (!vm.stepsEnabled && vm.layoutMode == CookModeBloc.LayoutMode.Steps) {
+                        CookModeBloc.LayoutMode.Split
+                    } else {
+                        vm.layoutMode
+                    },
+                layoutModes =
+                    CookModeBloc.LayoutMode.entries
+                        .filter { vm.stepsEnabled || it != CookModeBloc.LayoutMode.Steps }
+                        .toImmutableList(),
                 keepScreenOn = vm.keepScreenOn,
                 textScale = vm.textScale,
                 canIncreaseTextSize =
