@@ -21,6 +21,7 @@
 		854859222F9B4505001123A9 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 854859182F9B4505001123A9 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B7E9C9113F8FBD3BF7F3AFFC /* GroceryItemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6706F1DC1D7DE83A34FB8DCD /* GroceryItemsView.swift */; };
 		CF419526CBA2B9512C25EB14 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C9D044ECA48AE60D90F4FCE2 /* Assets.xcassets */; };
+		C0C0710000000000000000AC /* CookTimerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0C0710000000000000000A2 /* CookTimerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -45,6 +46,13 @@
 			remoteGlobalIDString = 5342D87862510584B561D3EB;
 			remoteInfo = iosApp;
 		};
+		C0C0710000000000000000AD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CDB0B4ADAA143F5F0B669BBA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0C0710000000000000000A1;
+			remoteInfo = CookTimerWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -66,6 +74,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				854859222F9B4505001123A9 /* ShareExtension.appex in Embed Foundation Extensions */,
+				C0C0710000000000000000AC /* CookTimerWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -88,6 +97,7 @@
 		C9D044ECA48AE60D90F4FCE2 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E84435B955C3CE5732B9C29B /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000001 /* iosAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0C0710000000000000000A2 /* CookTimerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CookTimerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -104,6 +114,13 @@
 				Info.plist,
 			);
 			target = 5342D87862510584B561D3EB /* iosApp */;
+		};
+		C0C0710000000000000000A5 /* Exceptions for "CookTimerWidget" folder in "CookTimerWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C0C0710000000000000000A1 /* CookTimerWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -134,6 +151,19 @@
 			path = iosAppUITests;
 			sourceTree = "<group>";
 		};
+		C0C0710000000000000000A3 /* CookTimerWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C0C0710000000000000000A5 /* Exceptions for "CookTimerWidget" folder in "CookTimerWidget" target */,
+			);
+			path = CookTimerWidget;
+			sourceTree = "<group>";
+		};
+		C0C0710000000000000000A4 /* CookTimerShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CookTimerShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -162,6 +192,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1C0FFEE0000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0C0710000000000000000A7 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -201,6 +238,7 @@
 			children = (
 				A54AB85DFC2E74BAA712FE7C /* Chef Mate.app */,
 				854859182F9B4505001123A9 /* ShareExtension.appex */,
+				C0C0710000000000000000A2 /* CookTimerWidget.appex */,
 				A1C0FFEE0000000000000001 /* iosAppUITests.xctest */,
 				8725AFBF3A257499229E57E1 /* ChefMateWatch.app */,
 			);
@@ -213,6 +251,8 @@
 				847E4258837F74B255B86409 /* Configuration */,
 				F940F28EAB4E596F4D32FBD2 /* iosApp */,
 				854859192F9B4505001123A9 /* ShareExtension */,
+				C0C0710000000000000000A3 /* CookTimerWidget */,
+				C0C0710000000000000000A4 /* CookTimerShared */,
 				2CB41F1E2ADF003F3F88F01A /* Products */,
 				1529A7F27D2B97A5C4E2D981 /* Frameworks */,
 				A1C0FFEE0000000000000002 /* iosAppUITests */,
@@ -247,9 +287,11 @@
 			dependencies = (
 				854859212F9B4505001123A9 /* PBXTargetDependency */,
 				92B7C6F101FB51CF207A4588 /* PBXTargetDependency */,
+				C0C0710000000000000000AE /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F940F28EAB4E596F4D32FBD2 /* iosApp */,
+				C0C0710000000000000000A4 /* CookTimerShared */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
@@ -318,6 +360,27 @@
 			productReference = A1C0FFEE0000000000000001 /* iosAppUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		C0C0710000000000000000A1 /* CookTimerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0C0710000000000000000AB /* Build configuration list for PBXNativeTarget "CookTimerWidget" */;
+			buildPhases = (
+				C0C0710000000000000000A6 /* Sources */,
+				C0C0710000000000000000A7 /* Frameworks */,
+				C0C0710000000000000000A8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0C0710000000000000000A3 /* CookTimerWidget */,
+				C0C0710000000000000000A4 /* CookTimerShared */,
+			);
+			name = CookTimerWidget;
+			productName = CookTimerWidget;
+			productReference = C0C0710000000000000000A2 /* CookTimerWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -332,6 +395,9 @@
 						CreatedOnToolsVersion = 16.2;
 					};
 					854859172F9B4505001123A9 = {
+						CreatedOnToolsVersion = 26.4;
+					};
+					C0C0710000000000000000A1 = {
 						CreatedOnToolsVersion = 26.4;
 					};
 					A1C0FFEE0000000000000008 = {
@@ -359,6 +425,7 @@
 			targets = (
 				5342D87862510584B561D3EB /* iosApp */,
 				854859172F9B4505001123A9 /* ShareExtension */,
+				C0C0710000000000000000A1 /* CookTimerWidget */,
 				A1C0FFEE0000000000000008 /* iosAppUITests */,
 				CBF9AFC8E8726D886BBB926C /* ChefMateWatch */,
 			);
@@ -389,6 +456,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1C0FFEE0000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0C0710000000000000000A8 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -456,6 +530,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0C0710000000000000000A6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -474,6 +555,11 @@
 			isa = PBXTargetDependency;
 			target = 5342D87862510584B561D3EB /* iosApp */;
 			targetProxy = A1C0FFEE0000000000000003 /* PBXContainerItemProxy */;
+		};
+		C0C0710000000000000000AE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0C0710000000000000000A1 /* CookTimerWidget */;
+			targetProxy = C0C0710000000000000000AD /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -843,6 +929,72 @@
 			};
 			name = Release;
 		};
+		C0C0710000000000000000A9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 847E4258837F74B255B86409 /* Configuration */;
+			baseConfigurationReferenceRelativePath = Config.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = Y89258SF5P;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CookTimerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Chef Mate Timers";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.plusmobileapps.chefmate.ChefMate.CookTimerWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C0C0710000000000000000AA /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 847E4258837F74B255B86409 /* Configuration */;
+			baseConfigurationReferenceRelativePath = Config.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y89258SF5P;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CookTimerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Chef Mate Timers";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.plusmobileapps.chefmate.ChefMate.CookTimerWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "match AppStore com.plusmobileapps.chefmate.ChefMate.CookTimerWidget";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -887,6 +1039,15 @@
 			buildConfigurations = (
 				A1C0FFEE0000000000000009 /* Debug */,
 				A1C0FFEE000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0C0710000000000000000AB /* Build configuration list for PBXNativeTarget "CookTimerWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0C0710000000000000000A9 /* Debug */,
+				C0C0710000000000000000AA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

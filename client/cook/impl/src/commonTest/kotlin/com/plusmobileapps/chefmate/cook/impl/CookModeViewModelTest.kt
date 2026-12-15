@@ -5,6 +5,9 @@ package com.plusmobileapps.chefmate.cook.impl
 
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.data.CookingProgress
+import com.plusmobileapps.chefmate.cook.impl.timer.CookTimerRepositoryImpl
+import com.plusmobileapps.chefmate.cook.impl.timer.FakeCookTimerAlarmScheduler
+import com.plusmobileapps.chefmate.cook.timer.StepDurationParser
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -38,6 +41,14 @@ class CookModeViewModelTest {
     private val inAppReviewService = FakeInAppReviewService()
     private val textSettings = MapSettings()
     private val textPreferences = CookTextPreferencesRepository(textSettings)
+    private val timerScheduler = FakeCookTimerAlarmScheduler()
+    private val timerRepository =
+        CookTimerRepositoryImpl(
+            settings = MapSettings(),
+            dateTimeUtil = FakeDateTimeUtil(),
+            alarmScheduler = timerScheduler,
+            mainContext = UnconfinedTestDispatcher(),
+        )
     private val cloudDetector = FakeStepIngredientDetector()
     private val onDeviceDetector = FakeOnDeviceStepIngredientDetector()
 
@@ -60,6 +71,7 @@ class CookModeViewModelTest {
             featureFlags = featureFlags,
             subscriptionRepository = subscriptionRepository,
             inAppReviewService = inAppReviewService,
+            timerRepository = timerRepository,
             aiStepIngredients = AiStepIngredients(onDeviceDetector, cloudDetector, MapSettings()),
         )
 
@@ -280,6 +292,87 @@ class CookModeViewModelTest {
 
         controller.hasSeen(CoachMarkId.COOK_MODE_LAYOUT) shouldBe false
         vm.state.value.activeCoachMark shouldBe CoachMarkId.COOK_MODE_KEEP_SCREEN_ON
+    }
+
+    private fun startCooking(recipe: Recipe): CookModeViewModel {
+        recipes.value = listOf(recipe)
+        recipeIds.value = listOf(recipe.id)
+        return createViewModel()
+    }
+
+    private val timerRecipe =
+        Recipe.Sample.copy(
+            id = 1L,
+            title = "Lasagna",
+            directions = "For the sauce:\nSimmer 10 minutes.\nBake 25 minutes.",
+        )
+
+    @Test
+    fun When_step_timer_tapped_Then_timer_runs_with_step_number_and_shows_in_state() {
+        val vm = startCooking(timerRecipe)
+        val bake = StepDurationParser.parse("Bake 25 minutes.").single()
+
+        vm.onStepTimer(stepIndex = 2, duration = bake)
+
+        val timer = vm.state.value.timers.single()
+        timer.recipeTitle shouldBe "Lasagna"
+        // The "For the sauce:" header isn't a step.
+        timer.stepNumber shouldBe 2
+        timer.isPaused shouldBe false
+        timerScheduler.scheduled.keys shouldBe setOf(timer.id)
+    }
+
+    @Test
+    fun When_step_timer_tapped_again_Then_paused() {
+        val vm = startCooking(timerRecipe)
+        val bake = StepDurationParser.parse("Bake 25 minutes.").single()
+
+        vm.onStepTimer(stepIndex = 2, duration = bake)
+        vm.onStepTimer(stepIndex = 2, duration = bake)
+
+        vm.state.value.timers.single().isPaused shouldBe true
+    }
+
+    @Test
+    fun When_recipe_switched_Then_timers_keep_running() {
+        val other = Recipe.Sample.copy(id = 2L, title = "Bread")
+        recipes.value = listOf(timerRecipe, other)
+        recipeIds.value = listOf(1L, 2L)
+        val vm = createViewModel()
+        vm.onStepTimer(2, StepDurationParser.parse("Bake 25 minutes.").single())
+
+        recipeIds.value = listOf(2L, 1L)
+
+        vm.state.value.activeRecipeId shouldBe 2L
+        vm.state.value.timers.single().recipeId shouldBe 1L
+    }
+
+    @Test
+    fun When_cooking_finished_Then_timers_cleared() {
+        val vm = startCooking(timerRecipe)
+        vm.onStepTimer(2, StepDurationParser.parse("Bake 25 minutes.").single())
+
+        vm.finishCooking {}
+
+        vm.state.value.timers.size shouldBe 0
+        timerScheduler.scheduled.size shouldBe 0
+    }
+
+    @Test
+    fun When_one_recipe_finished_Then_only_its_timers_cleared() {
+        val other = Recipe.Sample.copy(id = 2L, title = "Bread", directions = "Rise 1 hour.")
+        recipes.value = listOf(timerRecipe, other)
+        recipeIds.value = listOf(1L, 2L)
+        val vm = createViewModel()
+        vm.onStepTimer(2, StepDurationParser.parse("Bake 25 minutes.").single())
+        vm.selectRecipe(2L)
+        vm.onStepTimer(0, StepDurationParser.parse("Rise 1 hour.").single())
+        vm.selectRecipe(1L)
+
+        vm.finishActiveRecipe {}
+
+        vm.state.value.timers.single().recipeId shouldBe 2L
+        timerScheduler.scheduled.keys shouldBe setOf(vm.state.value.timers.single().id)
     }
 
     // region Guided walkthrough

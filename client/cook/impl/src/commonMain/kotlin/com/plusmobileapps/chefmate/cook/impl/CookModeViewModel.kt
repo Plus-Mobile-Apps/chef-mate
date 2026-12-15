@@ -6,6 +6,10 @@ import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
 import com.plusmobileapps.chefmate.cook.data.CookingProgress
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
+import com.plusmobileapps.chefmate.cook.timer.CookDirections
+import com.plusmobileapps.chefmate.cook.timer.CookTimer
+import com.plusmobileapps.chefmate.cook.timer.CookTimerRepository
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -52,6 +56,7 @@ class CookModeViewModel(
     featureFlags: FeatureFlags,
     subscriptionRepository: SubscriptionRepository,
     private val inAppReviewService: InAppReviewService,
+    private val timerRepository: CookTimerRepository,
     private val settings: Settings,
     private val dateTimeUtil: DateTimeUtil,
     private val aiStepIngredients: AiStepIngredients,
@@ -79,22 +84,29 @@ class CookModeViewModel(
         combineStates(
             combineStates(
                 combineStates(
-                    combineStates(_state, coachMarkController.activeCoachMark) {
-                        state,
-                        activeCoachMark ->
-                        state.copy(activeCoachMark = activeCoachMark)
+                    combineStates(
+                        combineStates(_state, coachMarkController.activeCoachMark) {
+                            state,
+                            activeCoachMark ->
+                            state.copy(activeCoachMark = activeCoachMark)
+                        },
+                        showAiChat,
+                    ) { state, showChat ->
+                        state.copy(showAiChat = showChat)
                     },
-                    showAiChat,
-                ) { state, showChat ->
-                    state.copy(showAiChat = showChat)
+                    stepsEnabled,
+                ) { state, steps ->
+                    state.copy(stepsEnabled = steps)
                 },
-                stepsEnabled,
-            ) { state, steps ->
-                state.copy(stepsEnabled = steps)
+                isSubscribed,
+            ) { state, subscribed ->
+                state.copy(isSubscribed = subscribed)
             },
-            isSubscribed,
-        ) { state, subscribed ->
-            state.copy(isSubscribed = subscribed)
+            // Timers are app-scoped, so they keep running across recipe chips and after Cook Mode
+            // closes; this screen just shows them.
+            timerRepository.timers,
+        ) { state, timers ->
+            state.copy(timers = timers)
         }
 
     init {
@@ -233,9 +245,40 @@ class CookModeViewModel(
     fun finishCooking(onDone: () -> Unit) {
         scope.launch {
             sessionRepository.stopAll()
+            timerRepository.dismissAll()
             inAppReviewService.onMilestone(ReviewMilestone.CookingFinished)
             onDone()
         }
+    }
+
+    /**
+     * Tap on a step's timer chip: starts a timer for [duration] in direction line [stepIndex] of
+     * the active recipe, or, if that timer already exists, pauses, resumes, or clears it.
+     */
+    fun onStepTimer(stepIndex: Int, duration: StepDuration) {
+        val recipe = _state.value.activeRecipe ?: return
+        val id = CookTimer.idFor(recipe.id, stepIndex, duration)
+        if (timerRepository.timers.value.any { it.id == id }) {
+            timerRepository.toggle(id)
+            return
+        }
+        timerRepository.start(
+            recipeId = recipe.id,
+            recipeTitle = recipe.title,
+            stepIndex = stepIndex,
+            stepNumber =
+                CookDirections.stepNumber(CookDirections.lines(recipe.directions), stepIndex),
+            duration = duration,
+        )
+    }
+
+    /** Tap on a running timer: pause, resume, or clear it once done. */
+    fun toggleTimer(id: String) {
+        timerRepository.toggle(id)
+    }
+
+    fun dismissTimer(id: String) {
+        timerRepository.dismiss(id)
     }
 
     /** Two-state toggle for the native iOS screen: split ↔ stacked, step-by-step → split. */
@@ -290,6 +333,10 @@ class CookModeViewModel(
         val othersCooking = state.cookingRecipes.any { it.id != recipeId }
         scope.launch {
             sessionRepository.stop(listOf(recipeId))
+            // Its timers end with it; other recipes' timers keep running.
+            timerRepository.timers.value
+                .filter { it.recipeId == recipeId }
+                .forEach { timerRepository.dismiss(it.id) }
             if (!othersCooking) {
                 inAppReviewService.onMilestone(ReviewMilestone.CookingFinished)
                 onDone()
@@ -379,6 +426,7 @@ class CookModeViewModel(
         val stepsEnabled: Boolean = false,
         val isSubscribed: Boolean = false,
         val showPremiumRequiredDialog: Boolean = false,
+        val timers: List<CookTimer> = emptyList(),
         val progress: CookingProgress = CookingProgress(),
         val isNoteSaved: Boolean = false,
         /** The AI's per-step ingredients for the active recipe, once it has answered. */

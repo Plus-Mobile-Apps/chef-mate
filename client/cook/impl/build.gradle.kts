@@ -23,7 +23,9 @@ kotlin {
             implementation(libs.multiplatform.settings)
             implementation(compose.components.resources)
         }
+        androidMain.dependencies { implementation(libs.androidx.core.ktx) }
         commonTest.dependencies {
+            implementation(projects.client.util.testing)
             implementation(libs.multiplatform.settings.test)
             implementation(projects.client.recipe.data.testing)
             implementation(projects.client.featureflag.testing)

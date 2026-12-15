@@ -1825,6 +1825,166 @@
         }
       }
     },
+    "cook_timer_action_pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pause" }
+        }
+      }
+    },
+    "cook_timer_action_resume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Resume" }
+        }
+      }
+    },
+    "cook_timer_action_stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Stop" }
+        }
+      }
+    },
+    "cook_timer_add_minute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "+1 min" }
+        }
+      }
+    },
+    "cook_timer_dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Dismiss timer" }
+        }
+      }
+    },
+    "cook_timer_done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Done" }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_allow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Allow" }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Android can hold a timer's alarm back by a minute or more to save battery. Allow alarms for Chef Mate so timers ring the moment they're done." }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_not_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Not now" }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Ring timers on time?" }
+        }
+      }
+    },
+    "cook_timer_notification_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$@: %2$@ is up" }
+        }
+      }
+    },
+    "cook_timer_notification_channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Cook Mode timers" }
+        }
+      }
+    },
+    "cook_timer_notification_paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Paused · %1$@ left" }
+        }
+      }
+    },
+    "cook_timer_notification_running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$@ · %2$@" }
+        }
+      }
+    },
+    "cook_timer_pause" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Pause timer" }
+        }
+      }
+    },
+    "cook_timer_paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Paused" }
+        }
+      }
+    },
+    "cook_timer_resume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Resume timer" }
+        }
+      }
+    },
+    "cook_timer_running_channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Running Cook Mode timers" }
+        }
+      }
+    },
+    "cook_timer_start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Start a %1$@ timer" }
+        }
+      }
+    },
+    "cook_timer_step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$@" }
+        }
+      }
+    },
     "create_recipe" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -52,6 +52,20 @@ object RootBlocProvider {
         private set
 
     /**
+     * Feeds Cook Mode timers to the Swift `CookTimerLiveActivityManager` (Live Activity / Dynamic
+     * Island). Set by [buildRootBloc].
+     */
+    lateinit var cookTimerBridge: CookTimerBridge
+        private set
+
+    /**
+     * Non-throwing view of [cookTimerBridge] for the Cook Mode alarm intents (Stop, +1 min), which
+     * can background-launch the app. Null until [buildRootBloc] has run.
+     */
+    val cookTimerBridgeOrNull: CookTimerBridge?
+        get() = if (::cookTimerBridge.isInitialized) cookTimerBridge else null
+
+    /**
      * Non-throwing view of [watchDataBridge] for callers that may run before the graph is built —
      * e.g. the Siri "add grocery item" App Intent, which can background-launch the app. Null until
      * [buildRootBloc] has run; reading [watchDataBridge] directly in that window would crash.
@@ -115,6 +129,7 @@ object RootBlocProvider {
         inAppReviewService = applicationComponent.inAppReviewService
         whatsNewService = applicationComponent.whatsNewService
         watchDataBridge = applicationComponent.watchDataBridge
+        cookTimerBridge = applicationComponent.cookTimerBridge
         useSwiftUiRedesign = !applicationComponent.betaPreferences.isLegacyUiEnabled.value
         return applicationComponent.rootBlocFactory.create(
             context = DefaultBlocContext(componentContext = componentContext),

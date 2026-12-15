@@ -98,7 +98,7 @@ fun WhatsCookingScreen(
                                     Res.string.whats_cooking_cancel_select
                                 } else {
                                     Res.string.whats_cooking_select
-                                }
+                                },
                             ),
                         tint =
                             if (state.isSelectMode) {

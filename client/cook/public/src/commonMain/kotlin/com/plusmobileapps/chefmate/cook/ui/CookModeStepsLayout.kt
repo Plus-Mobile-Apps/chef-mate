@@ -77,6 +77,7 @@ internal fun StepsLayout(
     bloc: CookModeBloc,
     state: CookModeBloc.Model,
     scale: Double,
+    stepTimers: StepTimers,
     contentPadding: PaddingValues,
 ) {
     val layoutDir = LocalLayoutDirection.current
@@ -95,7 +96,13 @@ internal fun StepsLayout(
         if (state.isDone) {
             DoneContent(bloc = bloc, state = state, modifier = modifier)
         } else {
-            StepContent(bloc = bloc, state = state, scale = scale, modifier = modifier)
+            StepContent(
+                bloc = bloc,
+                state = state,
+                scale = scale,
+                stepTimers = stepTimers,
+                modifier = modifier,
+            )
         }
     }
 }
@@ -105,6 +112,7 @@ private fun StepContent(
     bloc: CookModeBloc,
     state: CookModeBloc.Model,
     scale: Double,
+    stepTimers: StepTimers,
     modifier: Modifier = Modifier,
 ) {
     val dimens = ChefMateTheme.dimens
@@ -149,6 +157,8 @@ private fun StepContent(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag(CookModeTestTags.STEP_TEXT),
             )
+            // Durations in the step ("bake 25 minutes") become tap-to-start timers.
+            StepTimerChips(text = step, stepIndex = state.currentStep, stepTimers = stepTimers)
             if (state.currentStepIngredients.isNotEmpty()) {
                 StepIngredientsCard(state = state, scale = scale, bloc = bloc)
             }
