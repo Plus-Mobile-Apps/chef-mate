@@ -87,6 +87,8 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
 
         override fun onPreviousStepClicked() = Unit
 
+        override fun onStepClicked(index: Int) = Unit
+
         override fun onFinishRecipeClicked() = Unit
 
         override fun onRatingChanged(stars: Int) = Unit

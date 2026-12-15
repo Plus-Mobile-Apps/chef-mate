@@ -68,6 +68,9 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
     /** Step-by-step mode: go back one step (from the Done screen, back to the last step). */
     fun onPreviousStepClicked()
 
+    /** Step-by-step mode: jump straight to the step at [index] (tapped in the step list). */
+    fun onStepClicked(index: Int)
+
     /**
      * Done screen: finish the active recipe only. Other recipes being cooked stay, and the next one
      * becomes active; cook mode closes once none are left.
@@ -102,7 +105,10 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
     enum class LayoutMode {
         Stacked,
         Split,
-        /** Guided walkthrough: one direction step at a time, in big text. */
+        /**
+         * Guided walkthrough: every direction step in a scrolling list, the current one highlighted
+         * with the ingredients it mentions beside it (below it on phones).
+         */
         Steps,
     }
 

@@ -149,6 +149,10 @@ class CookModeBlocImpl(
         viewModel.previousStep()
     }
 
+    override fun onStepClicked(index: Int) {
+        viewModel.goToStep(index)
+    }
+
     override fun onFinishRecipeClicked() {
         viewModel.finishActiveRecipe { output.onNext(CookModeBloc.Output.Finished) }
     }

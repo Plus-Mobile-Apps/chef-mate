@@ -353,6 +353,25 @@ class CookModeViewModelTest {
     }
 
     @Test
+    fun When_step_tapped_in_the_list_Then_jumps_to_it_and_saves() {
+        val vm = cookingStepsRecipe()
+
+        vm.goToStep(2)
+
+        vm.state.value.progress.currentStep shouldBe 2
+        sessionRepository.progress.value[1L]?.currentStep shouldBe 2
+    }
+
+    @Test
+    fun When_step_tapped_past_the_last_step_Then_stops_on_the_last_step_not_done() {
+        val vm = cookingStepsRecipe()
+
+        vm.goToStep(10)
+
+        vm.state.value.progress.currentStep shouldBe 2
+    }
+
+    @Test
     fun When_ingredient_toggled_Then_struck_out_and_saved() {
         val vm = cookingStepsRecipe()
 
