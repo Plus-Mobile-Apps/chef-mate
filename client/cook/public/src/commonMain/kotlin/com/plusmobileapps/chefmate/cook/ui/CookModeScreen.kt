@@ -911,6 +911,7 @@ private fun CookModeBody(
                                 bloc = bloc,
                                 state = state,
                                 scale = scale,
+                                windowSizeClass = windowSizeClass,
                                 contentPadding =
                                     bodyContentPadding(bottomReserve, applyBottomInset),
                             )

@@ -1,20 +1,30 @@
 package com.plusmobileapps.chefmate.cook.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
@@ -26,17 +36,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,33 +68,47 @@ import chefmate.client.cook.public.generated.resources.cook_mode_step_back
 import chefmate.client.cook.public.generated.resources.cook_mode_step_done
 import chefmate.client.cook.public.generated.resources.cook_mode_step_ingredients
 import chefmate.client.cook.public.generated.resources.cook_mode_step_next
+import chefmate.client.cook.public.generated.resources.cook_mode_step_no_ingredients
 import chefmate.client.cook.public.generated.resources.cook_mode_step_progress
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.text.asTextData
 import com.plusmobileapps.chefmate.ui.components.PlusButton
 import com.plusmobileapps.chefmate.ui.components.PlusButtonVariant
 import com.plusmobileapps.chefmate.ui.components.PlusTextField
+import com.plusmobileapps.chefmate.ui.components.WindowSizeClass
 import com.plusmobileapps.chefmate.ui.text.LineMarker
 import com.plusmobileapps.chefmate.ui.text.parseListLine
 import com.plusmobileapps.chefmate.ui.text.toDisplayAnnotatedString
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** Widest the step card grows on tablets, so the big step text keeps a readable line length. */
+/** Widest the phone step list grows, so the step text keeps a readable line length. */
 private val StepsMaxWidth = 720.dp
 
+/** Widest the list + ingredient panel grow together on tablets. */
+private val StepsWideMaxWidth = 1120.dp
+
+/** How much of the previous step stays in view above the current one after scrolling to it. */
+private val PreviousStepPeek = 48.dp
+
+private val StepBadgeSize = 32.dp
+
 /**
- * The guided walkthrough: one direction step at a time in big text, the ingredients that step
- * mentions, Next/Back, and a progress bar. Stepping past the last step shows the Done screen.
+ * The guided walkthrough: every direction step in a vertical list, with the current step
+ * highlighted in big text and Next/Back moving the highlight (and scrolling to it). The ingredients
+ * the current step mentions sit in a panel beside the list on wider screens, and inside the current
+ * step's card on phones. Stepping past the last step shows the Done screen.
  */
 @Composable
 internal fun StepsLayout(
     bloc: CookModeBloc,
     state: CookModeBloc.Model,
     scale: Double,
+    windowSizeClass: WindowSizeClass,
     contentPadding: PaddingValues,
 ) {
     val layoutDir = LocalLayoutDirection.current
+    val isWide = windowSizeClass != WindowSizeClass.COMPACT
     Column(
         modifier =
             Modifier.fillMaxSize()
@@ -91,29 +120,36 @@ internal fun StepsLayout(
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val modifier = Modifier.widthIn(max = StepsMaxWidth).fillMaxWidth().weight(1f)
         if (state.isDone) {
-            DoneContent(bloc = bloc, state = state, modifier = modifier)
+            DoneContent(
+                bloc = bloc,
+                state = state,
+                modifier = Modifier.widthIn(max = StepsMaxWidth).fillMaxWidth().weight(1f),
+            )
         } else {
-            StepContent(bloc = bloc, state = state, scale = scale, modifier = modifier)
+            StepListContent(
+                bloc = bloc,
+                state = state,
+                scale = scale,
+                isWide = isWide,
+                modifier =
+                    Modifier.widthIn(max = if (isWide) StepsWideMaxWidth else StepsMaxWidth)
+                        .fillMaxWidth()
+                        .weight(1f),
+            )
         }
     }
 }
 
 @Composable
-private fun StepContent(
+private fun StepListContent(
     bloc: CookModeBloc,
     state: CookModeBloc.Model,
     scale: Double,
+    isWide: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val dimens = ChefMateTheme.dimens
-    val step = state.directionSteps[state.currentStep]
-    val stepText =
-        remember(step) {
-            // The progress label already numbers the step, so drop the author's own marker.
-            parseListLine(step).copy(marker = LineMarker.None).toDisplayAnnotatedString()
-        }
     Column(modifier = modifier.padding(horizontal = dimens.paddingNormal)) {
         Text(
             text =
@@ -132,29 +168,39 @@ private fun StepContent(
             progress = { (state.currentStep + 1).toFloat() / state.stepCount },
             modifier = Modifier.fillMaxWidth(),
         )
-        Column(
-            modifier =
-                Modifier.weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = dimens.paddingLarge),
-            verticalArrangement = Arrangement.spacedBy(dimens.paddingLarge),
-        ) {
-            Text(
-                text = stepText,
-                style =
-                    cookLineTextStyle(
-                        MaterialTheme.typography.headlineSmall.copy(lineHeight = 36.sp),
-                    ),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag(CookModeTestTags.STEP_TEXT),
-            )
-            if (state.currentStepIngredients.isNotEmpty()) {
-                StepIngredientsCard(state = state, scale = scale, bloc = bloc)
+        if (isWide) {
+            Row(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(dimens.paddingLarge),
+            ) {
+                StepList(
+                    bloc = bloc,
+                    state = state,
+                    scale = scale,
+                    showIngredientsInline = false,
+                    modifier = Modifier.weight(3f).fillMaxHeight(),
+                )
+                StepIngredientsPanel(
+                    bloc = bloc,
+                    state = state,
+                    scale = scale,
+                    // Wraps its content, scrolling only once it outgrows the list's height.
+                    modifier = Modifier.weight(2f).padding(vertical = dimens.paddingNormal),
+                )
             }
+        } else {
+            StepList(
+                bloc = bloc,
+                state = state,
+                scale = scale,
+                showIngredientsInline = true,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = dimens.paddingNormal),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(top = dimens.paddingSmall, bottom = dimens.paddingNormal),
             horizontalArrangement = Arrangement.spacedBy(dimens.paddingNormal),
         ) {
             PlusButton(
@@ -177,33 +223,219 @@ private fun StepContent(
     }
 }
 
-/** The ingredients the current step mentions; tapping one strikes it out, as in the full list. */
+/**
+ * Every step, top to bottom. Whenever the current step changes (Next, Back, or a tap on another
+ * step) the list scrolls it into view, keeping a sliver of the previous step above it for context.
+ */
 @Composable
-private fun StepIngredientsCard(state: CookModeBloc.Model, scale: Double, bloc: CookModeBloc) {
+private fun StepList(
+    bloc: CookModeBloc,
+    state: CookModeBloc.Model,
+    scale: Double,
+    showIngredientsInline: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val dimens = ChefMateTheme.dimens
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = state.currentStep)
+    val peekPx = with(LocalDensity.current) { PreviousStepPeek.roundToPx() }
+    var hasScrolledOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(state.activeRecipe?.id, state.currentStep) {
+        val offset = if (state.currentStep == 0) 0 else -peekPx
+        if (hasScrolledOnce) {
+            listState.animateScrollToItem(state.currentStep, offset)
+        } else {
+            listState.scrollToItem(state.currentStep, offset)
+            hasScrolledOnce = true
+        }
+    }
+    LazyColumn(
+        state = listState,
+        modifier = modifier.testTag(CookModeTestTags.STEP_LIST),
+        contentPadding = PaddingValues(vertical = dimens.paddingNormal),
+        verticalArrangement = Arrangement.spacedBy(dimens.paddingSmall),
+    ) {
+        itemsIndexed(state.directionSteps) { index, step ->
+            val isCurrent = index == state.currentStep
+            StepItem(
+                index = index,
+                step = step,
+                isCurrent = isCurrent,
+                isPast = index < state.currentStep,
+                onClick = { bloc.onStepClicked(index) },
+            ) {
+                if (
+                    isCurrent && showIngredientsInline && state.currentStepIngredients.isNotEmpty()
+                ) {
+                    StepIngredients(
+                        bloc = bloc,
+                        state = state,
+                        scale = scale,
+                        modifier = Modifier.padding(top = dimens.paddingNormal),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One step in the list: a numbered badge (a check once cooked) and the step text. The current step
+ * gets a tinted card and big text; the others stay small and dimmed, and tapping one jumps to it.
+ */
+@Composable
+private fun StepItem(
+    index: Int,
+    step: String,
+    isCurrent: Boolean,
+    isPast: Boolean,
+    onClick: () -> Unit,
+    extraContent: @Composable () -> Unit,
+) {
+    val dimens = ChefMateTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    val stepText =
+        remember(step) {
+            // The badge already numbers the step, so drop the author's own marker.
+            parseListLine(step).copy(marker = LineMarker.None).toDisplayAnnotatedString()
+        }
+    val containerColor by
+        animateColorAsState(if (isCurrent) colors.primaryContainer else Color.Transparent)
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(MaterialTheme.shapes.large)
+                .background(containerColor)
+                .clickable(enabled = !isCurrent, role = Role.Button, onClick = onClick)
+                .padding(dimens.paddingNormal)
+                .animateContentSize(),
+        horizontalArrangement = Arrangement.spacedBy(dimens.paddingNormal),
+    ) {
+        StepBadge(number = index + 1, isCurrent = isCurrent, isPast = isPast)
+        Column(modifier = Modifier.weight(1f)) {
+            if (isCurrent) {
+                Text(
+                    text = stepText,
+                    style =
+                        cookLineTextStyle(
+                            MaterialTheme.typography.headlineSmall.copy(lineHeight = 36.sp),
+                        ),
+                    color = colors.onPrimaryContainer,
+                    modifier = Modifier.testTag(CookModeTestTags.STEP_TEXT),
+                )
+            } else {
+                Text(
+                    text = stepText,
+                    style = cookLineTextStyle(),
+                    color =
+                        if (isPast) colors.onSurfaceVariant.copy(alpha = 0.6f)
+                        else colors.onSurfaceVariant,
+                )
+            }
+            extraContent()
+        }
+    }
+}
+
+@Composable
+private fun StepBadge(number: Int, isCurrent: Boolean, isPast: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier =
+            Modifier.size(StepBadgeSize)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        isCurrent -> colors.primary
+                        else -> colors.surfaceContainerHighest
+                    },
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isPast) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        } else {
+            Text(
+                text = number.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (isCurrent) colors.onPrimary else colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * Tablet/landscape: the current step's ingredients in a panel beside the list, so they stay put
+ * while the list scrolls.
+ */
+@Composable
+private fun StepIngredientsPanel(
+    bloc: CookModeBloc,
+    state: CookModeBloc.Model,
+    scale: Double,
+    modifier: Modifier = Modifier,
+) {
     val dimens = ChefMateTheme.dimens
     Card(
-        modifier = Modifier.fillMaxWidth().testTag(CookModeTestTags.STEP_INGREDIENTS),
+        modifier = modifier,
         colors =
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(
-            modifier = Modifier.padding(dimens.paddingNormal),
-            verticalArrangement = Arrangement.spacedBy(dimens.paddingExtraSmall),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(dimens.paddingNormal),
         ) {
-            Text(
-                text = stringResource(Res.string.cook_mode_step_ingredients),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            state.currentStepIngredients.forEach { index ->
-                IngredientRow(
-                    text = state.ingredientLines[index],
-                    scale = scale,
-                    crossedOut = index in state.crossedOutIngredients,
-                    onClick = { bloc.onIngredientToggled(index) },
-                    textStyle = cookLineTextStyle(MaterialTheme.typography.titleMedium),
+            if (state.currentStepIngredients.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.cook_mode_step_ingredients),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
                 )
+                Text(
+                    text = stringResource(Res.string.cook_mode_step_no_ingredients),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = dimens.paddingSmall),
+                )
+            } else {
+                StepIngredients(bloc = bloc, state = state, scale = scale)
             }
+        }
+    }
+}
+
+/** The ingredients the current step mentions; tapping one strikes it out, as in the full list. */
+@Composable
+private fun StepIngredients(
+    bloc: CookModeBloc,
+    state: CookModeBloc.Model,
+    scale: Double,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().testTag(CookModeTestTags.STEP_INGREDIENTS),
+        verticalArrangement = Arrangement.spacedBy(ChefMateTheme.dimens.paddingExtraSmall),
+    ) {
+        Text(
+            text = stringResource(Res.string.cook_mode_step_ingredients),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        state.currentStepIngredients.forEach { index ->
+            IngredientRow(
+                text = state.ingredientLines[index],
+                scale = scale,
+                crossedOut = index in state.crossedOutIngredients,
+                onClick = { bloc.onIngredientToggled(index) },
+                textStyle = cookLineTextStyle(MaterialTheme.typography.titleMedium),
+            )
         }
     }
 }
