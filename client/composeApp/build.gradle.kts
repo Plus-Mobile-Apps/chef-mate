@@ -239,20 +239,11 @@ kotlin {
             implementation(libs.bugsnag.kmp)
             implementation(libs.kermit.bugsnag)
 
-            // Screenshot mode (IosScreenshotApplicationComponent): fakes + an in-memory database
-            // for the fastlane `snapshot` UI tests. Only reachable in debug binaries.
+            // Screenshot mode (IosScreenshotApplicationComponent): the shared fakes and seeder +
+            // an in-memory database for the fastlane `snapshot` UI tests. Only reachable in debug
+            // binaries.
+            implementation(projects.client.screenshotMode)
             implementation(projects.client.database.testing)
-            implementation(projects.client.auth.data.testing)
-            implementation(projects.client.family.data.testing)
-            implementation(projects.client.featureflag.testing)
-            implementation(projects.client.subscription.testing)
-            implementation(projects.client.releasenotes.testing)
-            implementation(projects.client.recipebook.data.testing)
-            implementation(projects.client.grocery.data.testing)
-            implementation(libs.supabase.postgrest)
-            implementation(libs.supabase.realtime)
-            implementation(libs.supabase.storage)
-            implementation(libs.supabase.functions)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
