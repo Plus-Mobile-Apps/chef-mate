@@ -3,20 +3,20 @@ import ComposeApp
 
 /// The redesigned Cook Mode, mirroring the Android `CookModeScreen`. Presented as a full-screen
 /// cover (see `RootStackModel.modalEntries`). The active recipe's ingredients and directions show in
-/// one of two layouts the BLoC remembers: stacked (one list under pinned headers) or split (swipeable
+/// one of three layouts the BLoC remembers: stacked (one list under pinned headers), split (swipeable
 /// Ingredients / Directions pages on a portrait iPhone, two resizable columns on iPad or in
-/// landscape). A floating glass bar switches between the recipes being cooked and opens What's
+/// landscape) or step by step (one direction at a time, ending on a Done screen). A floating glass bar switches between the recipes being cooked and opens What's
 /// Cooking; in landscape, like the Android compact-height layout, it gives way to a fork-and-knife
 /// toolbar button so the recipe gets the full height.
 ///
-/// Ingredient cross-offs and the highlighted step are screen-local, like on Android: they survive
-/// layout toggles and reset when the active recipe changes.
+/// Ingredient cross-offs and the current step live in the BLoC and are saved with each cooking
+/// session, so they survive switching recipes and reopening cook mode. The highlighted step of the
+/// list layouts is screen-local and resets when the active recipe changes.
 struct CookModeView: View {
     let bloc: CookModeBloc
     @StateObject private var model: ObservedFlow<CookModeBlocModel>
     @State private var showFinishConfirm = false
     @State private var showWhatsCooking = false
-    @State private var crossedOut = Set<Int>()
     @State private var highlightedStep: Int?
     @State private var isLandscape = false
     @SwiftUI.Environment(\.horizontalSizeClass) private var sizeClass
@@ -71,9 +71,8 @@ struct CookModeView: View {
                 Text(ComposeStrings["premium_required_message"])
             }
             .keepScreenOn(state.keepScreenOn)
-            // Switching recipes starts with a clean slate.
+            // Switching recipes clears the highlight; cross-offs and the step are the BLoC's.
             .onChange(of: state.activeRecipe?.id) {
-                crossedOut = []
                 highlightedStep = nil
             }
             .animation(.snappy, value: state.activeCoachMark)
@@ -94,13 +93,16 @@ struct CookModeView: View {
             let lines = CookLines(
                 ingredients: formatter.ingredientLines(recipe: recipe, scale: state.ingredientScale),
                 directions: formatter.directionLines(recipe: recipe),
-                crossedOut: $crossedOut,
+                crossedOut: Set(state.crossedOutIngredients.map(\.intValue)),
+                onIngredientToggled: { bloc.onIngredientToggled(index: Int32($0)) },
                 highlightedStep: $highlightedStep
             )
             Group {
                 switch state.layoutMode {
                 case .stacked:
                     StackedBody(lines: lines)
+                case .steps:
+                    StepsBody(state: state, lines: lines, bloc: bloc)
                 default:
                     if sizeClass == .regular || isLandscape {
                         SplitWideBody(lines: lines)
@@ -252,13 +254,37 @@ struct CookModeView: View {
         }
     }
 
+    /// The layout picker: a submenu of the layouts the bloc offers (step by step only with the
+    /// `cook_mode_steps` flag on), with a checkmark on the current one.
     private func layoutButton(_ state: CookModeBlocModel) -> some View {
-        let isStacked = state.layoutMode == .stacked
-        return Button { bloc.onLayoutToggled() } label: {
-            Label(
-                ComposeStrings[isStacked ? "cook_mode_layout_split" : "cook_mode_layout_stacked"],
-                systemImage: isStacked ? "rectangle.split.2x1" : "list.bullet"
-            )
+        Menu {
+            Picker(
+                ComposeStrings["cook_mode_layout"],
+                selection: Binding(get: { model.current.layoutMode }, set: { bloc.onLayoutModeSelected(mode: $0) })
+            ) {
+                ForEach(state.layoutModes, id: \.self) { mode in
+                    Label(Self.layoutLabel(mode), systemImage: Self.layoutIcon(mode)).tag(mode)
+                }
+            }
+        } label: {
+            Label(ComposeStrings["cook_mode_layout"], systemImage: Self.layoutIcon(state.layoutMode))
+        }
+        .accessibilityIdentifier("cookMode.layout")
+    }
+
+    private static func layoutLabel(_ mode: CookModeBlocLayoutMode) -> String {
+        switch mode {
+        case .stacked: ComposeStrings["cook_mode_layout_stacked"]
+        case .steps: ComposeStrings["cook_mode_layout_steps"]
+        default: ComposeStrings["cook_mode_layout_split"]
+        }
+    }
+
+    private static func layoutIcon(_ mode: CookModeBlocLayoutMode) -> String {
+        switch mode {
+        case .stacked: "list.bullet"
+        case .steps: "rectangle.stack"
+        default: "rectangle.split.2x1"
         }
     }
 }
@@ -266,16 +292,18 @@ struct CookModeView: View {
 // MARK: - Layouts
 
 /// The active recipe's lines plus the screen-local cooking progress, shared by every layout.
-private struct CookLines {
+struct CookLines {
     let ingredients: [RecipeTextLine]
     let directions: [RecipeTextLine]
-    @Binding var crossedOut: Set<Int>
+    /// Indexes into `ingredients` the cook has struck out (the BLoC's, saved per session).
+    let crossedOut: Set<Int>
+    let onIngredientToggled: (Int) -> Void
     @Binding var highlightedStep: Int?
 
     var ingredientRows: some View {
         ForEach(Array(ingredients.enumerated()), id: \.offset) { index, line in
             IngredientLine(line: line, isCrossedOut: crossedOut.contains(index)) {
-                if crossedOut.contains(index) { crossedOut.remove(index) } else { crossedOut.insert(index) }
+                onIngredientToggled(index)
             }
             .modifier(CookLineText())
         }
@@ -327,16 +355,17 @@ extension EnvironmentValues {
     @Entry var cookTextStyle = CookTextStyle()
 }
 
-/// Sizes a recipe line at `scale` × the body text style, so it still follows the system Dynamic
-/// Type setting and only the ingredient and direction lines grow (not headers or the toolbar).
-/// Sub-section headers set their own font, which wins over this one.
-private struct CookLineText: ViewModifier {
+/// Sizes a recipe line at `scale` × `textStyle` (the body style by default), so it still follows
+/// the system Dynamic Type setting and only the ingredient and direction lines grow (not headers or
+/// the toolbar). Sub-section headers set their own font, which wins over this one.
+struct CookLineText: ViewModifier {
+    var textStyle: UIFont.TextStyle = .body
     @SwiftUI.Environment(\.cookTextStyle) private var style
     @SwiftUI.Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func body(content: Content) -> some View {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
-        let base = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).pointSize
+        let base = UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: traits).pointSize
         return content.font(.system(size: base * style.scale, weight: style.bold ? .bold : .regular))
     }
 }
