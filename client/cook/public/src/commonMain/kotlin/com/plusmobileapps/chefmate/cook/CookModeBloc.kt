@@ -10,7 +10,10 @@ import com.plusmobileapps.chefmate.recipe.data.DEFAULT_INGREDIENT_SCALE
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.ComposeScreen
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
 
 interface CookModeBloc : BackClickBloc, ComposeScreen {
@@ -47,7 +50,35 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
     /** Dismiss the "ChefMate Premium required" dialog. */
     fun onPremiumRequiredDismissed()
 
+    /**
+     * Flip between the split and stacked layouts (from step-by-step, back to split). Used by the
+     * native iOS screen's two-state toggle; the Compose screen picks a layout with
+     * [onLayoutModeSelected].
+     */
     fun onLayoutToggled()
+
+    fun onLayoutModeSelected(mode: LayoutMode)
+
+    /** Strike out (or restore) the ingredient line at [index]. Saved with the cooking session. */
+    fun onIngredientToggled(index: Int)
+
+    /** Step-by-step mode: advance to the next step, or from the last step to the Done screen. */
+    fun onNextStepClicked()
+
+    /** Step-by-step mode: go back one step (from the Done screen, back to the last step). */
+    fun onPreviousStepClicked()
+
+    /**
+     * Done screen: finish the active recipe only. Other recipes being cooked stay, and the next one
+     * becomes active; cook mode closes once none are left.
+     */
+    fun onFinishRecipeClicked()
+
+    /** Done screen: rate the active recipe from 1 to 5 stars. */
+    fun onRatingChanged(stars: Int)
+
+    /** Done screen: add [note] to the end of the active recipe's description, dated. */
+    fun onNoteSaved(note: String)
 
     fun onKeepScreenOnToggled()
 
@@ -71,6 +102,8 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
     enum class LayoutMode {
         Stacked,
         Split,
+        /** Guided walkthrough: one direction step at a time, in big text. */
+        Steps,
     }
 
     data class Model(
@@ -82,6 +115,8 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         val ingredientScale: Double = DEFAULT_INGREDIENT_SCALE,
         val activeSessions: ImmutableList<Chip> = persistentListOf(),
         val layoutMode: LayoutMode = LayoutMode.Split,
+        /** Layouts the picker offers. [LayoutMode.Steps] is gated on the Cook Mode Steps flag. */
+        val layoutModes: ImmutableList<LayoutMode> = LayoutMode.entries.toImmutableList(),
         val keepScreenOn: Boolean = true,
         /**
          * Multiplier applied to the ingredient and direction text only (not the header). Persisted
@@ -103,7 +138,33 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         val isSubscribed: Boolean = false,
         /** True while the premium upsell dialog is shown. */
         val showPremiumRequiredDialog: Boolean = false,
+        /** The active recipe's ingredient lines (see [cookModeLines]). */
+        val ingredientLines: ImmutableList<String> = persistentListOf(),
+        /** The active recipe's direction steps, one per line (see [cookModeLines]). */
+        val directionSteps: ImmutableList<String> = persistentListOf(),
+        /** Indexes into [ingredientLines] the cook has struck out. */
+        val crossedOutIngredients: ImmutableSet<Int> = persistentSetOf(),
+        /**
+         * 0-based index into [directionSteps] of the step being cooked. Equal to the step count
+         * once the cook has stepped past the last one: see [isDone].
+         */
+        val currentStep: Int = 0,
+        /**
+         * Indexes into [ingredientLines] of the ingredients the current step mentions, matched
+         * fuzzily by name, so the step card can list them without flipping back to the list.
+         */
+        val currentStepIngredients: ImmutableList<Int> = persistentListOf(),
+        /** True once a note from the Done screen has been saved to the active recipe. */
+        val isNoteSaved: Boolean = false,
     ) {
+        /** Step count, for the "Step 3 of 9" progress label. */
+        val stepCount: Int
+            get() = directionSteps.size
+
+        /** True when the cook has stepped past the last step, so the Done screen shows. */
+        val isDone: Boolean
+            get() = currentStep >= directionSteps.size
+
         data class Chip(val recipeId: Long, val title: String, val isActive: Boolean)
     }
 

@@ -20,5 +20,17 @@ interface CookingSessionRepository {
 
     suspend fun stop(recipeIds: List<Long>)
 
+    /**
+     * The saved [CookingProgress] of [recipeId]'s session. Emits the default (first step, nothing
+     * struck out) when the recipe isn't being cooked.
+     */
+    fun observeProgress(recipeId: Long): Flow<CookingProgress>
+
+    /** Saves the step [recipeId]'s session is on. No-op when the recipe isn't being cooked. */
+    suspend fun setCurrentStep(recipeId: Long, step: Int)
+
+    /** Saves which ingredient lines are struck out. No-op when the recipe isn't being cooked. */
+    suspend fun setCrossedOutIngredients(recipeId: Long, indexes: Set<Int>)
+
     suspend fun stopAll()
 }

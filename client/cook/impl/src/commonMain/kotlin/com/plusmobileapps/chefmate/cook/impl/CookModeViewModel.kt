@@ -3,6 +3,8 @@ package com.plusmobileapps.chefmate.cook.impl
 import com.plusmobileapps.chefmate.ViewModel
 import com.plusmobileapps.chefmate.combineStates
 import com.plusmobileapps.chefmate.cook.CookModeBloc
+import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.data.CookingProgress
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
@@ -19,8 +21,8 @@ import com.plusmobileapps.chefmate.recipe.data.RecipeRepository
 import com.plusmobileapps.chefmate.review.InAppReviewService
 import com.plusmobileapps.chefmate.review.ReviewMilestone
 import com.plusmobileapps.chefmate.subscription.SubscriptionRepository
+import com.plusmobileapps.chefmate.util.DateTimeUtil
 import com.russhwolf.settings.Settings
-import com.russhwolf.settings.boolean
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -42,7 +44,6 @@ class CookModeViewModel(
     @Main mainContext: CoroutineContext,
     private val recipeRepository: RecipeRepository,
     private val sessionRepository: CookingSessionRepository,
-    settings: Settings,
     private val scalePreferences: IngredientScalePreferences,
     private val keepScreenOnRepository: KeepScreenOnRepository,
     private val textPreferences: CookTextPreferencesRepository,
@@ -50,21 +51,20 @@ class CookModeViewModel(
     featureFlags: FeatureFlags,
     subscriptionRepository: SubscriptionRepository,
     private val inAppReviewService: InAppReviewService,
+    private val settings: Settings,
+    private val dateTimeUtil: DateTimeUtil,
 ) : ViewModel(mainContext) {
 
     private val showAiChat = featureFlags.isEnabled(FeatureFlagRegistry.AiChat)
 
-    private val isSubscribed = subscriptionRepository.isSubscribed
+    private val stepsEnabled = featureFlags.isEnabled(FeatureFlagRegistry.CookModeSteps)
 
-    // Split view is the default; users can toggle to the scrolling (Stacked) list, which persists.
-    private var splitLayoutPref by settings.boolean(KEY_LAYOUT_SPLIT, defaultValue = true)
+    private val isSubscribed = subscriptionRepository.isSubscribed
 
     private val _state =
         MutableStateFlow(
             State(
-                layoutMode =
-                    if (splitLayoutPref) CookModeBloc.LayoutMode.Split
-                    else CookModeBloc.LayoutMode.Stacked,
+                layoutMode = readLayoutMode(),
                 keepScreenOn = keepScreenOnRepository.keepScreenOn.value,
                 textScale = textPreferences.textScale.value,
                 boldText = textPreferences.boldText.value,
@@ -76,13 +76,19 @@ class CookModeViewModel(
     val state: StateFlow<State> =
         combineStates(
             combineStates(
-                combineStates(_state, coachMarkController.activeCoachMark) { state, activeCoachMark
-                    ->
-                    state.copy(activeCoachMark = activeCoachMark)
+                combineStates(
+                    combineStates(_state, coachMarkController.activeCoachMark) {
+                        state,
+                        activeCoachMark ->
+                        state.copy(activeCoachMark = activeCoachMark)
+                    },
+                    showAiChat,
+                ) { state, showChat ->
+                    state.copy(showAiChat = showChat)
                 },
-                showAiChat,
-            ) { state, showChat ->
-                state.copy(showAiChat = showChat)
+                stepsEnabled,
+            ) { state, steps ->
+                state.copy(stepsEnabled = steps)
             },
             isSubscribed,
         ) { state, subscribed ->
@@ -141,6 +147,25 @@ class CookModeViewModel(
                 }
                 .collect { scale -> _state.update { it.copy(ingredientScale = scale) } }
         }
+        // Same for the active recipe's saved progress (current step, struck-out ingredients), so
+        // switching recipe chips or reopening cook mode picks up where the cook left off.
+        scope.launch {
+            _state
+                .map { it.activeRecipeId }
+                .distinctUntilChanged()
+                .flatMapLatest { id ->
+                    if (id == null) MutableStateFlow(CookingProgress())
+                    else sessionRepository.observeProgress(id)
+                }
+                .collect { progress -> _state.update { it.copy(progress = progress) } }
+        }
+        // A saved note belongs to the recipe it was written for.
+        scope.launch {
+            _state
+                .map { it.activeRecipeId }
+                .distinctUntilChanged()
+                .collect { _state.update { it.copy(isNoteSaved = false) } }
+        }
     }
 
     fun selectRecipe(recipeId: Long) {
@@ -166,15 +191,87 @@ class CookModeViewModel(
         }
     }
 
+    /** Two-state toggle for the native iOS screen: split ↔ stacked, step-by-step → split. */
     fun toggleLayout() {
         val next =
-            if (_state.value.layoutMode == CookModeBloc.LayoutMode.Stacked) {
-                CookModeBloc.LayoutMode.Split
-            } else {
+            if (_state.value.layoutMode == CookModeBloc.LayoutMode.Split) {
                 CookModeBloc.LayoutMode.Stacked
+            } else {
+                CookModeBloc.LayoutMode.Split
             }
-        splitLayoutPref = next == CookModeBloc.LayoutMode.Split
-        _state.update { it.copy(layoutMode = next) }
+        setLayoutMode(next)
+    }
+
+    fun setLayoutMode(mode: CookModeBloc.LayoutMode) {
+        settings.putString(KEY_LAYOUT_MODE, mode.name)
+        _state.update { it.copy(layoutMode = mode) }
+    }
+
+    /** Strike out, or restore, the active recipe's ingredient line at [index]. */
+    fun toggleIngredient(index: Int) {
+        val recipeId = _state.value.activeRecipeId ?: return
+        val current = _state.value.progress.crossedOutIngredients
+        val next = if (index in current) current - index else current + index
+        _state.update { it.copy(progress = it.progress.copy(crossedOutIngredients = next)) }
+        scope.launch { sessionRepository.setCrossedOutIngredients(recipeId, next) }
+    }
+
+    fun nextStep() = moveStep(by = 1)
+
+    fun previousStep() = moveStep(by = -1)
+
+    /** Moves the current step by [by], kept between the first step and the Done screen. */
+    private fun moveStep(by: Int) {
+        val state = _state.value
+        val recipe = state.activeRecipe ?: return
+        val stepCount = cookModeLines(recipe.directions).size
+        val current = state.progress.currentStep.coerceIn(0, stepCount)
+        val next = (current + by).coerceIn(0, stepCount)
+        if (next == state.progress.currentStep) return
+        _state.update { it.copy(progress = it.progress.copy(currentStep = next)) }
+        scope.launch { sessionRepository.setCurrentStep(recipe.id, next) }
+    }
+
+    /**
+     * Finishes only the active recipe: its session is removed, and the next recipe being cooked
+     * becomes active. When it was the last one, reports the cooking milestone and invokes [onDone]
+     * so the caller can close cook mode.
+     */
+    fun finishActiveRecipe(onDone: () -> Unit) {
+        val state = _state.value
+        val recipeId = state.activeRecipeId ?: return
+        val othersCooking = state.cookingRecipes.any { it.id != recipeId }
+        scope.launch {
+            sessionRepository.stop(listOf(recipeId))
+            if (!othersCooking) {
+                inAppReviewService.onMilestone(ReviewMilestone.CookingFinished)
+                onDone()
+            }
+        }
+    }
+
+    fun setRating(stars: Int) {
+        val recipe = _state.value.activeRecipe ?: return
+        val rating = stars.coerceIn(1, MAX_STARS)
+        if (recipe.starRating == rating) return
+        scope.launch { recipeRepository.updateRecipe(recipe.copy(starRating = rating)) }
+    }
+
+    /**
+     * Adds [note] to the end of the active recipe's description, on its own line and prefixed with
+     * today's date, e.g. "March 23, 2021: Needed 5 more minutes." Recipes have no notes field, and
+     * the description syncs and shows on recipe detail.
+     */
+    fun saveNote(note: String) {
+        val recipe = _state.value.activeRecipe ?: return
+        val text = note.trim()
+        if (text.isEmpty()) return
+        val dated = "${dateTimeUtil.longDate(dateTimeUtil.now)}: $text"
+        val description =
+            recipe.description?.trimEnd()?.takeIf { it.isNotEmpty() }?.let { "$it\n\n$dated" }
+                ?: dated
+        _state.update { it.copy(isNoteSaved = true) }
+        scope.launch { recipeRepository.updateRecipe(recipe.copy(description = description)) }
     }
 
     fun toggleKeepScreenOn() {
@@ -231,16 +328,44 @@ class CookModeViewModel(
         val boldText: Boolean = false,
         val activeCoachMark: String? = null,
         val showAiChat: Boolean = false,
+        /** Gated on the Cook Mode Steps feature flag. */
+        val stepsEnabled: Boolean = false,
         val isSubscribed: Boolean = false,
         val showPremiumRequiredDialog: Boolean = false,
-    )
+        val progress: CookingProgress = CookingProgress(),
+        val isNoteSaved: Boolean = false,
+    ) {
+        val activeRecipe: Recipe?
+            get() = cookingRecipes.firstOrNull { it.id == activeRecipeId }
+    }
 
     @AssistedFactory
     fun interface Factory {
         fun create(initialRecipeId: Long): CookModeViewModel
     }
 
+    /**
+     * The saved layout. Older builds only stored a split/stacked boolean under [KEY_LAYOUT_SPLIT],
+     * so fall back to it before the default (split).
+     */
+    private fun readLayoutMode(): CookModeBloc.LayoutMode {
+        settings.getStringOrNull(KEY_LAYOUT_MODE)?.let { saved ->
+            CookModeBloc.LayoutMode.entries
+                .firstOrNull { it.name == saved }
+                ?.let {
+                    return it
+                }
+        }
+        return if (settings.getBoolean(KEY_LAYOUT_SPLIT, defaultValue = true)) {
+            CookModeBloc.LayoutMode.Split
+        } else {
+            CookModeBloc.LayoutMode.Stacked
+        }
+    }
+
     private companion object {
         const val KEY_LAYOUT_SPLIT = "cook_mode_layout_split"
+        const val KEY_LAYOUT_MODE = "cook_mode_layout"
+        const val MAX_STARS = 5
     }
 }

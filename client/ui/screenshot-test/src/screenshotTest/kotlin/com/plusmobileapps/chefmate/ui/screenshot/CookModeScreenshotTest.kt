@@ -12,6 +12,8 @@ import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSections
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplit
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplitLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStacked
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSteps
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStepsDone
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithAiChat
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithLockedAiChat
 import com.plusmobileapps.chefmate.ui.Content
@@ -196,4 +198,50 @@ fun CookModeSplitLandscapeDarkScreenshot() {
 @Composable
 fun CookModeStackedLandscapeWideScreenshot() {
     ChefMateTheme { previewCookBlocStacked.Content() }
+}
+
+// ── Guided walkthrough (step-by-step layout) ──────────────────────────────
+// Step 3 of 5: the step in big text, the ingredients it mentions (one struck out), Next/Back.
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeStepsPhoneLightScreenshot() {
+    ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeStepsPhoneDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocSteps.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 800, heightDp = 1100)
+@Composable
+fun CookModeStepsTabletScreenshot() {
+    ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 580, heightDp = 360)
+@Composable
+fun CookModeStepsPhoneLandscapeScreenshot() {
+    ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+// Past the last step: the Done screen offers a rating, a note and Finish.
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeStepsDoneLightScreenshot() {
+    ChefMateTheme { previewCookBlocStepsDone.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeStepsDoneDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocStepsDone.Content() }
 }

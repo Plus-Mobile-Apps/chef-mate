@@ -3,7 +3,8 @@
 
 package com.plusmobileapps.chefmate.cook.impl
 
-import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
+import com.plusmobileapps.chefmate.cook.CookModeBloc
+import com.plusmobileapps.chefmate.cook.data.CookingProgress
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -16,13 +17,8 @@ import com.plusmobileapps.chefmate.recipe.data.testing.FakeRecipeRepository
 import com.plusmobileapps.chefmate.review.ReviewMilestone
 import com.plusmobileapps.chefmate.review.testing.FakeInAppReviewService
 import com.plusmobileapps.chefmate.subscription.testing.FakeSubscriptionRepository
+import com.plusmobileapps.chefmate.util.testing.FakeDateTimeUtil
 import com.russhwolf.settings.MapSettings
-import dev.mokkery.answering.returns
-import dev.mokkery.every
-import dev.mokkery.everySuspend
-import dev.mokkery.matcher.any
-import dev.mokkery.mock
-import dev.mokkery.verifySuspend
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,12 +30,8 @@ class CookModeViewModelTest {
     private val recipes = MutableStateFlow<List<Recipe>>(emptyList())
     private val recipeRepository = FakeRecipeRepository(recipes)
     private val recipeIds = MutableStateFlow<List<Long>>(emptyList())
-    private val sessionRepository: CookingSessionRepository = mock {
-        every { observeRecipeIds() } returns recipeIds
-        everySuspend { start(any()) } returns Unit
-        everySuspend { markSelected(any()) } returns Unit
-        everySuspend { stopAll() } returns Unit
-    }
+    private val sessionRepository = FakeCookingSessionRepository(recipeIds)
+    private val settings = MapSettings()
     private val scalePreferences = FakeIngredientScalePreferences()
     private val inAppReviewService = FakeInAppReviewService()
     private val textSettings = MapSettings()
@@ -55,7 +47,8 @@ class CookModeViewModelTest {
             mainContext = UnconfinedTestDispatcher(),
             recipeRepository = recipeRepository,
             sessionRepository = sessionRepository,
-            settings = MapSettings(),
+            settings = settings,
+            dateTimeUtil = FakeDateTimeUtil(),
             scalePreferences = scalePreferences,
             keepScreenOnRepository = KeepScreenOnRepository(MapSettings()),
             textPreferences = textPreferences,
@@ -152,6 +145,20 @@ class CookModeViewModelTest {
     }
 
     @Test
+    fun When_steps_flag_off_Then_stepsEnabled_is_false() {
+        createViewModel().state.value.stepsEnabled shouldBe false
+    }
+
+    @Test
+    fun When_steps_flag_on_Then_stepsEnabled_is_true() {
+        val vm =
+            createViewModel(
+                featureFlags = FakeFeatureFlags(mapOf(FeatureFlagRegistry.CookModeSteps to true)),
+            )
+        vm.state.value.stepsEnabled shouldBe true
+    }
+
+    @Test
     fun When_subscribed_Then_requestAiChat_allows_opening_the_chat() {
         val vm = createViewModel(subscriptionRepository = FakeSubscriptionRepository(true))
 
@@ -207,7 +214,7 @@ class CookModeViewModelTest {
 
         vm.finishCooking { finished = true }
 
-        verifySuspend { sessionRepository.stopAll() }
+        sessionRepository.stopAllCalls shouldBe 1
         finished shouldBe true
     }
 
@@ -269,4 +276,197 @@ class CookModeViewModelTest {
         controller.hasSeen(CoachMarkId.COOK_MODE_LAYOUT) shouldBe false
         vm.state.value.activeCoachMark shouldBe CoachMarkId.COOK_MODE_KEEP_SCREEN_ON
     }
+
+    // region Guided walkthrough
+
+    /** Three steps; "Bake" is the last. */
+    private val stepsRecipe =
+        Recipe.Sample.copy(
+            id = 1L,
+            ingredients = "2 cups flour\n3 eggs\n1 cup milk",
+            directions = "Whisk the eggs and milk.\nFold in the flour.\nBake for 30 minutes.",
+            description = "Grandma's pancakes.",
+            starRating = null,
+        )
+
+    private fun cookingStepsRecipe(): CookModeViewModel {
+        recipes.value = listOf(stepsRecipe, Recipe.Sample.copy(id = 2L))
+        recipeIds.value = listOf(1L, 2L)
+        return createViewModel()
+    }
+
+    @Test
+    fun When_no_layout_saved_Then_split() {
+        createViewModel().state.value.layoutMode shouldBe CookModeBloc.LayoutMode.Split
+    }
+
+    @Test
+    fun When_only_the_old_stacked_preference_saved_Then_stacked() {
+        settings.putBoolean("cook_mode_layout_split", false)
+        createViewModel().state.value.layoutMode shouldBe CookModeBloc.LayoutMode.Stacked
+    }
+
+    @Test
+    fun When_steps_layout_selected_Then_persisted_across_screens() {
+        createViewModel().setLayoutMode(CookModeBloc.LayoutMode.Steps)
+
+        createViewModel().state.value.layoutMode shouldBe CookModeBloc.LayoutMode.Steps
+    }
+
+    @Test
+    fun When_layout_toggled_from_steps_Then_split() {
+        val vm = createViewModel()
+        vm.setLayoutMode(CookModeBloc.LayoutMode.Steps)
+
+        vm.toggleLayout()
+
+        vm.state.value.layoutMode shouldBe CookModeBloc.LayoutMode.Split
+    }
+
+    @Test
+    fun When_next_step_Then_current_step_saved_with_the_session() {
+        val vm = cookingStepsRecipe()
+
+        vm.nextStep()
+
+        vm.state.value.progress.currentStep shouldBe 1
+        sessionRepository.progress.value[1L]?.currentStep shouldBe 1
+    }
+
+    @Test
+    fun When_stepping_past_the_last_step_Then_stops_on_the_done_screen() {
+        val vm = cookingStepsRecipe()
+
+        repeat(5) { vm.nextStep() }
+
+        // Three steps: index 3 is the Done screen, and Next can't go further.
+        vm.state.value.progress.currentStep shouldBe 3
+    }
+
+    @Test
+    fun When_previous_step_on_the_first_step_Then_stays() {
+        val vm = cookingStepsRecipe()
+
+        vm.previousStep()
+
+        vm.state.value.progress.currentStep shouldBe 0
+    }
+
+    @Test
+    fun When_ingredient_toggled_Then_struck_out_and_saved() {
+        val vm = cookingStepsRecipe()
+
+        vm.toggleIngredient(1)
+
+        vm.state.value.progress.crossedOutIngredients shouldBe setOf(1)
+        sessionRepository.progress.value[1L]?.crossedOutIngredients shouldBe setOf(1)
+    }
+
+    @Test
+    fun When_struck_out_ingredient_toggled_again_Then_restored() {
+        val vm = cookingStepsRecipe()
+        vm.toggleIngredient(1)
+
+        vm.toggleIngredient(1)
+
+        vm.state.value.progress.crossedOutIngredients shouldBe emptySet()
+    }
+
+    @Test
+    fun When_switching_recipes_and_back_Then_progress_restored() {
+        val vm = cookingStepsRecipe()
+        vm.nextStep()
+        vm.toggleIngredient(0)
+
+        vm.selectRecipe(2L)
+        vm.state.value.progress shouldBe CookingProgress()
+        vm.selectRecipe(1L)
+
+        vm.state.value.progress shouldBe
+            CookingProgress(currentStep = 1, crossedOutIngredients = setOf(0))
+    }
+
+    @Test
+    fun When_cook_mode_reopened_Then_progress_restored() {
+        cookingStepsRecipe().apply {
+            nextStep()
+            nextStep()
+            toggleIngredient(2)
+        }
+
+        val reopened = createViewModel()
+
+        reopened.state.value.progress shouldBe
+            CookingProgress(currentStep = 2, crossedOutIngredients = setOf(2))
+    }
+
+    @Test
+    fun When_finishing_one_of_several_recipes_Then_only_it_stops_and_cook_mode_stays_open() {
+        val vm = cookingStepsRecipe()
+        var closed = false
+
+        vm.finishActiveRecipe { closed = true }
+
+        recipeIds.value shouldBe listOf(2L)
+        vm.state.value.activeRecipeId shouldBe 2L
+        closed shouldBe false
+        inAppReviewService.milestones shouldBe emptyList()
+    }
+
+    @Test
+    fun When_finishing_the_last_recipe_Then_cook_mode_closes_and_milestone_reported() {
+        recipes.value = listOf(stepsRecipe)
+        recipeIds.value = listOf(1L)
+        val vm = createViewModel()
+        var closed = false
+
+        vm.finishActiveRecipe { closed = true }
+
+        recipeIds.value shouldBe emptyList()
+        closed shouldBe true
+        inAppReviewService.milestones shouldBe listOf(ReviewMilestone.CookingFinished)
+    }
+
+    @Test
+    fun When_rated_Then_recipe_star_rating_saved() {
+        val vm = cookingStepsRecipe()
+
+        vm.setRating(4)
+
+        recipes.value.first { it.id == 1L }.starRating shouldBe 4
+    }
+
+    @Test
+    fun When_note_saved_Then_appended_to_description_with_the_date() {
+        val vm = cookingStepsRecipe()
+
+        vm.saveNote("  Needed 5 more minutes.  ")
+
+        recipes.value.first { it.id == 1L }.description shouldBe
+            "Grandma's pancakes.\n\n1/1/2024: Needed 5 more minutes."
+        vm.state.value.isNoteSaved shouldBe true
+    }
+
+    @Test
+    fun When_note_saved_on_a_recipe_without_description_Then_note_is_the_description() {
+        recipes.value = listOf(stepsRecipe.copy(description = null))
+        recipeIds.value = listOf(1L)
+        val vm = createViewModel()
+
+        vm.saveNote("Great")
+
+        recipes.value.first().description shouldBe "1/1/2024: Great"
+    }
+
+    @Test
+    fun When_blank_note_saved_Then_ignored() {
+        val vm = cookingStepsRecipe()
+
+        vm.saveNote("   ")
+
+        recipes.value.first { it.id == 1L }.description shouldBe "Grandma's pancakes."
+        vm.state.value.isNoteSaved shouldBe false
+    }
+
+    // endregion
 }
