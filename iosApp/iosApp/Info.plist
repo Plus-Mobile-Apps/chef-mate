@@ -11,6 +11,8 @@
 			<string>Chefmate</string>
 		</dict>
 	</array>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Chef Mate rings your Cook Mode timers like an alarm when they're done, even on silent.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>

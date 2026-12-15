@@ -1,5 +1,6 @@
 package com.plusmobileapps.chefmate.cook.impl.timer
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -25,11 +26,28 @@ class CookTimerActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             CookTimerNotifications.ACTION_TOGGLE -> repository.toggle(id)
             CookTimerNotifications.ACTION_ADD_MINUTE -> repository.addMinute(id)
+            // Stop (or swiping the ringing alarm away) clears the timer, which cancels its
+            // notification and so stops the ringing.
+            CookTimerNotifications.ACTION_STOP -> repository.dismiss(id)
         }
     }
 
     internal companion object {
         const val EXTRA_ID = "timer_id"
+    }
+}
+
+/**
+ * Re-arms running timers when the user allows exact alarms ("Alarms & reminders"), so a timer
+ * started before the grant rings on time too.
+ */
+class CookTimerExactAlarmPermissionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)
+            return
+        (context.applicationContext as? CookTimerRepositoryOwner)
+            ?.cookTimerRepository
+            ?.rescheduleAlarms()
     }
 }
 
@@ -46,6 +64,7 @@ class CookTimerAlarmReceiver : BroadcastReceiver() {
                 timerId = id,
                 title = intent.getStringExtra(EXTRA_TITLE),
                 body = intent.getStringExtra(EXTRA_BODY),
+                stop = intent.getStringExtra(EXTRA_STOP),
                 addMinute = intent.getStringExtra(EXTRA_ADD_MINUTE),
             ),
         )
@@ -57,6 +76,7 @@ class CookTimerAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_TITLE = "title"
         const val EXTRA_BODY = "body"
         const val EXTRA_ADD_MINUTE = "add_minute"
+        const val EXTRA_STOP = "stop"
 
         fun intent(context: Context, timerId: String): Intent =
             Intent(context, CookTimerAlarmReceiver::class.java)

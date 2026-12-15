@@ -40,6 +40,12 @@ interface CookTimerRepository {
 
     /** Removes every timer, e.g. when the cook finishes cooking. */
     fun dismissAll()
+
+    /**
+     * Schedules every running timer's notification again, e.g. after the user allows exact alarms,
+     * so a timer started before the grant also ends on time.
+     */
+    fun rescheduleAlarms()
 }
 
 /**

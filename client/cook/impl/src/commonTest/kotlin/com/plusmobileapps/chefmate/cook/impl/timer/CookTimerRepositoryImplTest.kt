@@ -128,6 +128,20 @@ class CookTimerRepositoryImplTest {
     }
 
     @Test
+    fun When_alarms_rescheduled_Then_only_running_timers_rearmed() {
+        val repo = repository()
+        repo.startBake()
+        repo.start(2, "Soup", stepIndex = 0, stepNumber = 1, duration = simmer)
+        val soup = repo.timers.value.first { it.recipeId == 2L }.id
+        repo.toggle(soup)
+        scheduler.scheduled.clear()
+
+        repo.rescheduleAlarms()
+
+        scheduler.scheduled.values.map { it.recipeId } shouldBe listOf(1L)
+    }
+
+    @Test
     fun When_finished_timer_toggled_Then_cleared() {
         val repo = repository()
         repo.startBake()

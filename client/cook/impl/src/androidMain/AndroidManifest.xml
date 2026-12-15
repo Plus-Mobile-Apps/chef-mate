@@ -16,5 +16,12 @@
         <receiver
             android:name="com.plusmobileapps.chefmate.cook.impl.timer.CookTimerActionReceiver"
             android:exported="false" />
+        <receiver
+            android:name="com.plusmobileapps.chefmate.cook.impl.timer.CookTimerExactAlarmPermissionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

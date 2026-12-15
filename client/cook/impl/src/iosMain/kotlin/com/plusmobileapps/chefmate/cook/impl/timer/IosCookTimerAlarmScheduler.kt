@@ -26,7 +26,8 @@ import platform.UserNotifications.UNUserNotificationCenter
 @Inject
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
-class IosCookTimerAlarmScheduler : CookTimerAlarmScheduler {
+class IosCookTimerAlarmScheduler(private val systemAlarms: IosSystemAlarms) :
+    CookTimerAlarmScheduler {
 
     private var hasRequestedAuthorization = false
 
@@ -34,8 +35,8 @@ class IosCookTimerAlarmScheduler : CookTimerAlarmScheduler {
         get() = UNUserNotificationCenter.currentNotificationCenter()
 
     override suspend fun schedule(timer: CookTimer) {
-        if (timer.isPaused) {
-            // Nothing to fire while paused; resuming schedules it again.
+        if (timer.isPaused || systemAlarms.isActive) {
+            // Nothing to fire while paused (resuming schedules it again), or AlarmKit rings it.
             center.removePendingNotificationRequestsWithIdentifiers(listOf(identifier(timer.id)))
             return
         }

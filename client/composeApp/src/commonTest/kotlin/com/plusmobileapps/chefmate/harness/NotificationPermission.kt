@@ -1,8 +1,9 @@
 package com.plusmobileapps.chefmate.harness
 
 /**
- * Grants the app permission to post notifications, where the platform asks at runtime (Android
- * 13+). Call it before a flow that would otherwise open the system permission dialog, such as
- * starting the first Cook Mode timer: the dialog covers the app, so nothing on screen can be found.
+ * Grants what Cook Mode timers ask for, where the platform asks at runtime: posting notifications
+ * (Android 13+) and exact alarms (Android 12+). Call it before a flow that starts the first timer:
+ * otherwise the system permission dialog, or the app's exact-alarm prompt, covers Cook Mode and
+ * nothing on screen can be found.
  */
-expect fun grantNotificationPermission()
+expect fun grantTimerAlertPermissions()

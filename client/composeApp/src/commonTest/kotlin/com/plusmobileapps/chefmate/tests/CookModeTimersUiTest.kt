@@ -5,7 +5,7 @@ import com.plusmobileapps.chefmate.cook.robots.cookMode
 import com.plusmobileapps.chefmate.fakes.RecordingCookTimerAlarmScheduler
 import com.plusmobileapps.chefmate.fixtures.TestRecipes
 import com.plusmobileapps.chefmate.harness.TestUserState
-import com.plusmobileapps.chefmate.harness.grantNotificationPermission
+import com.plusmobileapps.chefmate.harness.grantTimerAlertPermissions
 import com.plusmobileapps.chefmate.harness.runRootBlocTest
 import com.plusmobileapps.chefmate.recipe.core.robots.recipeDetail
 import com.plusmobileapps.chefmate.recipe.list.robots.recipeList
@@ -22,8 +22,8 @@ class CookModeTimersUiTest {
 
     @BeforeTest
     fun setUp() {
-        // Otherwise the first timer opens Android's notification permission dialog over Cook Mode.
-        grantNotificationPermission()
+        // Otherwise the first timer opens Android's permission dialog or exact-alarm prompt.
+        grantTimerAlertPermissions()
     }
 
     @Test

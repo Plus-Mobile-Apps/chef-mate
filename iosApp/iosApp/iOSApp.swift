@@ -60,6 +60,10 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         _ = watchDataSender
         // Mirror Cook Mode timers into the Live Activity / Dynamic Island.
         CookTimerLiveActivityManager.shared.start(bridge: RootBlocProvider.shared.cookTimerBridge)
+        // Ring finished timers like the Clock app's timer (iOS 26+); older iOS gets a notification.
+        if #available(iOS 26.0, *) {
+            CookTimerAlarms.shared.start(bridge: RootBlocProvider.shared.cookTimerBridge)
+        }
         // Re-index the grocery names Siri listens for in "Add <item> to Chef Mate". Skipped for
         // screenshot runs so the fake groceries never reach the system's shortcut index.
         if !RootBlocProvider.shared.isScreenshotMode {

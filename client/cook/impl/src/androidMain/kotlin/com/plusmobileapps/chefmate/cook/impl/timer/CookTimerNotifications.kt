@@ -6,6 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -22,8 +25,14 @@ internal object CookTimerNotifications {
     /** Silent channel for the ongoing countdown. */
     const val RUNNING_CHANNEL_ID = "cook_timers_running"
 
-    /** Alerting channel for "timer done". */
-    const val DONE_CHANNEL_ID = "cook_timers"
+    /**
+     * "Timer done": rings with the alarm sound at alarm volume and vibrates, repeating until the
+     * cook stops it. A channel's sound can't change once created, hence a new id; the first
+     * version's plain alert channel ([LEGACY_DONE_CHANNEL_ID]) is deleted.
+     */
+    const val ALARM_CHANNEL_ID = "cook_timer_alarm"
+    private const val LEGACY_DONE_CHANNEL_ID = "cook_timers"
+    private val ALARM_VIBRATION = longArrayOf(0, 800, 400, 800, 400)
 
     private const val TAG = "cook_timer"
 
@@ -35,6 +44,7 @@ internal object CookTimerNotifications {
         val pause: String,
         val resume: String,
         val addMinute: String,
+        val stop: String,
     )
 
     fun requestCode(timerId: String): Int = timerId.hashCode()
@@ -51,10 +61,24 @@ internal object CookTimerNotifications {
                 ),
             )
         }
-        if (manager.getNotificationChannel(DONE_CHANNEL_ID) == null) {
+        if (manager.getNotificationChannel(ALARM_CHANNEL_ID) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(DONE_CHANNEL_ID, doneName, NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(ALARM_CHANNEL_ID, doneName, NotificationManager.IMPORTANCE_HIGH)
+                    .apply {
+                        setSound(
+                            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build(),
+                        )
+                        enableVibration(true)
+                        vibrationPattern = ALARM_VIBRATION
+                        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    },
             )
+            manager.deleteNotificationChannel(LEGACY_DONE_CHANNEL_ID)
         }
     }
 
@@ -95,30 +119,49 @@ internal object CookTimerNotifications {
             .build()
     }
 
-    /** The alerting "timer done" notification, with +1 min to keep it going. */
+    /**
+     * The "timer done" alarm: rings and vibrates over and over (insistent) until the cook taps
+     * Stop, +1 min, or swipes it away. Stopping, by button or swipe, clears the timer like the
+     * in-app ✕. As an alarm-category notification it gets through Do Not Disturb when alarms are
+     * allowed.
+     */
     fun done(
         context: Context,
         timerId: String,
         title: String?,
         body: String?,
+        stop: String?,
         addMinute: String?,
-    ): Notification =
-        NotificationCompat.Builder(context, DONE_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setAutoCancel(true)
-            .setContentIntent(openApp(context))
-            .apply {
-                if (addMinute != null) {
-                    addAction(0, addMinute, action(context, timerId, ACTION_ADD_MINUTE))
+    ): Notification {
+        val stopIntent = action(context, timerId, ACTION_STOP)
+        val notification =
+            NotificationCompat.Builder(context, ALARM_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                // Pre-O, where channels don't exist, the sound and vibration go on the
+                // notification.
+                .setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                    AudioManager.STREAM_ALARM,
+                )
+                .setVibrate(ALARM_VIBRATION)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(openApp(context))
+                .setDeleteIntent(stopIntent)
+                .apply { if (stop != null) addAction(0, stop, stopIntent) }
+                .apply {
+                    if (addMinute != null) {
+                        addAction(0, addMinute, action(context, timerId, ACTION_ADD_MINUTE))
+                    }
                 }
-            }
-            .build()
+                .build()
+        // Repeat the sound and vibration until it's dealt with, like an alarm clock.
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        return notification
+    }
 
     fun post(context: Context, timerId: String, notification: Notification) {
         NotificationManagerCompat.from(context)
@@ -131,6 +174,7 @@ internal object CookTimerNotifications {
 
     const val ACTION_TOGGLE = "com.plusmobileapps.chefmate.cook.TIMER_TOGGLE"
     const val ACTION_ADD_MINUTE = "com.plusmobileapps.chefmate.cook.TIMER_ADD_MINUTE"
+    const val ACTION_STOP = "com.plusmobileapps.chefmate.cook.TIMER_STOP"
 
     /**
      * If the "done" alarm is late (inexact alarms under Doze), the countdown would sit at 0:00 or

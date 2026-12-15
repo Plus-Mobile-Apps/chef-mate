@@ -9,6 +9,7 @@ import androidx.core.content.getSystemService
 import chefmate.client.cook.public.generated.resources.Res
 import chefmate.client.cook.public.generated.resources.cook_timer_action_pause
 import chefmate.client.cook.public.generated.resources.cook_timer_action_resume
+import chefmate.client.cook.public.generated.resources.cook_timer_action_stop
 import chefmate.client.cook.public.generated.resources.cook_timer_add_minute
 import chefmate.client.cook.public.generated.resources.cook_timer_notification_body
 import chefmate.client.cook.public.generated.resources.cook_timer_notification_channel
@@ -86,6 +87,7 @@ class AndroidCookTimerAlarmScheduler(private val context: Context) : CookTimerAl
             pause = getString(Res.string.cook_timer_action_pause),
             resume = getString(Res.string.cook_timer_action_resume),
             addMinute = getString(Res.string.cook_timer_add_minute),
+            stop = getString(Res.string.cook_timer_action_stop),
         )
 
     private fun setAlarm(timer: CookTimer, labels: CookTimerNotifications.Labels) {
@@ -97,7 +99,8 @@ class AndroidCookTimerAlarmScheduler(private val context: Context) : CookTimerAl
                 CookTimerAlarmReceiver.intent(context, timer.id)
                     .putExtra(CookTimerAlarmReceiver.EXTRA_TITLE, timer.recipeTitle)
                     .putExtra(CookTimerAlarmReceiver.EXTRA_BODY, labels.done)
-                    .putExtra(CookTimerAlarmReceiver.EXTRA_ADD_MINUTE, labels.addMinute),
+                    .putExtra(CookTimerAlarmReceiver.EXTRA_ADD_MINUTE, labels.addMinute)
+                    .putExtra(CookTimerAlarmReceiver.EXTRA_STOP, labels.stop),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val canExact =

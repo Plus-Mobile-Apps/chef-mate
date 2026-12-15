@@ -1841,6 +1841,14 @@
         }
       }
     },
+    "cook_timer_action_stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Stop" }
+        }
+      }
+    },
     "cook_timer_add_minute" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1862,6 +1870,38 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Done" }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_allow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Allow" }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Android can hold a timer's alarm back by a minute or more to save battery. Allow alarms for Chef Mate so timers ring the moment they're done." }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_not_now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Not now" }
+        }
+      }
+    },
+    "cook_timer_exact_alarm_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Ring timers on time?" }
         }
       }
     },

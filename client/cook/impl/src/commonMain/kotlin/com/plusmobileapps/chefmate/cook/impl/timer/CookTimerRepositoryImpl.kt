@@ -41,6 +41,10 @@ class CookTimerRepositoryImpl(
     init {
         // Re-arm what's still running: Android drops alarms on reboot, and rescheduling an existing
         // id just replaces it.
+        rescheduleAlarms()
+    }
+
+    override fun rescheduleAlarms() {
         val now = nowMillis()
         _timers.value
             .filter { !it.isPaused && !it.isFinished(now) }

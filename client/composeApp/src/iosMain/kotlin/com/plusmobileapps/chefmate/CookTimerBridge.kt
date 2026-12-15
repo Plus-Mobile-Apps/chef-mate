@@ -1,5 +1,6 @@
 package com.plusmobileapps.chefmate
 
+import com.plusmobileapps.chefmate.cook.impl.timer.IosSystemAlarms
 import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.cook.timer.CookTimerRepository
 import com.plusmobileapps.chefmate.di.AppScope
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 @SingleIn(AppScope::class)
 class CookTimerBridge(
     private val repository: CookTimerRepository,
+    private val systemAlarms: IosSystemAlarms,
     @Main mainContext: CoroutineContext,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + mainContext)
@@ -32,5 +34,21 @@ class CookTimerBridge(
     fun observe(onChange: (List<CookTimer>) -> Unit): () -> Unit {
         val job = scope.launch { repository.timers.collect { onChange(it) } }
         return { job.cancel() }
+    }
+
+    /** Stop on a ringing AlarmKit alarm: clears the timer, like the in-app ✕. Main thread. */
+    fun dismiss(id: String) = repository.dismiss(id)
+
+    /** +1 min on a ringing AlarmKit alarm. Main thread. */
+    fun addMinute(id: String) = repository.addMinute(id)
+
+    /**
+     * Whether AlarmKit rings timers (iOS 26+, not denied). While it does, no "timer done"
+     * notification is scheduled, so each timer alerts once; turning it off schedules them again.
+     */
+    fun setSystemAlarmsActive(active: Boolean) {
+        if (systemAlarms.isActive == active) return
+        systemAlarms.isActive = active
+        repository.rescheduleAlarms()
     }
 }

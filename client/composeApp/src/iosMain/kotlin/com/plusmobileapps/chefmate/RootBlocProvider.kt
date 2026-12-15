@@ -56,6 +56,13 @@ object RootBlocProvider {
         private set
 
     /**
+     * Non-throwing view of [cookTimerBridge] for the Cook Mode alarm intents (Stop, +1 min), which
+     * can background-launch the app. Null until [buildRootBloc] has run.
+     */
+    val cookTimerBridgeOrNull: CookTimerBridge?
+        get() = if (::cookTimerBridge.isInitialized) cookTimerBridge else null
+
+    /**
      * Non-throwing view of [watchDataBridge] for callers that may run before the graph is built —
      * e.g. the Siri "add grocery item" App Intent, which can background-launch the app. Null until
      * [buildRootBloc] has run; reading [watchDataBridge] directly in that window would crash.
