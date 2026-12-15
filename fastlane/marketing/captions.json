@@ -1,5 +1,5 @@
 {
-  "_comment": "App Store marketing images, in listing order. 'screenshot' names a capture from fastlane/screenshots/ios/<locale>/ (without the device prefix). The first pill is highlighted; 'hero' makes the headline extra large. Apple Watch captures are uploaded as-is. Render with: fastlane ios marketing_screenshots",
+  "_comment": "App Store and Play Store marketing images, in listing order. 'screenshot' names a capture from fastlane/screenshots/{ios,android}/<locale>/ (without the device prefix). The first pill is highlighted; 'hero' makes the headline extra large. Apple Watch captures are uploaded as-is. Render with: fastlane ios marketing_screenshots / fastlane android marketing_screenshots",
   "en-US": [
     {
       "screenshot": "00_RecipeGrid",
