@@ -109,7 +109,7 @@ struct CookModeView: View {
                 case .stacked:
                     StackedBody(lines: lines)
                 case .steps:
-                    StepsBody(state: state, lines: lines, bloc: bloc)
+                    StepsBody(state: state, lines: lines, bloc: bloc, isWide: sizeClass == .regular || isLandscape)
                 default:
                     if sizeClass == .regular || isLandscape {
                         SplitWideBody(lines: lines)

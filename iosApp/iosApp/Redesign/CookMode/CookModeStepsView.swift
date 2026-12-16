@@ -1,28 +1,60 @@
 import SwiftUI
 import ComposeApp
 
-/// The step-by-step layout, mirroring the Android `StepsLayout`: one direction at a time in large
-/// text with a "Step 3 of 9" progress bar, the ingredients that step mentions on a card under it,
-/// and Back / Next at the bottom. Stepping past the last direction shows the Done screen. The
-/// current step lives in the BLoC, so it survives switching recipes and reopening cook mode.
+/// The step-by-step layout, mirroring the Compose `StepsLayout`: every direction step in a
+/// scrolling list under a "Step 3 of 9" progress bar, the current step in a tinted card with big
+/// text and the steps already cooked dimmed with a check. Tapping a step jumps to it, and Back /
+/// Next move the highlight, scrolling it into view with a sliver of the previous step above it.
+/// The ingredients the current step mentions sit inside its card on iPhone and in a panel beside
+/// the list when wide. Stepping past the last direction shows the Done screen. The current step
+/// lives in the BLoC, so it survives switching recipes and reopening cook mode.
 struct StepsBody: View {
     let state: CookModeBlocModel
     let lines: CookLines
     let bloc: CookModeBloc
+    /// Regular width (iPad) or a landscape iPhone: ingredients go in a side panel.
+    let isWide: Bool
 
     var body: some View {
         if state.isDone {
             DoneBody(state: state, bloc: bloc)
         } else {
-            stepContent
+            StepList(state: state, lines: lines, bloc: bloc, isWide: isWide)
         }
     }
+}
 
-    private var stepContent: some View {
+private struct StepList: View {
+    let state: CookModeBlocModel
+    let lines: CookLines
+    let bloc: CookModeBloc
+    let isWide: Bool
+
+    /// How much of the previous step stays in view above the current one after scrolling to it.
+    private static let previousStepPeek: CGFloat = 48
+    /// Widest the list grows on its own (phone) and beside the panel (tablet), for line length.
+    private static let maxWidth: CGFloat = 720
+    private static let wideMaxWidth: CGFloat = 1120
+    private static let contentSpace = "cookMode.stepList.content"
+
+    @State private var position = ScrollPosition()
+    /// Each step row's top in the list's content, for scrolling a step to the top.
+    @State private var rowTops: [Int: CGFloat] = [:]
+
+    private var steps: [RecipeTextLine] {
+        RecipeTextFormatter.shared.stepLines(steps: state.directionSteps)
+    }
+
+    /// The current step's matched ingredients, guarded against a stale index.
+    private var matched: [Int] {
+        state.currentStepIngredients.map { Int($0.intValue) }.filter { lines.ingredients.indices.contains($0) }
+    }
+
+    var body: some View {
         let stepCount = Int(state.stepCount)
         let current = Int(state.currentStep)
         let isLast = current == stepCount - 1
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: ChefTheme.Spacing.small) {
                 Text(String(format: ComposeStrings["cook_mode_step_progress"], Int64(current + 1), Int64(stepCount)))
                     .font(.subheadline.weight(.semibold))
@@ -31,32 +63,22 @@ struct StepsBody: View {
                 ProgressView(value: Double(current + 1), total: Double(max(stepCount, 1)))
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, ChefTheme.Spacing.normal)
             .padding(.vertical, ChefTheme.Spacing.small)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: ChefTheme.Spacing.large) {
-                    if lines.directions.indices.contains(current) {
-                        stepText(lines.directions[current])
-                        // Durations in the step ("bake 25 minutes") become tap-to-start timers.
-                        let durations = lines.directions[current].durations
-                        if !durations.isEmpty {
-                            StepTimerChips(
-                                durations: durations,
-                                stepIndex: current,
-                                recipeId: lines.recipeId,
-                                timers: lines.timers,
-                                onTap: { lines.onStepTimer(current, $0) }
-                            )
-                        }
-                    }
-                    let matched = state.currentStepIngredients.map { Int($0.intValue) }
-                        .filter { lines.ingredients.indices.contains($0) }
-                    if !matched.isEmpty {
-                        ingredientsCard(matched)
+            if isWide {
+                // List : panel at 3 : 2, like Compose.
+                GeometryReader { geo in
+                    let spacing = ChefTheme.Spacing.large
+                    let listWidth = (geo.size.width - spacing) * 0.6
+                    HStack(alignment: .top, spacing: spacing) {
+                        stepScroll(current: current, showIngredientsInline: false)
+                            .frame(width: listWidth)
+                        ingredientsPanel
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     }
                 }
-                .padding(ChefTheme.Spacing.normal)
+            } else {
+                stepScroll(current: current, showIngredientsInline: true)
             }
 
             HStack(spacing: ChefTheme.Spacing.normal) {
@@ -74,44 +96,198 @@ struct StepsBody: View {
                 .accessibilityIdentifier("cookMode.stepNext")
             }
             .controlSize(.large)
-            .padding(.horizontal, ChefTheme.Spacing.normal)
             .padding(.vertical, ChefTheme.Spacing.small)
         }
-        // A fresh step scrolls back to the top and animates in.
-        .id(current)
-        .transition(.opacity)
-        .animation(.snappy, value: current)
+        .padding(.horizontal, ChefTheme.Spacing.normal)
+        .frame(maxWidth: isWide ? Self.wideMaxWidth : Self.maxWidth)
+        .frame(maxWidth: .infinity)
     }
 
-    @ViewBuilder
-    private func stepText(_ line: RecipeTextLine) -> some View {
-        Text(line.attributed)
-            .modifier(CookLineText(textStyle: .title1))
-            .fontWeight(line.isHeader ? .bold : nil)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("cookMode.stepText")
+    private func stepScroll(current: Int, showIngredientsInline: Bool) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: ChefTheme.Spacing.small) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, line in
+                    StepRow(
+                        number: index + 1,
+                        line: line,
+                        isCurrent: index == current,
+                        isPast: index < current,
+                        onTap: { bloc.onStepClicked(index: Int32(index)) }
+                    ) {
+                        // Durations in the step ("bake 25 minutes") become tap-to-start timers.
+                        if !line.durations.isEmpty {
+                            StepTimerChips(
+                                durations: line.durations,
+                                stepIndex: index,
+                                recipeId: lines.recipeId,
+                                timers: lines.timers,
+                                onTap: { lines.onStepTimer(index, $0) }
+                            )
+                            .padding(.top, ChefTheme.Spacing.small)
+                        }
+                        if index == current && showIngredientsInline && !matched.isEmpty {
+                            stepIngredients
+                                .padding(.top, ChefTheme.Spacing.normal)
+                        }
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contentSpace)).minY } action: {
+                        rowTops[index] = $0
+                    }
+                }
+            }
+            .padding(.vertical, ChefTheme.Spacing.normal)
+            .coordinateSpace(.named(Self.contentSpace))
+        }
+        .scrollPosition($position)
+        .accessibilityIdentifier("cookMode.stepList")
+        .onAppear { scroll(to: current, animated: false) }
+        .onChange(of: current) { _, step in scroll(to: step, animated: true) }
+        .onChange(of: state.activeRecipe?.id) { _, _ in scroll(to: current, animated: false) }
+    }
+
+    /// Scrolls `step` to the top, leaving `previousStepPeek` of the step before it in view (the
+    /// first step scrolls to the very top). The scroll view clamps at the end of the list.
+    private func scroll(to step: Int, animated: Bool) {
+        // Deferred a frame so a fresh list has measured its rows (and a step's card has grown).
+        DispatchQueue.main.async {
+            let y = step == 0 ? 0 : max(0, (rowTops[step] ?? 0) - Self.previousStepPeek)
+            if animated {
+                withAnimation(.snappy) { position.scrollTo(y: y) }
+            } else {
+                position.scrollTo(y: y)
+            }
+        }
     }
 
     /// The ingredients this step mentions; tap one to cross it off, as in the ingredient list.
-    private func ingredientsCard(_ indexes: [Int]) -> some View {
+    private var stepIngredients: some View {
         VStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
-            Text(ComposeStrings["cook_mode_step_ingredients"])
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(ChefTheme.primary)
-                .padding(.horizontal, ChefTheme.Spacing.normal)
-                .padding(.bottom, ChefTheme.Spacing.extraSmall)
-            ForEach(indexes, id: \.self) { index in
-                IngredientLine(line: lines.ingredients[index], isCrossedOut: lines.crossedOut.contains(index)) {
+            ingredientsTitle
+            ForEach(matched, id: \.self) { index in
+                StepIngredientLine(line: lines.ingredients[index], isCrossedOut: lines.crossedOut.contains(index)) {
                     lines.onIngredientToggled(index)
                 }
-                .modifier(CookLineText(textStyle: .title3))
             }
         }
-        .padding(.vertical, ChefTheme.Spacing.normal)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("cookMode.stepIngredients")
+    }
+
+    private var ingredientsTitle: some View {
+        Text(ComposeStrings["cook_mode_step_ingredients"])
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(ChefTheme.primary)
+    }
+
+    /// Wide layout: the current step's ingredients beside the list, so they stay put while it
+    /// scrolls. Hugs its content and scrolls only once it outgrows the list's height.
+    private var ingredientsPanel: some View {
+        ViewThatFits(in: .vertical) {
+            panelContent
+            ScrollView { panelContent }
+        }
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.vertical, ChefTheme.Spacing.normal)
+    }
+
+    private var panelContent: some View {
+        Group {
+            if matched.isEmpty {
+                VStack(alignment: .leading, spacing: ChefTheme.Spacing.small) {
+                    ingredientsTitle
+                    Text(ComposeStrings["cook_mode_step_no_ingredients"])
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                stepIngredients
+            }
+        }
+        .padding(ChefTheme.Spacing.normal)
+    }
+}
+
+/// A matched ingredient in the step card or panel: tap to cross it off. Unlike the list's
+/// `IngredientLine` it has no side padding, so it lines up with the "For this step" title.
+private struct StepIngredientLine: View {
+    let line: RecipeTextLine
+    let isCrossedOut: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        Text(line.attributed)
+            .modifier(CookLineText(textStyle: .title3))
+            .strikethrough(isCrossedOut)
+            .foregroundStyle(isCrossedOut ? .secondary : .primary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, ChefTheme.Spacing.extraSmall)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onTap)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityValue(isCrossedOut ? "Crossed off" : "")
+    }
+}
+
+/// One step in the list: a numbered badge (a check once cooked) and the step text. The current
+/// step gets a tinted card and big text; the others stay small and dimmed, and tapping one jumps
+/// to it.
+private struct StepRow<Extra: View>: View {
+    let number: Int
+    let line: RecipeTextLine
+    let isCurrent: Bool
+    let isPast: Bool
+    let onTap: () -> Void
+    @ViewBuilder let extra: () -> Extra
+
+    var body: some View {
+        HStack(alignment: .top, spacing: ChefTheme.Spacing.normal) {
+            badge
+            VStack(alignment: .leading, spacing: 0) {
+                if isCurrent {
+                    Text(line.attributed)
+                        .modifier(CookLineText(textStyle: .title2))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("cookMode.stepText")
+                } else {
+                    Text(line.attributed)
+                        .modifier(CookLineText())
+                        .foregroundStyle(isPast ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                extra()
+            }
+        }
+        .padding(ChefTheme.Spacing.normal)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(isCurrent ? ChefTheme.primary.opacity(0.14) : Color.clear)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .onTapGesture { if !isCurrent { onTap() } }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(isCurrent ? .isSelected : .isButton)
+        .accessibilityIdentifier("cookMode.step.\(number - 1)")
+        .animation(.snappy, value: isCurrent)
+    }
+
+    private var badge: some View {
+        ZStack {
+            Circle().fill(isCurrent ? ChefTheme.primary : Color(.tertiarySystemFill))
+            if isPast {
+                Image(systemName: "checkmark")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(ChefTheme.primary)
+            } else {
+                Text("\(number)")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(isCurrent ? ChefTheme.onPrimary : .secondary)
+            }
+        }
+        .frame(width: 32, height: 32)
+        .accessibilityHidden(true)
     }
 }
 
