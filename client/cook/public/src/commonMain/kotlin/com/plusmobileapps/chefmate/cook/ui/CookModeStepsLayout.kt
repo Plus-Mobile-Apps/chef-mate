@@ -305,7 +305,13 @@ private fun StepItem(
             Modifier.fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
                 .background(containerColor)
-                .clickable(enabled = !isCurrent, role = Role.Button, onClick = onClick)
+                // No clickable at all on the current step: even a disabled one merges its
+                // children's
+                // semantics, which would swallow the inline ingredient rows (each its own toggle).
+                .then(
+                    if (isCurrent) Modifier
+                    else Modifier.clickable(role = Role.Button, onClick = onClick),
+                )
                 .padding(dimens.paddingNormal)
                 .animateContentSize(),
         horizontalArrangement = Arrangement.spacedBy(dimens.paddingNormal),
