@@ -3,12 +3,14 @@ package com.plusmobileapps.chefmate
 import android.app.Application
 import android.content.Intent
 import com.plusmobileapps.chefmate.buildconfig.BuildConfig
+import com.plusmobileapps.chefmate.cook.impl.timer.CookTimerRepositoryOwner
+import com.plusmobileapps.chefmate.cook.timer.CookTimerRepository
 import com.plusmobileapps.chefmate.di.AndroidAppGraph
 import com.plusmobileapps.chefmate.di.AndroidApplicationComponent
 import com.plusmobileapps.chefmate.screenshot.ScreenshotMode
 import dev.zacsweers.metro.createGraphFactory
 
-class MyApplication : Application() {
+class MyApplication : Application(), CookTimerRepositoryOwner {
     private var graph: AndroidAppGraph? = null
 
     /**
@@ -29,6 +31,9 @@ class MyApplication : Application() {
             ?: (ScreenshotMode.createGraph(this, launchIntent) ?: createAppGraph()).also {
                 graph = it
             }
+
+    override val cookTimerRepository: CookTimerRepository
+        get() = appComponent.cookTimerRepository
 
     private fun createAppGraph(): AndroidAppGraph {
         BugsnagInitializer(this).initialize(BuildConfig.BUGSNAG_API_KEY)

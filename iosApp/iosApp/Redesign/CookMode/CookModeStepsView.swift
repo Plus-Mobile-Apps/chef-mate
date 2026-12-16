@@ -38,6 +38,17 @@ struct StepsBody: View {
                 VStack(alignment: .leading, spacing: ChefTheme.Spacing.large) {
                     if lines.directions.indices.contains(current) {
                         stepText(lines.directions[current])
+                        // Durations in the step ("bake 25 minutes") become tap-to-start timers.
+                        let durations = lines.directions[current].durations
+                        if !durations.isEmpty {
+                            StepTimerChips(
+                                durations: durations,
+                                stepIndex: current,
+                                recipeId: lines.recipeId,
+                                timers: lines.timers,
+                                onTap: { lines.onStepTimer(current, $0) }
+                            )
+                        }
                     }
                     let matched = state.currentStepIngredients.map { Int($0.intValue) }
                         .filter { lines.ingredients.indices.contains($0) }

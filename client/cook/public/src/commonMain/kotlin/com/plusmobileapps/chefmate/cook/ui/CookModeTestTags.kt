@@ -15,4 +15,10 @@ object CookModeTestTags {
     const val DONE_FINISH = "cookMode.doneFinish"
     const val DONE_NOTE = "cookMode.doneNote"
     const val DONE_SAVE_NOTE = "cookMode.doneSaveNote"
+    /** A step's timer chip: "start a timer" before it exists, then that timer's countdown. */
+    const val STEP_TIMER = "cookMode.stepTimer"
+    /** A running timer in the bottom bar (tablet) or the peek row (phone). */
+    const val RUNNING_TIMER = "cookMode.runningTimer"
+    /** The ✕ on a [RUNNING_TIMER]. */
+    const val RUNNING_TIMER_DISMISS = "cookMode.runningTimerDismiss"
 }

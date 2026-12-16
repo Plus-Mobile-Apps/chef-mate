@@ -6,6 +6,10 @@ import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
 import com.plusmobileapps.chefmate.cook.data.CookingProgress
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
+import com.plusmobileapps.chefmate.cook.timer.CookDirections
+import com.plusmobileapps.chefmate.cook.timer.CookTimer
+import com.plusmobileapps.chefmate.cook.timer.CookTimerRepository
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -30,6 +34,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -51,8 +56,10 @@ class CookModeViewModel(
     featureFlags: FeatureFlags,
     subscriptionRepository: SubscriptionRepository,
     private val inAppReviewService: InAppReviewService,
+    private val timerRepository: CookTimerRepository,
     private val settings: Settings,
     private val dateTimeUtil: DateTimeUtil,
+    private val aiStepIngredients: AiStepIngredients,
 ) : ViewModel(mainContext) {
 
     private val showAiChat = featureFlags.isEnabled(FeatureFlagRegistry.AiChat)
@@ -77,22 +84,29 @@ class CookModeViewModel(
         combineStates(
             combineStates(
                 combineStates(
-                    combineStates(_state, coachMarkController.activeCoachMark) {
-                        state,
-                        activeCoachMark ->
-                        state.copy(activeCoachMark = activeCoachMark)
+                    combineStates(
+                        combineStates(_state, coachMarkController.activeCoachMark) {
+                            state,
+                            activeCoachMark ->
+                            state.copy(activeCoachMark = activeCoachMark)
+                        },
+                        showAiChat,
+                    ) { state, showChat ->
+                        state.copy(showAiChat = showChat)
                     },
-                    showAiChat,
-                ) { state, showChat ->
-                    state.copy(showAiChat = showChat)
+                    stepsEnabled,
+                ) { state, steps ->
+                    state.copy(stepsEnabled = steps)
                 },
-                stepsEnabled,
-            ) { state, steps ->
-                state.copy(stepsEnabled = steps)
+                isSubscribed,
+            ) { state, subscribed ->
+                state.copy(isSubscribed = subscribed)
             },
-            isSubscribed,
-        ) { state, subscribed ->
-            state.copy(isSubscribed = subscribed)
+            // Timers are app-scoped, so they keep running across recipe chips and after Cook Mode
+            // closes; this screen just shows them.
+            timerRepository.timers,
+        ) { state, timers ->
+            state.copy(timers = timers)
         }
 
     init {
@@ -159,6 +173,51 @@ class CookModeViewModel(
                 }
                 .collect { progress -> _state.update { it.copy(progress = progress) } }
         }
+        // In step-by-step mode, ask AI which ingredients each step uses (once per recipe content;
+        // the answer is cached): the device's own model for everyone, the cloud one only for
+        // subscribers. Until it answers, or when none can, the bloc falls back to matching
+        // ingredient names in the step text.
+        scope.launch {
+            combine(_state, stepsEnabled, isSubscribed) { state, steps, subscribed ->
+                    val recipe = state.activeRecipe
+                    if (
+                        !steps ||
+                            state.layoutMode != CookModeBloc.LayoutMode.Steps ||
+                            recipe == null
+                    ) {
+                        null
+                    } else {
+                        AiStepRequest(
+                            recipeId = recipe.id,
+                            ingredientLines = cookModeLines(recipe.ingredients),
+                            steps = cookModeLines(recipe.directions),
+                            allowCloud = subscribed,
+                        )
+                    }
+                }
+                .distinctUntilChanged()
+                .collectLatest { request ->
+                    _state.update { it.copy(aiStepIngredients = null) }
+                    if (request == null || request.steps.isEmpty()) return@collectLatest
+                    val result =
+                        aiStepIngredients.forRecipe(
+                            recipeId = request.recipeId,
+                            ingredientLines = request.ingredientLines,
+                            steps = request.steps,
+                            allowCloud = request.allowCloud,
+                        ) ?: return@collectLatest
+                    _state.update {
+                        it.copy(
+                            aiStepIngredients =
+                                AiStepIngredientMatch(
+                                    recipeId = request.recipeId,
+                                    steps = request.steps,
+                                    ingredients = result,
+                                ),
+                        )
+                    }
+                }
+        }
         // A saved note belongs to the recipe it was written for.
         scope.launch {
             _state
@@ -186,9 +245,40 @@ class CookModeViewModel(
     fun finishCooking(onDone: () -> Unit) {
         scope.launch {
             sessionRepository.stopAll()
+            timerRepository.dismissAll()
             inAppReviewService.onMilestone(ReviewMilestone.CookingFinished)
             onDone()
         }
+    }
+
+    /**
+     * Tap on a step's timer chip: starts a timer for [duration] in direction line [stepIndex] of
+     * the active recipe, or, if that timer already exists, pauses, resumes, or clears it.
+     */
+    fun onStepTimer(stepIndex: Int, duration: StepDuration) {
+        val recipe = _state.value.activeRecipe ?: return
+        val id = CookTimer.idFor(recipe.id, stepIndex, duration)
+        if (timerRepository.timers.value.any { it.id == id }) {
+            timerRepository.toggle(id)
+            return
+        }
+        timerRepository.start(
+            recipeId = recipe.id,
+            recipeTitle = recipe.title,
+            stepIndex = stepIndex,
+            stepNumber =
+                CookDirections.stepNumber(CookDirections.lines(recipe.directions), stepIndex),
+            duration = duration,
+        )
+    }
+
+    /** Tap on a running timer: pause, resume, or clear it once done. */
+    fun toggleTimer(id: String) {
+        timerRepository.toggle(id)
+    }
+
+    fun dismissTimer(id: String) {
+        timerRepository.dismiss(id)
     }
 
     /** Two-state toggle for the native iOS screen: split ↔ stacked, step-by-step → split. */
@@ -249,6 +339,10 @@ class CookModeViewModel(
         val othersCooking = state.cookingRecipes.any { it.id != recipeId }
         scope.launch {
             sessionRepository.stop(listOf(recipeId))
+            // Its timers end with it; other recipes' timers keep running.
+            timerRepository.timers.value
+                .filter { it.recipeId == recipeId }
+                .forEach { timerRepository.dismiss(it.id) }
             if (!othersCooking) {
                 inAppReviewService.onMilestone(ReviewMilestone.CookingFinished)
                 onDone()
@@ -338,12 +432,29 @@ class CookModeViewModel(
         val stepsEnabled: Boolean = false,
         val isSubscribed: Boolean = false,
         val showPremiumRequiredDialog: Boolean = false,
+        val timers: List<CookTimer> = emptyList(),
         val progress: CookingProgress = CookingProgress(),
         val isNoteSaved: Boolean = false,
+        /** The AI's per-step ingredients for the active recipe, once it has answered. */
+        val aiStepIngredients: AiStepIngredientMatch? = null,
     ) {
         val activeRecipe: Recipe?
             get() = cookingRecipes.firstOrNull { it.id == activeRecipeId }
     }
+
+    /** The AI's per-step ingredient indexes for [recipeId], as asked about [steps]. */
+    data class AiStepIngredientMatch(
+        val recipeId: Long,
+        val steps: List<String>,
+        val ingredients: List<List<Int>>,
+    )
+
+    private data class AiStepRequest(
+        val recipeId: Long,
+        val ingredientLines: List<String>,
+        val steps: List<String>,
+        val allowCloud: Boolean,
+    )
 
     @AssistedFactory
     fun interface Factory {

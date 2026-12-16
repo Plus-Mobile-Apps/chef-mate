@@ -5,6 +5,7 @@ import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.di.AppScope
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -80,6 +81,7 @@ class CookModeBlocImpl(
                 showAiChat = vm.showAiChat && active != null,
                 isSubscribed = vm.isSubscribed,
                 showPremiumRequiredDialog = vm.showPremiumRequiredDialog,
+                timers = vm.timers.toImmutableList(),
                 ingredientLines = ingredientLines.toImmutableList(),
                 directionSteps = directionSteps.toImmutableList(),
                 crossedOutIngredients =
@@ -89,7 +91,16 @@ class CookModeBlocImpl(
                 currentStep = currentStep,
                 currentStepIngredients =
                     directionSteps.getOrNull(currentStep)?.let { step ->
-                        StepIngredientMatcher.match(step, ingredientLines).toImmutableList()
+                        val ai =
+                            vm.aiStepIngredients
+                                ?.takeIf {
+                                    it.recipeId == active?.id && it.steps == directionSteps
+                                }
+                                ?.ingredients
+                                ?.getOrNull(currentStep)
+                        (ai?.filter { it in ingredientLines.indices }
+                                ?: StepIngredientMatcher.match(step, ingredientLines))
+                            .toImmutableList()
                     } ?: persistentListOf(),
                 isNoteSaved = vm.isNoteSaved,
             )
@@ -125,6 +136,18 @@ class CookModeBlocImpl(
 
     override fun onPremiumRequiredDismissed() {
         viewModel.dismissPremiumRequiredDialog()
+    }
+
+    override fun onStepTimerClicked(stepIndex: Int, duration: StepDuration) {
+        viewModel.onStepTimer(stepIndex, duration)
+    }
+
+    override fun onTimerClicked(id: String) {
+        viewModel.toggleTimer(id)
+    }
+
+    override fun onTimerDismissed(id: String) {
+        viewModel.dismissTimer(id)
     }
 
     override fun onLayoutToggled() {

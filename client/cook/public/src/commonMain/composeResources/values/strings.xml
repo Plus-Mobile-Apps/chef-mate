@@ -49,4 +49,24 @@
     <string name="whats_cooking_cancel_select">Cancel selection</string>
     <string name="whats_cooking_delete_selected">Remove selected</string>
     <string name="whats_cooking_empty">No recipes are currently cooking.</string>
+    <string name="cook_timer_notification_channel">Cook Mode timers</string>
+    <string name="cook_timer_notification_body">Step %1$s: %2$s is up</string>
+    <string name="cook_timer_start">Start a %1$s timer</string>
+    <string name="cook_timer_pause">Pause timer</string>
+    <string name="cook_timer_resume">Resume timer</string>
+    <string name="cook_timer_dismiss">Dismiss timer</string>
+    <string name="cook_timer_done">Done</string>
+    <string name="cook_timer_paused">Paused</string>
+    <string name="cook_timer_step">Step %1$s</string>
+    <string name="cook_timer_running_channel">Running Cook Mode timers</string>
+    <string name="cook_timer_notification_running">Step %1$s · %2$s</string>
+    <string name="cook_timer_notification_paused">Paused · %1$s left</string>
+    <string name="cook_timer_action_pause">Pause</string>
+    <string name="cook_timer_action_resume">Resume</string>
+    <string name="cook_timer_add_minute">+1 min</string>
+    <string name="cook_timer_action_stop">Stop</string>
+    <string name="cook_timer_exact_alarm_title">Ring timers on time?</string>
+    <string name="cook_timer_exact_alarm_message">Android can hold a timer\'s alarm back by a minute or more to save battery. Allow alarms for Chef Mate so timers ring the moment they\'re done.</string>
+    <string name="cook_timer_exact_alarm_allow">Allow</string>
+    <string name="cook_timer_exact_alarm_not_now">Not now</string>
 </resources>

@@ -105,6 +105,7 @@ internal fun StepsLayout(
     state: CookModeBloc.Model,
     scale: Double,
     windowSizeClass: WindowSizeClass,
+    stepTimers: StepTimers,
     contentPadding: PaddingValues,
 ) {
     val layoutDir = LocalLayoutDirection.current
@@ -132,6 +133,7 @@ internal fun StepsLayout(
                 state = state,
                 scale = scale,
                 isWide = isWide,
+                stepTimers = stepTimers,
                 modifier =
                     Modifier.widthIn(max = if (isWide) StepsWideMaxWidth else StepsMaxWidth)
                         .fillMaxWidth()
@@ -147,6 +149,7 @@ private fun StepListContent(
     state: CookModeBloc.Model,
     scale: Double,
     isWide: Boolean,
+    stepTimers: StepTimers,
     modifier: Modifier = Modifier,
 ) {
     val dimens = ChefMateTheme.dimens
@@ -178,6 +181,7 @@ private fun StepListContent(
                     state = state,
                     scale = scale,
                     showIngredientsInline = false,
+                    stepTimers = stepTimers,
                     modifier = Modifier.weight(3f).fillMaxHeight(),
                 )
                 StepIngredientsPanel(
@@ -194,6 +198,7 @@ private fun StepListContent(
                 state = state,
                 scale = scale,
                 showIngredientsInline = true,
+                stepTimers = stepTimers,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
@@ -233,6 +238,7 @@ private fun StepList(
     state: CookModeBloc.Model,
     scale: Double,
     showIngredientsInline: Boolean,
+    stepTimers: StepTimers,
     modifier: Modifier = Modifier,
 ) {
     val dimens = ChefMateTheme.dimens
@@ -263,6 +269,8 @@ private fun StepList(
                 isPast = index < state.currentStep,
                 onClick = { bloc.onStepClicked(index) },
             ) {
+                // Durations in the step ("bake 25 minutes") become tap-to-start timers.
+                StepTimerChips(text = step, stepIndex = index, stepTimers = stepTimers)
                 if (
                     isCurrent && showIngredientsInline && state.currentStepIngredients.isNotEmpty()
                 ) {

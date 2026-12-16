@@ -1,7 +1,10 @@
 package com.plusmobileapps.chefmate.cook.robots
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
@@ -91,6 +94,62 @@ class CookModeRobot(private val test: ComposeUiTest) {
     /** Closes cook mode without finishing, keeping the recipe's progress. */
     fun close(): CookModeRobot = apply {
         test.onNode(hasContentDescription("Close") and hasAnyAncestor(onScreen)).performClick()
+    }
+
+    private fun runningTimer(label: String) =
+        tagged(CookModeTestTags.RUNNING_TIMER) and hasText(label, substring = true)
+
+    /**
+     * Taps the timer chip for [duration] (as written in the step, e.g. "45 minutes"). On a phone in
+     * the split layout the directions are on their own page, so this switches to it first.
+     */
+    fun tapStepTimer(duration: String): CookModeRobot = apply {
+        val directionsTab =
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Role) and
+                hasText("Directions") and
+                hasAnyAncestor(onScreen)
+        if (test.onAllNodes(directionsTab).fetchSemanticsNodes().isNotEmpty()) {
+            test.onNode(directionsTab).performClick()
+        }
+        val chip = tagged(CookModeTestTags.STEP_TIMER) and hasText(duration)
+        test.waitUntilExactlyOneExists(chip)
+        test.onNode(chip).performClick()
+    }
+
+    /** Asserts a running timer labelled [label] (e.g. "Step 1") shows in the timers bar. */
+    fun assertRunningTimerShown(label: String): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(runningTimer(label))
+    }
+
+    /** Taps the running timer labelled [label]: pauses, resumes, or clears it when done. */
+    fun tapRunningTimer(label: String): CookModeRobot = apply {
+        test.onNode(runningTimer(label)).performClick()
+    }
+
+    /** Asserts the running timer labelled [label] is paused. */
+    fun assertRunningTimerPaused(label: String): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(
+            runningTimer(label) and
+                SemanticsMatcher("is paused") { node ->
+                    node.config
+                        .getOrNull(SemanticsProperties.StateDescription)
+                        ?.startsWith("Paused") == true
+                },
+        )
+    }
+
+    /** Dismisses the running timer labelled [label] with its ✕. */
+    fun dismissRunningTimer(label: String): CookModeRobot = apply {
+        test
+            .onNode(
+                hasTestTag(CookModeTestTags.RUNNING_TIMER_DISMISS) and
+                    hasAnyAncestor(runningTimer(label)),
+            )
+            .performClick()
+    }
+
+    fun assertNoRunningTimers(): CookModeRobot = apply {
+        test.waitUntilDoesNotExist(tagged(CookModeTestTags.RUNNING_TIMER))
     }
 }
 

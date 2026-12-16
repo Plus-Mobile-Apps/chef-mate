@@ -11,6 +11,10 @@
 			<string>Chefmate</string>
 		</dict>
 	</array>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Chef Mate rings your Cook Mode timers like an alarm when they're done, even on silent.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Chefmate uses the camera to scan recipes from cookbook pages and recipe cards.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

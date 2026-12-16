@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Cook Mode step timers: an ongoing countdown notification and a "timer done" alert
+         (runtime-requested on 13+), fired on time while idle. Exact alarms are optional; without
+         the grant the alarm falls back to an inexact while-idle one. On Android 16 the countdown
+         is promoted to a Live Update (status bar chip, lock screen). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+    <application>
+        <receiver
+            android:name="com.plusmobileapps.chefmate.cook.impl.timer.CookTimerAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.plusmobileapps.chefmate.cook.impl.timer.CookTimerActionReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.plusmobileapps.chefmate.cook.impl.timer.CookTimerExactAlarmPermissionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

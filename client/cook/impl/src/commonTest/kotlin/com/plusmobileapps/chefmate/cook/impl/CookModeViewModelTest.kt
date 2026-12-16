@@ -5,6 +5,9 @@ package com.plusmobileapps.chefmate.cook.impl
 
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.data.CookingProgress
+import com.plusmobileapps.chefmate.cook.impl.timer.CookTimerRepositoryImpl
+import com.plusmobileapps.chefmate.cook.impl.timer.FakeCookTimerAlarmScheduler
+import com.plusmobileapps.chefmate.cook.timer.StepDurationParser
 import com.plusmobileapps.chefmate.di.CoachMarkController
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -13,7 +16,9 @@ import com.plusmobileapps.chefmate.featureflag.FeatureFlagRegistry
 import com.plusmobileapps.chefmate.featureflag.testing.FakeFeatureFlags
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.recipe.data.testing.FakeIngredientScalePreferences
+import com.plusmobileapps.chefmate.recipe.data.testing.FakeOnDeviceStepIngredientDetector
 import com.plusmobileapps.chefmate.recipe.data.testing.FakeRecipeRepository
+import com.plusmobileapps.chefmate.recipe.data.testing.FakeStepIngredientDetector
 import com.plusmobileapps.chefmate.review.ReviewMilestone
 import com.plusmobileapps.chefmate.review.testing.FakeInAppReviewService
 import com.plusmobileapps.chefmate.subscription.testing.FakeSubscriptionRepository
@@ -36,6 +41,16 @@ class CookModeViewModelTest {
     private val inAppReviewService = FakeInAppReviewService()
     private val textSettings = MapSettings()
     private val textPreferences = CookTextPreferencesRepository(textSettings)
+    private val timerScheduler = FakeCookTimerAlarmScheduler()
+    private val timerRepository =
+        CookTimerRepositoryImpl(
+            settings = MapSettings(),
+            dateTimeUtil = FakeDateTimeUtil(),
+            alarmScheduler = timerScheduler,
+            mainContext = UnconfinedTestDispatcher(),
+        )
+    private val cloudDetector = FakeStepIngredientDetector()
+    private val onDeviceDetector = FakeOnDeviceStepIngredientDetector()
 
     private fun createViewModel(
         coachMarkController: CoachMarkController = CoachMarkController(MapSettings()),
@@ -56,6 +71,8 @@ class CookModeViewModelTest {
             featureFlags = featureFlags,
             subscriptionRepository = subscriptionRepository,
             inAppReviewService = inAppReviewService,
+            timerRepository = timerRepository,
+            aiStepIngredients = AiStepIngredients(onDeviceDetector, cloudDetector, MapSettings()),
         )
 
     @Test
@@ -277,6 +294,87 @@ class CookModeViewModelTest {
         vm.state.value.activeCoachMark shouldBe CoachMarkId.COOK_MODE_KEEP_SCREEN_ON
     }
 
+    private fun startCooking(recipe: Recipe): CookModeViewModel {
+        recipes.value = listOf(recipe)
+        recipeIds.value = listOf(recipe.id)
+        return createViewModel()
+    }
+
+    private val timerRecipe =
+        Recipe.Sample.copy(
+            id = 1L,
+            title = "Lasagna",
+            directions = "For the sauce:\nSimmer 10 minutes.\nBake 25 minutes.",
+        )
+
+    @Test
+    fun When_step_timer_tapped_Then_timer_runs_with_step_number_and_shows_in_state() {
+        val vm = startCooking(timerRecipe)
+        val bake = StepDurationParser.parse("Bake 25 minutes.").single()
+
+        vm.onStepTimer(stepIndex = 2, duration = bake)
+
+        val timer = vm.state.value.timers.single()
+        timer.recipeTitle shouldBe "Lasagna"
+        // The "For the sauce:" header isn't a step.
+        timer.stepNumber shouldBe 2
+        timer.isPaused shouldBe false
+        timerScheduler.scheduled.keys shouldBe setOf(timer.id)
+    }
+
+    @Test
+    fun When_step_timer_tapped_again_Then_paused() {
+        val vm = startCooking(timerRecipe)
+        val bake = StepDurationParser.parse("Bake 25 minutes.").single()
+
+        vm.onStepTimer(stepIndex = 2, duration = bake)
+        vm.onStepTimer(stepIndex = 2, duration = bake)
+
+        vm.state.value.timers.single().isPaused shouldBe true
+    }
+
+    @Test
+    fun When_recipe_switched_Then_timers_keep_running() {
+        val other = Recipe.Sample.copy(id = 2L, title = "Bread")
+        recipes.value = listOf(timerRecipe, other)
+        recipeIds.value = listOf(1L, 2L)
+        val vm = createViewModel()
+        vm.onStepTimer(2, StepDurationParser.parse("Bake 25 minutes.").single())
+
+        recipeIds.value = listOf(2L, 1L)
+
+        vm.state.value.activeRecipeId shouldBe 2L
+        vm.state.value.timers.single().recipeId shouldBe 1L
+    }
+
+    @Test
+    fun When_cooking_finished_Then_timers_cleared() {
+        val vm = startCooking(timerRecipe)
+        vm.onStepTimer(2, StepDurationParser.parse("Bake 25 minutes.").single())
+
+        vm.finishCooking {}
+
+        vm.state.value.timers.size shouldBe 0
+        timerScheduler.scheduled.size shouldBe 0
+    }
+
+    @Test
+    fun When_one_recipe_finished_Then_only_its_timers_cleared() {
+        val other = Recipe.Sample.copy(id = 2L, title = "Bread", directions = "Rise 1 hour.")
+        recipes.value = listOf(timerRecipe, other)
+        recipeIds.value = listOf(1L, 2L)
+        val vm = createViewModel()
+        vm.onStepTimer(2, StepDurationParser.parse("Bake 25 minutes.").single())
+        vm.selectRecipe(2L)
+        vm.onStepTimer(0, StepDurationParser.parse("Rise 1 hour.").single())
+        vm.selectRecipe(1L)
+
+        vm.finishActiveRecipe {}
+
+        vm.state.value.timers.single().recipeId shouldBe 2L
+        timerScheduler.scheduled.keys shouldBe setOf(vm.state.value.timers.single().id)
+    }
+
     // region Guided walkthrough
 
     /** Three steps; "Bake" is the last. */
@@ -485,6 +583,111 @@ class CookModeViewModelTest {
 
         recipes.value.first { it.id == 1L }.description shouldBe "Grandma's pancakes."
         vm.state.value.isNoteSaved shouldBe false
+    }
+
+    // endregion
+    // region AI step ingredients
+
+    private val aiAnswer = listOf(listOf(1, 2), listOf(0), emptyList())
+
+    private fun aiStepsViewModel(
+        subscribed: Boolean = true,
+        featureFlags: FakeFeatureFlags =
+            FakeFeatureFlags(mapOf(FeatureFlagRegistry.CookModeSteps to true)),
+    ): CookModeViewModel {
+        recipes.value = listOf(stepsRecipe)
+        recipeIds.value = listOf(1L)
+        cloudDetector.response = aiAnswer
+        onDeviceDetector.response = aiAnswer
+        return createViewModel(
+                featureFlags = featureFlags,
+                subscriptionRepository = FakeSubscriptionRepository(subscribed),
+            )
+            .apply { setLayoutMode(CookModeBloc.LayoutMode.Steps) }
+    }
+
+    private val expectedMatch =
+        CookModeViewModel.AiStepIngredientMatch(
+            recipeId = 1L,
+            steps =
+                listOf("Whisk the eggs and milk.", "Fold in the flour.", "Bake for 30 minutes."),
+            ingredients = aiAnswer,
+        )
+
+    @Test
+    fun When_on_device_model_available_Then_it_answers_and_cloud_not_asked() {
+        onDeviceDetector.available = true
+
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+        onDeviceDetector.calls.size shouldBe 1
+        cloudDetector.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun When_on_device_model_available_and_not_subscribed_Then_it_still_answers() {
+        onDeviceDetector.available = true
+
+        val vm = aiStepsViewModel(subscribed = false)
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+    }
+
+    @Test
+    fun When_no_on_device_model_and_subscribed_Then_cloud_answers() {
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+        cloudDetector.calls.size shouldBe 1
+    }
+
+    @Test
+    fun When_on_device_model_fails_and_subscribed_Then_cloud_answers() {
+        onDeviceDetector.available = true
+        onDeviceDetector.error = IllegalStateException("bad JSON")
+
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe expectedMatch
+        cloudDetector.calls.size shouldBe 1
+    }
+
+    @Test
+    fun When_no_on_device_model_and_not_subscribed_Then_no_ai_answer() {
+        val vm = aiStepsViewModel(subscribed = false)
+
+        vm.state.value.aiStepIngredients shouldBe null
+        cloudDetector.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun When_steps_flag_off_Then_ai_never_asked() {
+        onDeviceDetector.available = true
+
+        val vm = aiStepsViewModel(featureFlags = FakeFeatureFlags())
+
+        vm.state.value.aiStepIngredients shouldBe null
+        onDeviceDetector.calls shouldBe emptyList()
+        cloudDetector.calls shouldBe emptyList()
+    }
+
+    @Test
+    fun When_not_in_steps_layout_Then_ai_answer_cleared() {
+        val vm = aiStepsViewModel()
+
+        vm.setLayoutMode(CookModeBloc.LayoutMode.Split)
+
+        vm.state.value.aiStepIngredients shouldBe null
+    }
+
+    @Test
+    fun When_every_model_fails_Then_no_ai_answer_so_word_matching_is_used() {
+        cloudDetector.error = IllegalStateException("offline")
+
+        val vm = aiStepsViewModel()
+
+        vm.state.value.aiStepIngredients shouldBe null
     }
 
     // endregion

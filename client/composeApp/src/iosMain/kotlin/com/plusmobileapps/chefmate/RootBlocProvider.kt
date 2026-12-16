@@ -1,8 +1,11 @@
 package com.plusmobileapps.chefmate
 
 import com.arkivanov.decompose.ComponentContext
+import com.plusmobileapps.chefmate.aichat.impl.IosOnDeviceLanguageModel
 import com.plusmobileapps.chefmate.di.IosAppGraph
 import com.plusmobileapps.chefmate.di.IosApplicationComponent
+import com.plusmobileapps.chefmate.ondevice.OnDeviceTextGenerator
+import com.plusmobileapps.chefmate.ondevice.SwiftOnDeviceLanguageModel
 import com.plusmobileapps.chefmate.releasenotes.WhatsNewService
 import com.plusmobileapps.chefmate.review.InAppReviewService
 import com.plusmobileapps.chefmate.root.DeepLink
@@ -49,6 +52,20 @@ object RootBlocProvider {
         private set
 
     /**
+     * Feeds Cook Mode timers to the Swift `CookTimerLiveActivityManager` (Live Activity / Dynamic
+     * Island). Set by [buildRootBloc].
+     */
+    lateinit var cookTimerBridge: CookTimerBridge
+        private set
+
+    /**
+     * Non-throwing view of [cookTimerBridge] for the Cook Mode alarm intents (Stop, +1 min), which
+     * can background-launch the app. Null until [buildRootBloc] has run.
+     */
+    val cookTimerBridgeOrNull: CookTimerBridge?
+        get() = if (::cookTimerBridge.isInitialized) cookTimerBridge else null
+
+    /**
      * Non-throwing view of [watchDataBridge] for callers that may run before the graph is built —
      * e.g. the Siri "add grocery item" App Intent, which can background-launch the app. Null until
      * [buildRootBloc] has run; reading [watchDataBridge] directly in that window would crash.
@@ -73,6 +90,15 @@ object RootBlocProvider {
      */
     var isScreenshotMode: Boolean = false
         private set
+
+    /**
+     * Hands Kotlin the Swift-side on-device language model (Apple Foundation Models), used e.g. to
+     * work out which ingredients each cook mode step needs. Call it before [buildRootBloc]; without
+     * it the app falls back to the cloud model or to plain word matching.
+     */
+    fun registerOnDeviceTextGenerator(generator: OnDeviceTextGenerator) {
+        IosOnDeviceLanguageModel.delegate = SwiftOnDeviceLanguageModel(generator)
+    }
 
     /**
      * Builds the app graph and the root BLoC.
@@ -103,6 +129,7 @@ object RootBlocProvider {
         inAppReviewService = applicationComponent.inAppReviewService
         whatsNewService = applicationComponent.whatsNewService
         watchDataBridge = applicationComponent.watchDataBridge
+        cookTimerBridge = applicationComponent.cookTimerBridge
         useSwiftUiRedesign = !applicationComponent.betaPreferences.isLegacyUiEnabled.value
         return applicationComponent.rootBlocFactory.create(
             context = DefaultBlocContext(componentContext = componentContext),

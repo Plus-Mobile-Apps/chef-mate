@@ -1,12 +1,17 @@
 package com.plusmobileapps.chefmate.cook.impl.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.tooling.preview.Preview
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
 import com.plusmobileapps.chefmate.cook.impl.StepIngredientMatcher
+import com.plusmobileapps.chefmate.cook.timer.CookTimer
+import com.plusmobileapps.chefmate.cook.timer.StepDuration
+import com.plusmobileapps.chefmate.cook.timer.StepDurationParser
 import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
+import com.plusmobileapps.chefmate.cook.ui.LocalCookTimerClock
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
 import kotlinx.collections.immutable.persistentListOf
@@ -77,6 +82,12 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
 
         override fun onPremiumRequiredDismissed() = Unit
 
+        override fun onStepTimerClicked(stepIndex: Int, duration: StepDuration) = Unit
+
+        override fun onTimerClicked(id: String) = Unit
+
+        override fun onTimerDismissed(id: String) = Unit
+
         override fun onLayoutToggled() = Unit
 
         override fun onLayoutModeSelected(mode: CookModeBloc.LayoutMode) = Unit
@@ -127,6 +138,75 @@ private val sampleWithMarkdown =
                 "Whisk eggs and pecorino in a bowl with plenty of black pepper.\n" +
                 "Drain pasta (reserving a cup of water) and add to the pan _off the heat_.\n" +
                 "Pour in the egg mixture and toss vigorously until **silky**.",
+    )
+
+/**
+ * Fixed "now" for timer previews; provide it via `LocalCookTimerClock` so countdowns are stable.
+ */
+const val PREVIEW_TIMER_NOW_MILLIS: Long = 1_700_000_000_000
+
+private val sampleWithTimers =
+    Recipe.Sample.copy(
+        id = 1L,
+        title = "Weeknight Lasagna",
+        directions =
+            "Simmer the sauce for 10–15 min, stirring occasionally.\n" +
+                "Layer noodles, sauce, and cheese in a 9x13 dish.\n" +
+                "Bake covered 25 minutes, then uncovered 10 minutes until bubbling.\n" +
+                "Let rest for a 10-minute stretch before slicing.",
+    )
+
+private fun previewTimer(
+    stepIndex: Int,
+    durationIndex: Int,
+    build: (CookTimer) -> CookTimer,
+): CookTimer {
+    val lines = sampleWithTimers.directions.split("\n")
+    val duration = StepDurationParser.parse(lines[stepIndex])[durationIndex]
+    return build(
+        CookTimer(
+            id = CookTimer.idFor(sampleWithTimers.id, stepIndex, duration),
+            recipeId = sampleWithTimers.id,
+            recipeTitle = sampleWithTimers.title,
+            stepNumber = stepIndex + 1,
+            label = duration.text,
+            durationMillis = duration.minSeconds * 1000,
+            endsAtMillis = PREVIEW_TIMER_NOW_MILLIS + duration.minSeconds * 1000,
+        ),
+    )
+}
+
+// Step timers: one running (step 3), one paused, one done, and one from another recipe in the bar.
+val previewCookBlocTimers: CookModeBloc =
+    cookBloc(
+        CookModeBloc.Model(
+            isLoading = false,
+            activeRecipe = sampleWithTimers,
+            activeSessions =
+                persistentListOf(
+                    CookModeBloc.Model.Chip(1L, "Weeknight Lasagna", isActive = true),
+                    CookModeBloc.Model.Chip(2L, "Garlic Bread", isActive = false),
+                ),
+            layoutMode = CookModeBloc.LayoutMode.Stacked,
+            keepScreenOn = true,
+            timers =
+                persistentListOf(
+                    previewTimer(2, 0) {
+                        it.copy(endsAtMillis = PREVIEW_TIMER_NOW_MILLIS + 754_000)
+                    },
+                    CookTimer(
+                        id = "2-0-6",
+                        recipeId = 2L,
+                        recipeTitle = "Garlic Bread",
+                        stepNumber = 1,
+                        label = "8 minutes",
+                        durationMillis = 480_000,
+                        endsAtMillis = PREVIEW_TIMER_NOW_MILLIS + 300_000,
+                    ),
+                    previewTimer(0, 0) { it.copy(pausedRemainingMillis = 312_000) },
+                    previewTimer(3, 0) { it.copy(endsAtMillis = PREVIEW_TIMER_NOW_MILLIS - 1_000) },
+                ),
+        ),
     )
 
 val previewCookBlocStacked: CookModeBloc =
@@ -300,6 +380,28 @@ internal fun CookModeStackedLandscapeWidePreview() {
 @Composable
 internal fun CookModeLongTitlePreview() {
     ChefMateTheme { CookModeScreen(bloc = previewCookBlocLongTitle) }
+}
+
+/**
+ * [CookModeScreen] with timers counting from [PREVIEW_TIMER_NOW_MILLIS], so countdowns are stable.
+ */
+@Composable
+fun CookModeTimersPreviewContent(darkTheme: Boolean = false) {
+    CompositionLocalProvider(LocalCookTimerClock provides { PREVIEW_TIMER_NOW_MILLIS }) {
+        ChefMateTheme(darkTheme = darkTheme) { CookModeScreen(bloc = previewCookBlocTimers) }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+internal fun CookModeTimersPreview() {
+    CookModeTimersPreviewContent()
+}
+
+@Preview(showBackground = true, widthDp = 1000, heightDp = 700)
+@Composable
+internal fun CookModeTimersTabletDarkPreview() {
+    CookModeTimersPreviewContent(darkTheme = true)
 }
 
 @Preview(showBackground = true, heightDp = 1100)

@@ -39,8 +39,12 @@ struct CookModeView: View {
                 if !isLandscape {
                     CookingBar(
                         chips: state.activeSessions,
+                        timers: state.timers,
+                        activeRecipeId: state.activeRecipe?.id,
                         onWhatsCookingClicked: { showWhatsCooking = true },
-                        onChipClicked: { bloc.onRecipeChipClicked(recipeId: $0) }
+                        onChipClicked: { bloc.onRecipeChipClicked(recipeId: $0) },
+                        onTimerClicked: { bloc.onTimerClicked(id: $0) },
+                        onTimerDismissed: { bloc.onTimerDismissed(id: $0) }
                     )
                 }
             }
@@ -95,7 +99,10 @@ struct CookModeView: View {
                 directions: formatter.directionLines(recipe: recipe),
                 crossedOut: Set(state.crossedOutIngredients.map(\.intValue)),
                 onIngredientToggled: { bloc.onIngredientToggled(index: Int32($0)) },
-                highlightedStep: $highlightedStep
+                highlightedStep: $highlightedStep,
+                recipeId: recipe.id,
+                timers: state.timers,
+                onStepTimer: { bloc.onStepTimerClicked(stepIndex: Int32($0), duration: $1) }
             )
             Group {
                 switch state.layoutMode {
@@ -299,6 +306,9 @@ struct CookLines {
     let crossedOut: Set<Int>
     let onIngredientToggled: (Int) -> Void
     @Binding var highlightedStep: Int?
+    let recipeId: Int64
+    let timers: [CookTimer]
+    let onStepTimer: (Int, StepDuration) -> Void
 
     var ingredientRows: some View {
         ForEach(Array(ingredients.enumerated()), id: \.offset) { index, line in
@@ -311,8 +321,21 @@ struct CookLines {
 
     var directionRows: some View {
         ForEach(Array(directions.enumerated()), id: \.offset) { index, line in
-            DirectionLine(line: line, isHighlighted: highlightedStep == index) {
-                highlightedStep = highlightedStep == index ? nil : index
+            VStack(alignment: .leading, spacing: ChefTheme.Spacing.extraSmall) {
+                DirectionLine(line: line, isHighlighted: highlightedStep == index) {
+                    highlightedStep = highlightedStep == index ? nil : index
+                }
+                // Durations in the step ("bake 25 minutes") become tap-to-start timers.
+                if !line.durations.isEmpty {
+                    StepTimerChips(
+                        durations: line.durations,
+                        stepIndex: index,
+                        recipeId: recipeId,
+                        timers: timers,
+                        onTap: { onStepTimer(index, $0) }
+                    )
+                    .padding(.horizontal, ChefTheme.Spacing.normal)
+                }
             }
             .modifier(CookLineText())
         }
@@ -495,13 +518,17 @@ private struct CookSectionHeader: View {
 
 // MARK: - Chrome
 
-/// The floating glass bar: What's Cooking plus a chip per recipe in cook mode, the active one
-/// filled. The Android phone layout uses a peeking bottom sheet; iOS uses this bar on every size
+/// The floating glass bar: What's Cooking, the running timers (which keep going across recipes),
+/// then a chip per recipe in cook mode, the active one filled. The Android phone layout uses a peeking bottom sheet; iOS uses this bar on every size
 /// and opens What's Cooking as a native sheet.
 private struct CookingBar: View {
     let chips: [CookModeBlocModel.Chip]
+    let timers: [CookTimer]
+    let activeRecipeId: Int64?
     let onWhatsCookingClicked: () -> Void
     let onChipClicked: (Int64) -> Void
+    let onTimerClicked: (String) -> Void
+    let onTimerDismissed: (String) -> Void
 
     var body: some View {
         HStack(spacing: ChefTheme.Spacing.extraSmall) {
@@ -517,6 +544,20 @@ private struct CookingBar: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: ChefTheme.Spacing.small) {
+                    ForEach(timers, id: \.id) { timer in
+                        CookTimerChip(
+                            timer: timer,
+                            // The recipe on screen labels by step; others by recipe.
+                            label: timer.recipeId == activeRecipeId
+                                ? String(format: ComposeStrings["cook_timer_step"], String(timer.stepNumber))
+                                : timer.recipeTitle,
+                            onTap: { onTimerClicked(timer.id) },
+                            onDismiss: { onTimerDismissed(timer.id) }
+                        )
+                    }
+                    if !timers.isEmpty {
+                        Divider().frame(height: 24)
+                    }
                     ForEach(chips, id: \.recipeId) { chip in
                         Button { onChipClicked(chip.recipeId) } label: {
                             Text(chip.title)
