@@ -27,6 +27,13 @@
     <string name="cook_mode_step_done">Done</string>
     <string name="cook_mode_step_ingredients">For this step</string>
     <string name="cook_mode_step_no_ingredients">Nothing to measure out for this step.</string>
+    <!-- Mise en place: the walkthrough's first part, gathering the ingredients one at a time -->
+    <string name="cook_mode_prep_progress">Mise en place · %1$d of %2$d</string>
+    <string name="cook_mode_prep_skip">Skip to steps</string>
+    <string name="cook_mode_prep_start">Start cooking</string>
+    <string name="cook_mode_prep_used_in">Used in</string>
+    <string name="cook_mode_prep_used_in_step">Step %1$d</string>
+    <string name="cook_mode_prep_not_used">Not mentioned in the steps.</string>
     <string name="cook_mode_done_title">Done!</string>
     <string name="cook_mode_done_message">How did it turn out?</string>
     <string name="cook_mode_done_star">%1$d stars</string>
@@ -64,6 +71,18 @@
     <string name="cook_timer_action_pause">Pause</string>
     <string name="cook_timer_action_resume">Resume</string>
     <string name="cook_timer_add_minute">+1 min</string>
+    <string name="cook_timers">Timers</string>
+    <string name="cook_timers_more">+%1$d</string>
+    <string name="cook_timer_edit">Edit timer</string>
+    <string name="cook_timer_edit_title">Edit timer</string>
+    <string name="cook_timer_edit_minutes">Minutes</string>
+    <string name="cook_timer_edit_seconds">Seconds</string>
+    <string name="cook_timer_edit_save">Save</string>
+    <string name="cook_timer_edit_cancel">Cancel</string>
+    <string name="cook_timer_less_minute">One minute less</string>
+    <string name="cook_timer_more_minute">One minute more</string>
+    <string name="cook_timer_less_seconds">15 seconds less</string>
+    <string name="cook_timer_more_seconds">15 seconds more</string>
     <string name="cook_timer_action_stop">Stop</string>
     <string name="cook_timer_exact_alarm_title">Ring timers on time?</string>
     <string name="cook_timer_exact_alarm_message">Android can hold a timer\'s alarm back by a minute or more to save battery. Allow alarms for Chef Mate so timers ring the moment they\'re done.</string>

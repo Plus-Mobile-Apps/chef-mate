@@ -1,7 +1,8 @@
 import SwiftUI
 import ComposeApp
 
-/// The step-by-step layout, mirroring the Compose `StepsLayout`: every direction step in a
+/// The step-by-step layout, mirroring the Compose `StepsLayout`. It opens on mise en place
+/// (`MiseEnPlaceBody`), the ingredients one at a time, and then shows every direction step in a
 /// scrolling list under a "Step 3 of 9" progress bar, the current step in a tinted card with big
 /// text and the steps already cooked dimmed with a check. Tapping a step jumps to it, and Back /
 /// Next move the highlight, scrolling it into view with a sliver of the previous step above it.
@@ -16,7 +17,9 @@ struct StepsBody: View {
     let isWide: Bool
 
     var body: some View {
-        if state.isDone {
+        if state.isPrepping {
+            MiseEnPlaceBody(state: state, lines: lines, bloc: bloc, isWide: isWide)
+        } else if state.isDone {
             DoneBody(state: state, bloc: bloc)
         } else {
             StepList(state: state, lines: lines, bloc: bloc, isWide: isWide)
@@ -81,22 +84,13 @@ private struct StepList: View {
                 stepScroll(current: current, showIngredientsInline: true)
             }
 
-            HStack(spacing: ChefTheme.Spacing.normal) {
-                Button(action: bloc.onPreviousStepClicked) {
-                    Text(ComposeStrings["cook_mode_step_back"]).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .disabled(current == 0)
-                .accessibilityIdentifier("cookMode.stepBack")
-                Button(action: bloc.onNextStepClicked) {
-                    Text(ComposeStrings[isLast ? "cook_mode_step_done" : "cook_mode_step_next"])
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("cookMode.stepNext")
-            }
-            .controlSize(.large)
-            .padding(.vertical, ChefTheme.Spacing.small)
+            StepNavBar(
+                state: state,
+                bloc: bloc,
+                // From the first step, Back reopens mise en place.
+                backEnabled: current > 0 || state.prepIngredients.count > 0,
+                nextLabel: ComposeStrings[isLast ? "cook_mode_step_done" : "cook_mode_step_next"]
+            )
         }
         .padding(.horizontal, ChefTheme.Spacing.normal)
         .frame(maxWidth: isWide ? Self.wideMaxWidth : Self.maxWidth)
@@ -209,6 +203,42 @@ private struct StepList: View {
     }
 }
 
+/// Back and Next, with the timers button at the end, under the walkthrough's list.
+struct StepNavBar: View {
+    let state: CookModeBlocModel
+    let bloc: CookModeBloc
+    let backEnabled: Bool
+    let nextLabel: String
+
+    var body: some View {
+        HStack(spacing: ChefTheme.Spacing.small) {
+            Button(action: bloc.onPreviousStepClicked) {
+                Text(ComposeStrings["cook_mode_step_back"]).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .disabled(!backEnabled)
+            .accessibilityIdentifier("cookMode.stepBack")
+            Button(action: bloc.onNextStepClicked) {
+                Text(nextLabel).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("cookMode.stepNext")
+            // The timers share this bar rather than floating over the list.
+            CookTimersButton(
+                timers: state.timers,
+                activeRecipeId: state.activeRecipe?.id,
+                onToggle: { bloc.onTimerClicked(id: $0) },
+                onDismiss: { bloc.onTimerDismissed(id: $0) },
+                onEdit: { bloc.onTimerEdited(id: $0, remainingMillis: $1) },
+                inline: true
+            )
+            .fixedSize()
+        }
+        .controlSize(.large)
+        .padding(.vertical, ChefTheme.Spacing.small)
+    }
+}
+
 /// A matched ingredient in the step card or panel: tap to cross it off. Unlike the list's
 /// `IngredientLine` it has no side padding, so it lines up with the "For this step" title.
 private struct StepIngredientLine: View {
@@ -233,12 +263,13 @@ private struct StepIngredientLine: View {
 
 /// One step in the list: a numbered badge (a check once cooked) and the step text. The current
 /// step gets a tinted card and big text; the others stay small and dimmed, and tapping one jumps
-/// to it.
-private struct StepRow<Extra: View>: View {
+/// to it. Mise en place lists its ingredients with it too.
+struct StepRow<Extra: View>: View {
     let number: Int
     let line: RecipeTextLine
     let isCurrent: Bool
     let isPast: Bool
+    var identifier = "cookMode.step"
     let onTap: () -> Void
     @ViewBuilder let extra: () -> Extra
 
@@ -250,7 +281,7 @@ private struct StepRow<Extra: View>: View {
                     Text(line.attributed)
                         .modifier(CookLineText(textStyle: .title2))
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("cookMode.stepText")
+                        .accessibilityIdentifier("\(identifier)Text")
                 } else {
                     Text(line.attributed)
                         .modifier(CookLineText())
@@ -269,7 +300,7 @@ private struct StepRow<Extra: View>: View {
         .onTapGesture { if !isCurrent { onTap() } }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isCurrent ? .isSelected : .isButton)
-        .accessibilityIdentifier("cookMode.step.\(number - 1)")
+        .accessibilityIdentifier("\(identifier).\(number - 1)")
         .animation(.snappy, value: isCurrent)
     }
 

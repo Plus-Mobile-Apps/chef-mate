@@ -195,4 +195,57 @@ class CookTimerRepositoryImplTest {
         repo.start(2, "Soup", stepIndex = 0, stepNumber = 1, duration = simmer)
         repo.timers.value.map { it.recipeId } shouldBe listOf(2L, 1L)
     }
+
+    @Test
+    fun When_running_timer_edited_Then_ends_after_new_time_and_reschedules() {
+        val repo = repository()
+        repo.startBake()
+        val id = repo.timers.value.single().id
+
+        clock.fakeNow += 5.minutes
+        repo.setRemaining(id, 8.minutes.inWholeMilliseconds)
+
+        val timer = repo.timers.value.single()
+        timer.isPaused shouldBe false
+        timer.endsAtMillis shouldBe now + 8.minutes.inWholeMilliseconds
+        scheduler.scheduled[id] shouldBe timer
+    }
+
+    @Test
+    fun When_paused_timer_edited_Then_new_time_left_and_still_paused() {
+        val repo = repository()
+        repo.startBake()
+        val id = repo.timers.value.single().id
+        repo.toggle(id)
+
+        repo.setRemaining(id, 3.minutes.inWholeMilliseconds)
+
+        repo.timers.value.single().pausedRemainingMillis shouldBe 3.minutes.inWholeMilliseconds
+        scheduler.scheduled.containsKey(id) shouldBe false
+    }
+
+    @Test
+    fun When_finished_timer_edited_Then_runs_again() {
+        val repo = repository()
+        repo.startBake()
+        val id = repo.timers.value.single().id
+
+        clock.fakeNow += 30.minutes
+        repo.setRemaining(id, 2.minutes.inWholeMilliseconds)
+
+        val timer = repo.timers.value.single()
+        timer.isFinished(now) shouldBe false
+        timer.remainingMillis(now) shouldBe 2.minutes.inWholeMilliseconds
+    }
+
+    @Test
+    fun When_edited_to_zero_Then_keeps_one_second() {
+        val repo = repository()
+        repo.startBake()
+        val id = repo.timers.value.single().id
+
+        repo.setRemaining(id, 0)
+
+        repo.timers.value.single().remainingMillis(now) shouldBe 1_000L
+    }
 }

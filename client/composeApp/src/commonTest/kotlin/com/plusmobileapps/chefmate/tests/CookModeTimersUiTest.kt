@@ -45,4 +45,28 @@ class CookModeTimersUiTest {
 
             cookMode().dismissRunningTimer("Step 1").assertNoRunningTimers()
         }
+
+    @Test
+    fun running_timer_can_be_given_a_new_time_from_the_timers_button() =
+        runRootBlocTest(userState = TestUserState.Authenticated(recipes = listOf(lasagna))) {
+            component ->
+            val alarms = component.cookTimerAlarmScheduler as RecordingCookTimerAlarmScheduler
+
+            recipeList().clickRecipe(lasagna.title)
+            recipeDetail().awaitDisplayed().tapCookMode()
+
+            cookMode()
+                .awaitDisplayed()
+                .tapStepTimer("45 minutes")
+                // Pause first so the countdown holds still for the assertion.
+                .tapRunningTimer("Step 1")
+                .assertRunningTimerPaused("Step 1")
+                .editRunningTimer("Step 1", minutes = 3, seconds = 30)
+                .assertRunningTimerCountdown("Step 1", "3:30")
+                .assertRunningTimerPaused("Step 1")
+
+            cookMode().tapRunningTimer("Step 1")
+            waitForIdle()
+            assertEquals(210_000L, alarms.scheduled.values.single().durationMillis)
+        }
 }

@@ -80,24 +80,26 @@ import com.plusmobileapps.chefmate.ui.text.LineMarker
 import com.plusmobileapps.chefmate.ui.text.parseListLine
 import com.plusmobileapps.chefmate.ui.text.toDisplayAnnotatedString
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Widest the phone step list grows, so the step text keeps a readable line length. */
-private val StepsMaxWidth = 720.dp
+internal val StepsMaxWidth = 720.dp
 
 /** Widest the list + ingredient panel grow together on tablets. */
 private val StepsWideMaxWidth = 1120.dp
 
 /** How much of the previous step stays in view above the current one after scrolling to it. */
-private val PreviousStepPeek = 48.dp
+internal val PreviousStepPeek = 48.dp
 
 private val StepBadgeSize = 32.dp
 
 /**
- * The guided walkthrough: every direction step in a vertical list, with the current step
- * highlighted in big text and Next/Back moving the highlight (and scrolling to it). The ingredients
- * the current step mentions sit in a panel beside the list on wider screens, and inside the current
- * step's card on phones. Stepping past the last step shows the Done screen.
+ * The guided walkthrough. It opens on mise en place ([MiseEnPlaceContent]), the ingredients one at
+ * a time, then shows every direction step in a vertical list, with the current step highlighted in
+ * big text and Next/Back moving the highlight (and scrolling to it). The ingredients the current
+ * step mentions sit in a panel beside the list on wider screens, and inside the current step's card
+ * on phones. Stepping past the last step shows the Done screen.
  */
 @Composable
 internal fun StepsLayout(
@@ -121,7 +123,18 @@ internal fun StepsLayout(
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (state.isDone) {
+        if (state.isPrepping) {
+            MiseEnPlaceContent(
+                bloc = bloc,
+                state = state,
+                scale = scale,
+                isWide = isWide,
+                modifier =
+                    Modifier.widthIn(max = if (isWide) StepsWideMaxWidth else StepsMaxWidth)
+                        .fillMaxWidth()
+                        .weight(1f),
+            )
+        } else if (state.isDone) {
             DoneContent(
                 bloc = bloc,
                 state = state,
@@ -202,29 +215,55 @@ private fun StepListContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
-        Row(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(top = dimens.paddingSmall, bottom = dimens.paddingNormal),
-            horizontalArrangement = Arrangement.spacedBy(dimens.paddingNormal),
-        ) {
-            PlusButton(
-                text = Res.string.cook_mode_step_back.asTextData(),
-                variant = PlusButtonVariant.SECONDARY,
-                enabled = state.currentStep > 0,
-                modifier = Modifier.weight(1f).testTag(CookModeTestTags.STEP_BACK),
-                onClick = bloc::onPreviousStepClicked,
-            )
-            val isLastStep = state.currentStep == state.stepCount - 1
-            PlusButton(
-                text =
-                    (if (isLastStep) Res.string.cook_mode_step_done
-                        else Res.string.cook_mode_step_next)
-                        .asTextData(),
-                modifier = Modifier.weight(1f).testTag(CookModeTestTags.STEP_NEXT),
-                onClick = bloc::onNextStepClicked,
-            )
-        }
+        val isLastStep = state.currentStep == state.stepCount - 1
+        StepNavBar(
+            bloc = bloc,
+            state = state,
+            // From the first step, Back reopens mise en place.
+            backEnabled = state.currentStep > 0 || state.prepIngredients.isNotEmpty(),
+            nextLabel =
+                if (isLastStep) Res.string.cook_mode_step_done else Res.string.cook_mode_step_next,
+        )
+    }
+}
+
+/** Back and Next, with the timers button at the end, under the walkthrough's list. */
+@Composable
+internal fun StepNavBar(
+    bloc: CookModeBloc,
+    state: CookModeBloc.Model,
+    backEnabled: Boolean,
+    nextLabel: StringResource,
+) {
+    val dimens = ChefMateTheme.dimens
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(top = dimens.paddingSmall, bottom = dimens.paddingNormal),
+        horizontalArrangement = Arrangement.spacedBy(dimens.paddingSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlusButton(
+            text = Res.string.cook_mode_step_back.asTextData(),
+            variant = PlusButtonVariant.SECONDARY,
+            enabled = backEnabled,
+            modifier = Modifier.weight(1f).testTag(CookModeTestTags.STEP_BACK),
+            onClick = bloc::onPreviousStepClicked,
+        )
+        PlusButton(
+            text = nextLabel.asTextData(),
+            modifier = Modifier.weight(1f).testTag(CookModeTestTags.STEP_NEXT),
+            onClick = bloc::onNextStepClicked,
+        )
+        // The timers share this bar rather than floating over the list.
+        CookTimersButton(
+            timers = state.timers,
+            activeRecipeId = state.activeRecipe?.id,
+            onToggle = bloc::onTimerClicked,
+            onDismiss = bloc::onTimerDismissed,
+            onEdit = bloc::onTimerEdited,
+            inline = true,
+        )
     }
 }
 
@@ -351,7 +390,7 @@ private fun StepItem(
 }
 
 @Composable
-private fun StepBadge(number: Int, isCurrent: Boolean, isPast: Boolean) {
+internal fun StepBadge(number: Int, isCurrent: Boolean, isPast: Boolean) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier =

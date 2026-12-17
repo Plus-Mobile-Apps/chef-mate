@@ -4,11 +4,15 @@ import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.plusmobileapps.chefmate.cook.impl.ui.CookModeTimerEditPreviewContent
+import com.plusmobileapps.chefmate.cook.impl.ui.CookModeTimersMenuPreviewContent
 import com.plusmobileapps.chefmate.cook.impl.ui.CookModeTimersPreviewContent
+import com.plusmobileapps.chefmate.cook.impl.ui.CookModeTimersStepsPreviewContent
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocEmpty
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLoading
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLongTitle
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocMiseEnPlace
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSections
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplit
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplitLargeBoldText
@@ -202,8 +206,9 @@ fun CookModeStackedLandscapeWideScreenshot() {
 }
 
 // ── Step timers ─────────────────────────────────────────────────────────────
-// Durations in steps become timer chips; running timers (one running, one from another recipe,
-// one paused, one done) show in the phone's peek row and the tablet's bottom bar.
+// Durations in steps become timer chips; the timers (one running, one from another recipe, one
+// paused, one done) sit behind a floating button in the bottom-right corner showing the one done.
+// Its menu and edit dialog are popups, which don't render here, so they're shot on their own.
 
 @PreviewTest
 @Preview(showBackground = true, heightDp = 900)
@@ -224,6 +229,34 @@ fun CookModeTimersPhoneDarkScreenshot() {
 @Composable
 fun CookModeTimersTabletScreenshot() {
     CookModeTimersPreviewContent()
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeTimersStepsPhoneScreenshot() {
+    CookModeTimersStepsPreviewContent()
+}
+
+@PreviewTest
+@Preview(showBackground = true)
+@Composable
+fun CookModeTimersMenuScreenshot() {
+    CookModeTimersMenuPreviewContent()
+}
+
+@PreviewTest
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeTimersMenuDarkScreenshot() {
+    CookModeTimersMenuPreviewContent(darkTheme = true)
+}
+
+@PreviewTest
+@Preview(showBackground = true)
+@Composable
+fun CookModeTimerEditScreenshot() {
+    CookModeTimerEditPreviewContent()
 }
 
 // ── Guided walkthrough (step-by-step layout) ──────────────────────────────
@@ -256,6 +289,28 @@ fun CookModeStepsTabletScreenshot() {
 @Composable
 fun CookModeStepsPhoneLandscapeScreenshot() {
     ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+// Mise en place: the ingredients one at a time before the first step, with the steps using each.
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeMiseEnPlacePhoneLightScreenshot() {
+    ChefMateTheme { previewCookBlocMiseEnPlace.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeMiseEnPlacePhoneDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocMiseEnPlace.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 800, heightDp = 1100)
+@Composable
+fun CookModeMiseEnPlaceTabletScreenshot() {
+    ChefMateTheme { previewCookBlocMiseEnPlace.Content() }
 }
 
 // Past the last step: the Done screen offers a rating, a note and Finish.

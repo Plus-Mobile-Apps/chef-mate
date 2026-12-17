@@ -108,6 +108,18 @@ class CookTimerRepositoryImpl(
         replace(extended)
     }
 
+    override fun setRemaining(id: String, remainingMillis: Long) {
+        val timer = _timers.value.firstOrNull { it.id == id } ?: return
+        val remaining = remainingMillis.coerceAtLeast(SECOND)
+        val edited =
+            if (timer.isPaused) {
+                timer.copy(durationMillis = remaining, pausedRemainingMillis = remaining)
+            } else {
+                timer.copy(durationMillis = remaining, endsAtMillis = nowMillis() + remaining)
+            }
+        replace(edited)
+    }
+
     private fun replace(timer: CookTimer) {
         update(_timers.value.map { if (it.id == timer.id) timer else it })
         scope.launch { alarmScheduler.schedule(timer) }
@@ -149,6 +161,7 @@ class CookTimerRepositoryImpl(
     private companion object {
         const val KEY_TIMERS = "cook_mode_timers"
         const val STALE_AFTER_MILLIS = 6L * 60 * 60 * 1000
+        const val SECOND = 1_000L
         const val MINUTE = 60_000L
         val json = Json { ignoreUnknownKeys = true }
         val serializer = ListSerializer(CookTimer.serializer())

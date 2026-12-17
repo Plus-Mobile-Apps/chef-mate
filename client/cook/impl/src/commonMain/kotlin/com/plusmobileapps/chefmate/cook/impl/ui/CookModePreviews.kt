@@ -1,16 +1,22 @@
 package com.plusmobileapps.chefmate.cook.impl.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.cookModePrepIngredients
 import com.plusmobileapps.chefmate.cook.impl.StepIngredientMatcher
 import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.cook.timer.StepDurationParser
 import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
+import com.plusmobileapps.chefmate.cook.ui.CookTimerEditPreviewContent
+import com.plusmobileapps.chefmate.cook.ui.CookTimersMenuPreviewContent
 import com.plusmobileapps.chefmate.cook.ui.LocalCookTimerClock
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
@@ -60,6 +66,11 @@ private fun CookModeBloc.Model.withRecipeLines(): CookModeBloc.Model {
                 ?.let { StepIngredientMatcher.match(it, ingredients) }
                 .orEmpty()
                 .toImmutableList(),
+        prepIngredients = cookModePrepIngredients(ingredients).toImmutableList(),
+        prepIngredientSteps =
+            steps.indices
+                .filter { prepIngredient in StepIngredientMatcher.match(steps[it], ingredients) }
+                .toImmutableList(),
     )
 }
 
@@ -88,6 +99,8 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
 
         override fun onTimerDismissed(id: String) = Unit
 
+        override fun onTimerEdited(id: String, remainingMillis: Long) = Unit
+
         override fun onLayoutToggled() = Unit
 
         override fun onLayoutModeSelected(mode: CookModeBloc.LayoutMode) = Unit
@@ -99,6 +112,10 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
         override fun onPreviousStepClicked() = Unit
 
         override fun onStepClicked(index: Int) = Unit
+
+        override fun onPrepIngredientClicked(index: Int) = Unit
+
+        override fun onSkipPrepClicked() = Unit
 
         override fun onFinishRecipeClicked() = Unit
 
@@ -259,6 +276,24 @@ val previewCookBlocSteps: CookModeBloc =
         ),
     )
 
+// Mise en place, ingredient 4 of 6: spaghetti, salt and guanciale gathered, the eggs current with
+// the steps that use them, and section headers labelling the list.
+val previewCookBlocMiseEnPlace: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            activeRecipe =
+                sampleWithMarkdown.copy(
+                    ingredients =
+                        "For the pasta:\n200g **spaghetti**\nSalt\nFor the sauce:\n" +
+                            "100g _guanciale_\n2 large eggs\n50g pecorino romano\n" +
+                            "Freshly cracked **black pepper**",
+                ),
+            layoutMode = CookModeBloc.LayoutMode.Steps,
+            isPrepping = true,
+            prepIngredient = 5,
+        ),
+    )
+
 // Stepped past the last step: the Done screen with rating, note and Finish.
 val previewCookBlocStepsDone: CookModeBloc =
     cookBloc(
@@ -392,6 +427,66 @@ fun CookModeTimersPreviewContent(darkTheme: Boolean = false) {
     }
 }
 
+/** The timers preview in the step-by-step layout, on step 3 (which has a running timer). */
+@Composable
+fun CookModeTimersStepsPreviewContent(darkTheme: Boolean = false) {
+    val bloc = remember {
+        cookBloc(
+            previewCookBlocTimers.state.value.let { model ->
+                model.copy(
+                    layoutMode = CookModeBloc.LayoutMode.Steps,
+                    directionSteps =
+                        model.activeRecipe?.directions.orEmpty().split("\n").toImmutableList(),
+                    currentStep = 2,
+                )
+            },
+        )
+    }
+    CompositionLocalProvider(LocalCookTimerClock provides { PREVIEW_TIMER_NOW_MILLIS }) {
+        ChefMateTheme(darkTheme = darkTheme) { CookModeScreen(bloc = bloc) }
+    }
+}
+
+/** The floating button's timers menu, opened, with the preview timers. */
+@Composable
+fun CookModeTimersMenuPreviewContent(darkTheme: Boolean = false) {
+    ChefMateTheme(darkTheme = darkTheme) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CookTimersMenuPreviewContent(
+                timers = previewCookBlocTimers.state.value.timers,
+                now = PREVIEW_TIMER_NOW_MILLIS,
+                activeRecipeId = previewCookBlocTimers.state.value.activeRecipe?.id,
+            )
+        }
+    }
+}
+
+/** The edit timer dialog's fields, as opened on a timer with 12:34 left. */
+@Composable
+fun CookModeTimerEditPreviewContent(darkTheme: Boolean = false) {
+    ChefMateTheme(darkTheme = darkTheme) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CookTimerEditPreviewContent(
+                label = "Step 3 · 25 minutes",
+                minutes = "12",
+                seconds = "34",
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+internal fun CookModeTimersMenuPreview() {
+    CookModeTimersMenuPreviewContent()
+}
+
+@Preview(showBackground = true)
+@Composable
+internal fun CookModeTimerEditPreview() {
+    CookModeTimerEditPreviewContent()
+}
+
 @Preview(showBackground = true, heightDp = 900)
 @Composable
 internal fun CookModeTimersPreview() {
@@ -414,4 +509,10 @@ internal fun CookModeStepsPreview() {
 @Composable
 internal fun CookModeStepsDonePreview() {
     ChefMateTheme { CookModeScreen(bloc = previewCookBlocStepsDone) }
+}
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+internal fun CookModeMiseEnPlacePreview() {
+    ChefMateTheme { CookModeScreen(bloc = previewCookBlocMiseEnPlace) }
 }

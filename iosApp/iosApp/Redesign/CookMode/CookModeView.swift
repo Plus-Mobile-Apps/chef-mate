@@ -35,16 +35,27 @@ struct CookModeView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 CoachMarkBanner(activeId: state.activeCoachMark, onDismiss: { bloc.onCoachMarkDismissed(id: $0) })
             }
+            // The timers float in the bottom-right corner, above the bar; as an inset so the lists
+            // scroll clear of them. Step by step puts them in its Back / Next bar instead.
+            .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
+                if !Self.timersInStepBar(state) {
+                    CookTimersButton(
+                        timers: state.timers,
+                        activeRecipeId: state.activeRecipe?.id,
+                        onToggle: { bloc.onTimerClicked(id: $0) },
+                        onDismiss: { bloc.onTimerDismissed(id: $0) },
+                        onEdit: { bloc.onTimerEdited(id: $0, remainingMillis: $1) }
+                    )
+                    .padding(.horizontal, ChefTheme.Spacing.normal)
+                    .padding(.bottom, ChefTheme.Spacing.small)
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !isLandscape {
                     CookingBar(
                         chips: state.activeSessions,
-                        timers: state.timers,
-                        activeRecipeId: state.activeRecipe?.id,
                         onWhatsCookingClicked: { showWhatsCooking = true },
-                        onChipClicked: { bloc.onRecipeChipClicked(recipeId: $0) },
-                        onTimerClicked: { bloc.onTimerClicked(id: $0) },
-                        onTimerDismissed: { bloc.onTimerDismissed(id: $0) }
+                        onChipClicked: { bloc.onRecipeChipClicked(recipeId: $0) }
                     )
                 }
             }
@@ -80,6 +91,12 @@ struct CookModeView: View {
                 highlightedStep = nil
             }
             .animation(.snappy, value: state.activeCoachMark)
+    }
+
+    /// True while the step-by-step layout shows its Back / Next bar, which holds the timers button
+    /// itself in place of the floating one.
+    static func timersInStepBar(_ state: CookModeBlocModel) -> Bool {
+        state.layoutMode == .steps && state.activeRecipe != nil && !state.isDone
     }
 
     // MARK: Body
@@ -518,17 +535,13 @@ private struct CookSectionHeader: View {
 
 // MARK: - Chrome
 
-/// The floating glass bar: What's Cooking, the running timers (which keep going across recipes),
-/// then a chip per recipe in cook mode, the active one filled. The Android phone layout uses a peeking bottom sheet; iOS uses this bar on every size
+/// The floating glass bar: What's Cooking, then a chip per recipe in cook mode, the active one
+/// filled. Timers have their own button (`CookTimersButton`). The Android phone layout uses a peeking bottom sheet; iOS uses this bar on every size
 /// and opens What's Cooking as a native sheet.
 private struct CookingBar: View {
     let chips: [CookModeBlocModel.Chip]
-    let timers: [CookTimer]
-    let activeRecipeId: Int64?
     let onWhatsCookingClicked: () -> Void
     let onChipClicked: (Int64) -> Void
-    let onTimerClicked: (String) -> Void
-    let onTimerDismissed: (String) -> Void
 
     var body: some View {
         HStack(spacing: ChefTheme.Spacing.extraSmall) {
@@ -544,20 +557,6 @@ private struct CookingBar: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: ChefTheme.Spacing.small) {
-                    ForEach(timers, id: \.id) { timer in
-                        CookTimerChip(
-                            timer: timer,
-                            // The recipe on screen labels by step; others by recipe.
-                            label: timer.recipeId == activeRecipeId
-                                ? String(format: ComposeStrings["cook_timer_step"], String(timer.stepNumber))
-                                : timer.recipeTitle,
-                            onTap: { onTimerClicked(timer.id) },
-                            onDismiss: { onTimerDismissed(timer.id) }
-                        )
-                    }
-                    if !timers.isEmpty {
-                        Divider().frame(height: 24)
-                    }
                     ForEach(chips, id: \.recipeId) { chip in
                         Button { onChipClicked(chip.recipeId) } label: {
                             Text(chip.title)

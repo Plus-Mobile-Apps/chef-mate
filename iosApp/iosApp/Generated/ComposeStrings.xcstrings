@@ -1729,6 +1729,54 @@
         }
       }
     },
+    "cook_mode_prep_not_used" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Not mentioned in the steps." }
+        }
+      }
+    },
+    "cook_mode_prep_progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Mise en place · %1$lld of %2$lld" }
+        }
+      }
+    },
+    "cook_mode_prep_skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Skip to steps" }
+        }
+      }
+    },
+    "cook_mode_prep_start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Start cooking" }
+        }
+      }
+    },
+    "cook_mode_prep_used_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Used in" }
+        }
+      }
+    },
+    "cook_mode_prep_used_in_step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$lld" }
+        }
+      }
+    },
     "cook_mode_scale_ingredients" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1881,6 +1929,54 @@
         }
       }
     },
+    "cook_timer_edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Edit timer" }
+        }
+      }
+    },
+    "cook_timer_edit_cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Cancel" }
+        }
+      }
+    },
+    "cook_timer_edit_minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Minutes" }
+        }
+      }
+    },
+    "cook_timer_edit_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Save" }
+        }
+      }
+    },
+    "cook_timer_edit_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Seconds" }
+        }
+      }
+    },
+    "cook_timer_edit_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Edit timer" }
+        }
+      }
+    },
     "cook_timer_exact_alarm_allow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1910,6 +2006,38 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Ring timers on time?" }
+        }
+      }
+    },
+    "cook_timer_less_minute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "One minute less" }
+        }
+      }
+    },
+    "cook_timer_less_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "15 seconds less" }
+        }
+      }
+    },
+    "cook_timer_more_minute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "One minute more" }
+        }
+      }
+    },
+    "cook_timer_more_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "15 seconds more" }
         }
       }
     },
@@ -1990,6 +2118,22 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Step %1$@" }
+        }
+      }
+    },
+    "cook_timers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Timers" }
+        }
+      }
+    },
+    "cook_timers_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "+%1$lld" }
         }
       }
     },

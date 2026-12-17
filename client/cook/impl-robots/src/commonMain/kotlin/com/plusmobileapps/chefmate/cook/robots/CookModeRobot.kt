@@ -9,10 +9,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.plusmobileapps.chefmate.cook.ui.CookModeTestTags
@@ -67,6 +70,38 @@ class CookModeRobot(private val test: ComposeUiTest) {
             .performClick()
     }
 
+    /** Asserts mise en place's progress label, e.g. `Mise en place · 3 of 6`. */
+    fun assertPrepProgress(text: String): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(tagged(CookModeTestTags.PREP_PROGRESS) and hasText(text))
+    }
+
+    /** Asserts mise en place's current ingredient is [text] (as rendered, e.g. scaled). */
+    fun assertPrepIngredient(text: String): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(tagged(CookModeTestTags.PREP_INGREDIENT) and hasText(text))
+    }
+
+    /** Asserts the steps listed as using the current ingredient include one reading [stepText]. */
+    fun assertPrepUsedIn(stepText: String): CookModeRobot = apply {
+        test
+            .onNode(hasText(stepText) and hasAnyAncestor(hasTestTag(CookModeTestTags.PREP_USED_IN)))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    /** Mise en place: taps the ingredient [text] in the list, making it the current one. */
+    fun tapPrepIngredient(text: String): CookModeRobot = apply {
+        // The list is lazy: on a short screen the row isn't composed until the list scrolls to it.
+        test.onNode(tagged(CookModeTestTags.PREP_LIST)).performScrollToNode(hasText(text))
+        test
+            .onNode(hasText(text) and hasAnyAncestor(hasTestTag(CookModeTestTags.PREP_LIST)))
+            .performClick()
+    }
+
+    /** Mise en place: skips straight to the first step. */
+    fun skipPrep(): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.PREP_SKIP)).performClick()
+    }
+
     fun tapNext(): CookModeRobot = apply {
         test.onNode(tagged(CookModeTestTags.STEP_NEXT)).performClick()
     }
@@ -96,8 +131,23 @@ class CookModeRobot(private val test: ComposeUiTest) {
         test.onNode(hasContentDescription("Close") and hasAnyAncestor(onScreen)).performClick()
     }
 
+    // The timers menu and edit dialog are popups, so they aren't under the screen's node.
     private fun runningTimer(label: String) =
-        tagged(CookModeTestTags.RUNNING_TIMER) and hasText(label, substring = true)
+        hasTestTag(CookModeTestTags.RUNNING_TIMER) and hasText(label, substring = true)
+
+    /** Opens the floating timers button's menu, unless it's already open. */
+    fun openTimers(): CookModeRobot = apply {
+        if (
+            test
+                .onAllNodes(hasTestTag(CookModeTestTags.TIMERS_MENU))
+                .fetchSemanticsNodes()
+                .isEmpty()
+        ) {
+            test.waitUntilExactlyOneExists(tagged(CookModeTestTags.TIMERS_BUTTON))
+            test.onNode(tagged(CookModeTestTags.TIMERS_BUTTON)).performClick()
+            test.waitUntilExactlyOneExists(hasTestTag(CookModeTestTags.TIMERS_MENU))
+        }
+    }
 
     /**
      * Taps the timer chip for [duration] (as written in the step, e.g. "45 minutes"). On a phone in
@@ -116,14 +166,44 @@ class CookModeRobot(private val test: ComposeUiTest) {
         test.onNode(chip).performClick()
     }
 
-    /** Asserts a running timer labelled [label] (e.g. "Step 1") shows in the timers bar. */
+    /** Asserts a timer labelled [label] (e.g. "Step 1") is in the timers menu, opening it. */
     fun assertRunningTimerShown(label: String): CookModeRobot = apply {
+        openTimers()
         test.waitUntilExactlyOneExists(runningTimer(label))
     }
 
-    /** Taps the running timer labelled [label]: pauses, resumes, or clears it when done. */
+    /** Taps the timer labelled [label] in the menu: pauses, resumes, or clears it when done. */
     fun tapRunningTimer(label: String): CookModeRobot = apply {
+        openTimers()
         test.onNode(runningTimer(label)).performClick()
+    }
+
+    /** Gives the timer labelled [label] a new time left through its edit dialog. */
+    fun editRunningTimer(label: String, minutes: Int, seconds: Int): CookModeRobot = apply {
+        openTimers()
+        test
+            .onNode(
+                hasTestTag(CookModeTestTags.RUNNING_TIMER_EDIT) and
+                    hasAnyAncestor(runningTimer(label)),
+            )
+            .performClick()
+        test.waitUntilExactlyOneExists(hasTestTag(CookModeTestTags.TIMER_EDIT_DIALOG))
+        replaceText(CookModeTestTags.TIMER_EDIT_MINUTES, minutes.toString())
+        replaceText(CookModeTestTags.TIMER_EDIT_SECONDS, seconds.toString())
+        test.onNode(hasTestTag(CookModeTestTags.TIMER_EDIT_SAVE)).performClick()
+        test.waitUntilDoesNotExist(hasTestTag(CookModeTestTags.TIMER_EDIT_DIALOG))
+    }
+
+    private fun replaceText(fieldTag: String, text: String) {
+        test
+            .onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(fieldTag)))
+            .performTextReplacement(text)
+    }
+
+    /** Asserts the timer labelled [label] shows [countdown], e.g. `3:30`, opening the menu. */
+    fun assertRunningTimerCountdown(label: String, countdown: String): CookModeRobot = apply {
+        openTimers()
+        test.waitUntilExactlyOneExists(runningTimer(label) and hasText(countdown, substring = true))
     }
 
     /** Asserts the running timer labelled [label] is paused. */
@@ -140,6 +220,7 @@ class CookModeRobot(private val test: ComposeUiTest) {
 
     /** Dismisses the running timer labelled [label] with its ✕. */
     fun dismissRunningTimer(label: String): CookModeRobot = apply {
+        openTimers()
         test
             .onNode(
                 hasTestTag(CookModeTestTags.RUNNING_TIMER_DISMISS) and
@@ -148,8 +229,10 @@ class CookModeRobot(private val test: ComposeUiTest) {
             .performClick()
     }
 
+    /** Asserts there are no timers: the floating button is gone along with its menu. */
     fun assertNoRunningTimers(): CookModeRobot = apply {
-        test.waitUntilDoesNotExist(tagged(CookModeTestTags.RUNNING_TIMER))
+        test.waitUntilDoesNotExist(hasTestTag(CookModeTestTags.RUNNING_TIMER))
+        test.waitUntilDoesNotExist(tagged(CookModeTestTags.TIMERS_BUTTON))
     }
 }
 
