@@ -65,6 +65,9 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
 
     fun onTimerDismissed(id: String)
 
+    /** The cook set a new time left on the timer [id] from the timers menu. */
+    fun onTimerEdited(id: String, remainingMillis: Long)
+
     /**
      * Flip between the split and stacked layouts (from step-by-step, back to split). Used by the
      * native iOS screen's two-state toggle; the Compose screen picks a layout with

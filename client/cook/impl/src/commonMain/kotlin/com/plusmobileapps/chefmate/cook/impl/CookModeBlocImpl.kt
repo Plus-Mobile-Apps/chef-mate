@@ -150,6 +150,10 @@ class CookModeBlocImpl(
         viewModel.dismissTimer(id)
     }
 
+    override fun onTimerEdited(id: String, remainingMillis: Long) {
+        viewModel.editTimer(id, remainingMillis)
+    }
+
     override fun onLayoutToggled() {
         viewModel.dismissCoachMark(CoachMarkId.COOK_MODE_LAYOUT)
         viewModel.toggleLayout()

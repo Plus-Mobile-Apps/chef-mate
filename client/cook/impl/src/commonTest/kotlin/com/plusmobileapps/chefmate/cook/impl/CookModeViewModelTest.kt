@@ -334,6 +334,19 @@ class CookModeViewModelTest {
     }
 
     @Test
+    fun When_timer_edited_Then_state_shows_new_time_left_and_alarm_moves() {
+        val vm = startCooking(timerRecipe)
+        vm.onStepTimer(2, StepDurationParser.parse("Bake 25 minutes.").single())
+        val id = vm.state.value.timers.single().id
+
+        vm.editTimer(id, remainingMillis = 90_000)
+
+        val timer = vm.state.value.timers.single()
+        timer.durationMillis shouldBe 90_000
+        timerScheduler.scheduled[id] shouldBe timer
+    }
+
+    @Test
     fun When_recipe_switched_Then_timers_keep_running() {
         val other = Recipe.Sample.copy(id = 2L, title = "Bread")
         recipes.value = listOf(timerRecipe, other)

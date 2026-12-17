@@ -35,6 +35,13 @@ interface CookTimerRepository {
      */
     fun addMinute(id: String)
 
+    /**
+     * Sets the time left on a timer to [remainingMillis] (at least a second), as the cook typed it
+     * in. A running timer keeps running and a paused one stays paused; one that has finished starts
+     * running again.
+     */
+    fun setRemaining(id: String, remainingMillis: Long)
+
     /** Removes a timer, cancelling its notification. */
     fun dismiss(id: String)
 

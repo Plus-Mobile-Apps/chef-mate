@@ -88,6 +88,8 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
 
         override fun onTimerDismissed(id: String) = Unit
 
+        override fun onTimerEdited(id: String, remainingMillis: Long) = Unit
+
         override fun onLayoutToggled() = Unit
 
         override fun onLayoutModeSelected(mode: CookModeBloc.LayoutMode) = Unit

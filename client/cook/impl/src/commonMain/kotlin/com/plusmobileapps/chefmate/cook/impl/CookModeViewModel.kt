@@ -281,6 +281,10 @@ class CookModeViewModel(
         timerRepository.dismiss(id)
     }
 
+    fun editTimer(id: String, remainingMillis: Long) {
+        timerRepository.setRemaining(id, remainingMillis)
+    }
+
     /** Two-state toggle for the native iOS screen: split ↔ stacked, step-by-step → split. */
     fun toggleLayout() {
         val next =
