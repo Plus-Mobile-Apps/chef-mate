@@ -17,8 +17,18 @@ object CookModeTestTags {
     const val DONE_SAVE_NOTE = "cookMode.doneSaveNote"
     /** A step's timer chip: "start a timer" before it exists, then that timer's countdown. */
     const val STEP_TIMER = "cookMode.stepTimer"
-    /** A running timer in the bottom bar (tablet) or the peek row (phone). */
+    /** The floating button in the bottom-right corner that opens the [TIMERS_MENU]. */
+    const val TIMERS_BUTTON = "cookMode.timersButton"
+    /** The dropdown of every timer, opened from [TIMERS_BUTTON]. */
+    const val TIMERS_MENU = "cookMode.timersMenu"
+    /** A timer's row in the [TIMERS_MENU]: tap to pause or resume. */
     const val RUNNING_TIMER = "cookMode.runningTimer"
     /** The ✕ on a [RUNNING_TIMER]. */
     const val RUNNING_TIMER_DISMISS = "cookMode.runningTimerDismiss"
+    /** The pencil on a [RUNNING_TIMER], opening the [TIMER_EDIT_DIALOG]. */
+    const val RUNNING_TIMER_EDIT = "cookMode.runningTimerEdit"
+    const val TIMER_EDIT_DIALOG = "cookMode.timerEditDialog"
+    const val TIMER_EDIT_MINUTES = "cookMode.timerEditMinutes"
+    const val TIMER_EDIT_SECONDS = "cookMode.timerEditSeconds"
+    const val TIMER_EDIT_SAVE = "cookMode.timerEditSave"
 }

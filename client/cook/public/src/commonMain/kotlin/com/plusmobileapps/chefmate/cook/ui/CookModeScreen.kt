@@ -6,7 +6,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -79,7 +78,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
@@ -471,22 +469,33 @@ private fun CookModeTabletLayout(
                 windowSizeClass = windowSizeClass,
                 scale = scale,
                 textStyle = CookTextStyle(state.textScale, state.boldText),
-                bottomReserve = if (isCompactHeight) 0.dp else BottomBarReserve,
+                bottomReserve =
+                    (if (isCompactHeight) 0.dp else BottomBarReserve) + timersReserve(state.timers),
                 modifier = Modifier.fillMaxSize(),
             )
         }
         if (!isCompactHeight) {
             CookModeBottomBar(
                 chips = state.activeSessions,
-                timers = state.timers,
-                activeRecipeId = state.activeRecipe?.id,
                 onWhatsCookingClicked = { showWhatsCooking = true },
                 onChipClicked = bloc::onRecipeChipClicked,
-                onTimerClicked = bloc::onTimerClicked,
-                onTimerDismissed = bloc::onTimerDismissed,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
+        val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
+        CookModeTimersButton(
+            bloc = bloc,
+            state = state,
+            modifier =
+                Modifier.align(Alignment.BottomEnd)
+                    .padding(
+                        end = safe.calculateEndPadding(LocalLayoutDirection.current),
+                        bottom =
+                            safe.calculateBottomPadding() +
+                                if (isCompactHeight) 0.dp
+                                else BottomBarReserve - TimersButtonMargin,
+                    ),
+        )
     }
 
     if (showWhatsCooking) {
@@ -546,11 +555,7 @@ private fun CookModeMobileLayout(
         sheetContent = {
             CookingPeekRow(
                 title = state.activeRecipe?.title,
-                timers = state.timers,
-                activeRecipeId = state.activeRecipe?.id,
                 onIconClicked = { scope.launch { sheetState.expand() } },
-                onTimerClicked = bloc::onTimerClicked,
-                onTimerDismissed = bloc::onTimerDismissed,
             )
             HorizontalDivider()
             WhatsCookingScreen(
@@ -614,16 +619,45 @@ private fun CookModeMobileLayout(
                     windowSizeClass = windowSizeClass,
                     scale = scale,
                     textStyle = CookTextStyle(state.textScale, state.boldText),
-                    bottomReserve = bodyPadding.calculateBottomPadding(),
+                    bottomReserve =
+                        bodyPadding.calculateBottomPadding() + timersReserve(state.timers),
                     // The sheet peek already sits above the nav bar and covers it, so don't add the
                     // bottom system inset on top of the reserve — that's what left the clipped gap.
                     applyBottomInset = false,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            CookModeTimersButton(
+                bloc = bloc,
+                state = state,
+                modifier =
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(bottom = bodyPadding.calculateBottomPadding()),
+            )
         }
     }
 }
+
+/** The floating timers button, kept clear of the corner by [TimersButtonMargin]. */
+@Composable
+private fun CookModeTimersButton(
+    bloc: CookModeBloc,
+    state: CookModeBloc.Model,
+    modifier: Modifier = Modifier,
+) {
+    CookTimersButton(
+        timers = state.timers,
+        activeRecipeId = state.activeRecipe?.id,
+        onToggle = bloc::onTimerClicked,
+        onDismiss = bloc::onTimerDismissed,
+        onEdit = bloc::onTimerEdited,
+        modifier = modifier.padding(TimersButtonMargin),
+    )
+}
+
+/** Extra room at the bottom of the body so its last lines scroll clear of the timers button. */
+private fun timersReserve(timers: List<CookTimer>): Dp =
+    if (timers.isEmpty()) 0.dp else TimersButtonReserve
 
 /**
  * Compact-width overflow menu holding every Cook Mode header control except Finish: view recipe
@@ -821,11 +855,7 @@ private fun ColumnScope.CookModeTextOptions(bloc: CookModeBloc, state: CookModeB
 @Composable
 private fun CookingPeekRow(
     title: String?,
-    timers: List<CookTimer>,
-    activeRecipeId: Long?,
     onIconClicked: () -> Unit,
-    onTimerClicked: (String) -> Unit,
-    onTimerDismissed: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -839,30 +869,13 @@ private fun CookingPeekRow(
             )
         }
         Spacer(Modifier.width(8.dp))
-        if (timers.isEmpty()) {
-            Text(
-                text = title ?: stringResource(Res.string.cook_mode_no_active_recipe),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            // Running timers take the title's place (it's already in the header) so they stay in
-            // view whichever recipe or tab is showing.
-            Row(
-                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(ChefMateTheme.dimens.paddingSmall),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RunningTimerChips(
-                    timers = timers,
-                    activeRecipeId = activeRecipeId,
-                    onClick = onTimerClicked,
-                    onDismiss = onTimerDismissed,
-                )
-            }
-        }
+        Text(
+            text = title ?: stringResource(Res.string.cook_mode_no_active_recipe),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -1014,6 +1027,9 @@ private fun EmptyState(modifier: Modifier) {
 
 private val AppBarHeight = 64.dp
 private val BottomBarReserve = 96.dp
+
+/** Gap between the timers button and the screen edge (or the bar below it). */
+private val TimersButtonMargin = 16.dp
 
 /**
  * Peek-state height of the persistent mobile sheet: enough room for the default drag handle (~48dp)
@@ -1434,12 +1450,8 @@ private fun DirectionRow(
 @Composable
 private fun CookModeBottomBar(
     chips: List<CookModeBloc.Model.Chip>,
-    timers: List<CookTimer>,
-    activeRecipeId: Long?,
     onWhatsCookingClicked: () -> Unit,
     onChipClicked: (Long) -> Unit,
-    onTimerClicked: (String) -> Unit,
-    onTimerDismissed: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BottomAppBar(
@@ -1464,24 +1476,6 @@ private fun CookModeBottomBar(
             verticalAlignment = Alignment.CenterVertically,
             contentPadding = PaddingValues(horizontal = 4.dp),
         ) {
-            // Running timers lead the bar so they stay visible across recipe chips.
-            if (timers.isNotEmpty()) {
-                item(key = "timers") {
-                    Row(
-                        horizontalArrangement =
-                            Arrangement.spacedBy(ChefMateTheme.dimens.paddingSmall),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RunningTimerChips(
-                            timers = timers,
-                            activeRecipeId = activeRecipeId,
-                            onClick = onTimerClicked,
-                            onDismiss = onTimerDismissed,
-                        )
-                        VerticalDivider(modifier = Modifier.height(24.dp))
-                    }
-                }
-            }
             items(chips, key = { it.recipeId }) { chip ->
                 FilterChip(
                     selected = chip.isActive,
