@@ -17,12 +17,23 @@ struct StepsBody: View {
     let isWide: Bool
 
     var body: some View {
-        if state.isPrepping {
-            MiseEnPlaceBody(state: state, lines: lines, bloc: bloc, isWide: isWide)
-        } else if state.isDone {
-            DoneBody(state: state, bloc: bloc)
-        } else {
-            StepList(state: state, lines: lines, bloc: bloc, isWide: isWide)
+        Group {
+            if state.isPrepping {
+                MiseEnPlaceBody(state: state, lines: lines, bloc: bloc, isWide: isWide)
+            } else if state.isDone {
+                DoneBody(state: state, bloc: bloc)
+            } else {
+                StepList(state: state, lines: lines, bloc: bloc, isWide: isWide)
+            }
+        }
+        // Hands-free: "next", "back" and "skip" move the walkthrough, Done screen included.
+        .background {
+            if state.voiceControl {
+                ListenForVoiceCommands(
+                    onCommand: { bloc.onVoiceCommand(command: $0) },
+                    onAccessLost: { bloc.onVoiceControlChanged(enabled: false) }
+                )
+            }
         }
     }
 }
@@ -203,7 +214,8 @@ private struct StepList: View {
     }
 }
 
-/// Back and Next, with the timers button at the end, under the walkthrough's list.
+/// Back and Next under the walkthrough's list, between the voice control toggle and the timers
+/// button.
 struct StepNavBar: View {
     let state: CookModeBlocModel
     let bloc: CookModeBloc
@@ -212,6 +224,7 @@ struct StepNavBar: View {
 
     var body: some View {
         HStack(spacing: ChefTheme.Spacing.small) {
+            VoiceControlButton(isOn: state.voiceControl) { bloc.onVoiceControlChanged(enabled: $0) }
             Button(action: bloc.onPreviousStepClicked) {
                 Text(ComposeStrings["cook_mode_step_back"]).frame(maxWidth: .infinity)
             }
