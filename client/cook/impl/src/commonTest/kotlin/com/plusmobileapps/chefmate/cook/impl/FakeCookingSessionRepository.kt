@@ -55,6 +55,10 @@ class FakeCookingSessionRepository(
         update(recipeId) { it.copy(currentStep = step) }
     }
 
+    override suspend fun setPrep(recipeId: Long, ingredient: Int, done: Boolean) {
+        update(recipeId) { it.copy(prepIngredient = ingredient, isPrepDone = done) }
+    }
+
     override suspend fun setCrossedOutIngredients(recipeId: Long, indexes: Set<Int>) {
         update(recipeId) { it.copy(crossedOutIngredients = indexes) }
     }

@@ -11,17 +11,39 @@ import com.plusmobileapps.chefmate.recipe.list.robots.recipeList
 import kotlin.test.Test
 
 /**
- * The step-by-step cook mode layout. TestRecipes.fullyPopulated has four direction steps; the third
- * ("Whisk eggs and pecorino … black pepper") mentions three of its ingredients.
+ * The step-by-step cook mode layout. TestRecipes.fullyPopulated has six ingredients and four
+ * direction steps; the third step ("Whisk eggs and pecorino … black pepper") mentions three of the
+ * ingredients. The walkthrough opens on mise en place, the ingredients one at a time.
  */
 @OptIn(ExperimentalTestApi::class)
 class CookModeWalkthroughUiTest {
+
+    @Test
+    fun mise_en_place_walks_the_ingredients_then_starts_the_steps() = runRootBlocTest { component ->
+        openCookMode(component)
+        cookMode()
+            .selectLayout("Step by step")
+            .assertPrepProgress("Mise en place · 1 of 6")
+            .assertPrepIngredient("200g spaghetti")
+            .tapNext()
+            .tapNext()
+            .assertPrepProgress("Mise en place · 3 of 6")
+            .assertPrepIngredient("2 large eggs")
+            .assertPrepUsedIn("Whisk eggs and pecorino in a bowl with plenty of black pepper.")
+            .tapPrepIngredient("Salt")
+            .assertPrepProgress("Mise en place · 6 of 6")
+            .tapNext()
+            .assertStepProgress("Step 1 of 4")
+            .tapBack()
+            .assertPrepIngredient("Salt")
+    }
 
     @Test
     fun step_card_lists_the_ingredients_the_step_mentions() = runRootBlocTest { component ->
         openCookMode(component)
         cookMode()
             .selectLayout("Step by step")
+            .skipPrep()
             .assertStepProgress("Step 1 of 4")
             .tapNext()
             .tapNext()
@@ -38,6 +60,7 @@ class CookModeWalkthroughUiTest {
         openCookMode(component)
         cookMode()
             .selectLayout("Step by step")
+            .skipPrep()
             .tapNext()
             .tapNext()
             .assertStepProgress("Step 3 of 4")
@@ -53,6 +76,7 @@ class CookModeWalkthroughUiTest {
         openCookMode(component)
         cookMode()
             .selectLayout("Step by step")
+            .skipPrep()
             .tapNext()
             .tapNext()
             .tapNext()

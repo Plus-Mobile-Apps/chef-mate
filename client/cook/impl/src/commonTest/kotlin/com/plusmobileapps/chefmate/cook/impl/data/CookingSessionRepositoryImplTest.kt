@@ -38,6 +38,17 @@ class CookingSessionRepositoryImplTest {
     }
 
     @Test
+    fun When_mise_en_place_progress_saved_Then_read_back() = runTest {
+        val recipeId = insertRecipe()
+        repository.start(recipeId)
+
+        repository.setPrep(recipeId, ingredient = 4, done = true)
+
+        repository.observeProgress(recipeId).first() shouldBe
+            CookingProgress(prepIngredient = 4, isPrepDone = true)
+    }
+
+    @Test
     fun When_session_restarted_Then_progress_kept() = runTest {
         val recipeId = insertRecipe()
         repository.start(recipeId)

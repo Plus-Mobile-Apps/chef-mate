@@ -11,6 +11,14 @@ object CookModeTestTags {
     const val STEP_INGREDIENTS = "cookMode.stepIngredients"
     const val STEP_BACK = "cookMode.stepBack"
     const val STEP_NEXT = "cookMode.stepNext"
+    /** Mise en place: "Mise en place · 2 of 9" above the ingredient list. */
+    const val PREP_PROGRESS = "cookMode.prepProgress"
+    const val PREP_LIST = "cookMode.prepList"
+    /** Mise en place: the current ingredient's text. */
+    const val PREP_INGREDIENT = "cookMode.prepIngredient"
+    /** Mise en place: the steps that use the current ingredient. */
+    const val PREP_USED_IN = "cookMode.prepUsedIn"
+    const val PREP_SKIP = "cookMode.prepSkip"
     const val DONE = "cookMode.done"
     const val DONE_FINISH = "cookMode.doneFinish"
     const val DONE_NOTE = "cookMode.doneNote"

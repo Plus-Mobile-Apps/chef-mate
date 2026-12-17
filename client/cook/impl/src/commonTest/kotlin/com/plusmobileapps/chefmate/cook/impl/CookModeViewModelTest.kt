@@ -482,6 +482,122 @@ class CookModeViewModelTest {
         vm.state.value.progress.currentStep shouldBe 2
     }
 
+    // region Mise en place
+
+    private val prepRecipe =
+        stepsRecipe.copy(ingredients = "For the batter:\n2 cups flour\n3 eggs\n1 cup milk")
+
+    /** The step-by-step walkthrough of [prepRecipe]: line 0 is a header, so prep runs 1, 2, 3. */
+    private fun prepping(progress: CookingProgress? = null): CookModeViewModel {
+        recipes.value = listOf(prepRecipe)
+        recipeIds.value = listOf(1L)
+        progress?.let { sessionRepository.progress.value = mapOf(1L to it) }
+        return createViewModel().apply { setLayoutMode(CookModeBloc.LayoutMode.Steps) }
+    }
+
+    @Test
+    fun When_next_during_mise_en_place_Then_next_ingredient_saved_and_step_unchanged() {
+        val vm = prepping()
+
+        vm.nextStep()
+
+        vm.state.value.progress shouldBe CookingProgress(prepIngredient = 2)
+        sessionRepository.progress.value[1L] shouldBe CookingProgress(prepIngredient = 2)
+    }
+
+    @Test
+    fun When_next_on_the_last_ingredient_Then_mise_en_place_done_on_the_first_step() {
+        val vm = prepping(CookingProgress(prepIngredient = 3))
+
+        vm.nextStep()
+
+        vm.state.value.progress shouldBe CookingProgress(prepIngredient = 3, isPrepDone = true)
+        vm.nextStep()
+        vm.state.value.progress.currentStep shouldBe 1
+    }
+
+    @Test
+    fun When_back_on_the_first_ingredient_Then_stays() {
+        val vm = prepping()
+
+        vm.previousStep()
+
+        vm.state.value.progress shouldBe CookingProgress()
+    }
+
+    @Test
+    fun When_back_during_mise_en_place_Then_previous_ingredient_skipping_headers() {
+        val vm = prepping(CookingProgress(prepIngredient = 2))
+
+        vm.previousStep()
+
+        vm.state.value.progress.prepIngredient shouldBe 1
+    }
+
+    @Test
+    fun When_back_on_the_first_step_Then_mise_en_place_reopens_on_the_last_ingredient() {
+        val vm = prepping(CookingProgress(prepIngredient = 1, isPrepDone = true))
+
+        vm.previousStep()
+
+        vm.state.value.progress shouldBe CookingProgress(prepIngredient = 3, isPrepDone = false)
+    }
+
+    @Test
+    fun When_ingredient_tapped_Then_jumps_to_it_but_not_to_a_header() {
+        val vm = prepping()
+
+        vm.goToPrep(3)
+        vm.state.value.progress.prepIngredient shouldBe 3
+        vm.goToPrep(0)
+        vm.state.value.progress.prepIngredient shouldBe 3
+    }
+
+    @Test
+    fun When_mise_en_place_skipped_Then_done_and_next_moves_the_steps() {
+        val vm = prepping()
+
+        vm.skipPrep()
+        vm.nextStep()
+
+        vm.state.value.progress shouldBe CookingProgress(currentStep = 1, isPrepDone = true)
+        sessionRepository.progress.value[1L] shouldBe
+            CookingProgress(currentStep = 1, isPrepDone = true)
+    }
+
+    @Test
+    fun When_already_past_the_first_step_Then_no_mise_en_place() {
+        val vm = prepping(CookingProgress(currentStep = 1))
+
+        vm.nextStep()
+
+        vm.state.value.progress.currentStep shouldBe 2
+    }
+
+    @Test
+    fun When_not_step_by_step_Then_next_moves_the_steps_not_mise_en_place() {
+        val vm = prepping()
+        vm.setLayoutMode(CookModeBloc.LayoutMode.Split)
+
+        vm.nextStep()
+
+        vm.state.value.progress shouldBe CookingProgress(currentStep = 1)
+    }
+
+    @Test
+    fun When_recipe_has_no_ingredients_Then_back_on_the_first_step_stays() {
+        recipes.value = listOf(stepsRecipe.copy(ingredients = ""))
+        recipeIds.value = listOf(1L)
+        val vm = createViewModel().apply { setLayoutMode(CookModeBloc.LayoutMode.Steps) }
+
+        vm.previousStep()
+        vm.nextStep()
+
+        vm.state.value.progress shouldBe CookingProgress(currentStep = 1)
+    }
+
+    // endregion
+
     @Test
     fun When_ingredient_toggled_Then_struck_out_and_saved() {
         val vm = cookingStepsRecipe()

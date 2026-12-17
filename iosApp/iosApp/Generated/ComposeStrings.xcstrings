@@ -1729,6 +1729,54 @@
         }
       }
     },
+    "cook_mode_prep_not_used" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Not mentioned in the steps." }
+        }
+      }
+    },
+    "cook_mode_prep_progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Mise en place · %1$lld of %2$lld" }
+        }
+      }
+    },
+    "cook_mode_prep_skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Skip to steps" }
+        }
+      }
+    },
+    "cook_mode_prep_start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Start cooking" }
+        }
+      }
+    },
+    "cook_mode_prep_used_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Used in" }
+        }
+      }
+    },
+    "cook_mode_prep_used_in_step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Step %1$lld" }
+        }
+      }
+    },
     "cook_mode_scale_ingredients" : {
       "extractionState" : "manual",
       "localizations" : {

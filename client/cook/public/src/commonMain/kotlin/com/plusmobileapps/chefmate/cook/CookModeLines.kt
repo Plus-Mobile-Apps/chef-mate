@@ -1,5 +1,6 @@
 package com.plusmobileapps.chefmate.cook
 
+import com.plusmobileapps.chefmate.recipe.data.IngredientSection
 import com.plusmobileapps.chefmate.ui.text.withoutLineBreakTags
 
 /**
@@ -10,3 +11,10 @@ import com.plusmobileapps.chefmate.ui.text.withoutLineBreakTags
  */
 fun cookModeLines(text: String): List<String> =
     text.withoutLineBreakTags().split("\n").filter { it.isNotBlank() }
+
+/**
+ * Indexes into [ingredientLines] (as split by [cookModeLines]) of the lines mise en place walks
+ * through: every ingredient, skipping section headers such as "For the sauce:".
+ */
+fun cookModePrepIngredients(ingredientLines: List<String>): List<Int> =
+    ingredientLines.indices.filterNot { IngredientSection.isHeader(ingredientLines[it]) }
