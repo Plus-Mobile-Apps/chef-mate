@@ -76,6 +76,7 @@ class CookModeViewModel(
                 keepScreenOn = keepScreenOnRepository.keepScreenOn.value,
                 textScale = textPreferences.textScale.value,
                 boldText = textPreferences.boldText.value,
+                voiceControl = settings.getBoolean(KEY_VOICE_CONTROL, defaultValue = false),
             ),
         )
 
@@ -353,7 +354,7 @@ class CookModeViewModel(
      * True while the step-by-step walkthrough is on mise en place. The other layouts show every
      * ingredient at once, so they never are.
      */
-    private fun isPrepping(): Boolean {
+    fun isPrepping(): Boolean {
         val state = state.value
         val recipe = state.activeRecipe ?: return false
         return state.layoutMode == CookModeBloc.LayoutMode.Steps &&
@@ -448,6 +449,11 @@ class CookModeViewModel(
         scope.launch { recipeRepository.updateRecipe(recipe.copy(description = description)) }
     }
 
+    fun setVoiceControl(enabled: Boolean) {
+        settings.putBoolean(KEY_VOICE_CONTROL, enabled)
+        _state.update { it.copy(voiceControl = enabled) }
+    }
+
     fun toggleKeepScreenOn() {
         keepScreenOnRepository.toggle()
     }
@@ -500,6 +506,7 @@ class CookModeViewModel(
         val keepScreenOn: Boolean = true,
         val textScale: Float = CookTextPreferencesRepository.TEXT_SCALES.first(),
         val boldText: Boolean = false,
+        val voiceControl: Boolean = false,
         val activeCoachMark: String? = null,
         val showAiChat: Boolean = false,
         /** Gated on the Cook Mode Steps feature flag. */
@@ -557,6 +564,7 @@ class CookModeViewModel(
     private companion object {
         const val KEY_LAYOUT_SPLIT = "cook_mode_layout_split"
         const val KEY_LAYOUT_MODE = "cook_mode_layout"
+        const val KEY_VOICE_CONTROL = "cook_mode_voice_control"
         const val MAX_STARS = 5
     }
 }

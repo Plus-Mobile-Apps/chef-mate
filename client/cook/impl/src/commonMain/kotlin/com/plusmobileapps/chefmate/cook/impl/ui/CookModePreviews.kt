@@ -18,6 +18,7 @@ import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
 import com.plusmobileapps.chefmate.cook.ui.CookTimerEditPreviewContent
 import com.plusmobileapps.chefmate.cook.ui.CookTimersMenuPreviewContent
 import com.plusmobileapps.chefmate.cook.ui.LocalCookTimerClock
+import com.plusmobileapps.chefmate.cook.voice.CookVoiceCommand
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
 import kotlinx.collections.immutable.persistentListOf
@@ -116,6 +117,10 @@ private fun cookBloc(model: CookModeBloc.Model): CookModeBloc =
         override fun onPrepIngredientClicked(index: Int) = Unit
 
         override fun onSkipPrepClicked() = Unit
+
+        override fun onVoiceControlChanged(enabled: Boolean) = Unit
+
+        override fun onVoiceCommand(command: CookVoiceCommand) = Unit
 
         override fun onFinishRecipeClicked() = Unit
 

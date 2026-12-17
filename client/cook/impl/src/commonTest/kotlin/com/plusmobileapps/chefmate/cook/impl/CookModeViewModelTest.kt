@@ -482,6 +482,15 @@ class CookModeViewModelTest {
         vm.state.value.progress.currentStep shouldBe 2
     }
 
+    @Test
+    fun When_voice_control_turned_on_Then_persisted_for_next_session() {
+        createViewModel().state.value.voiceControl shouldBe false
+
+        createViewModel().setVoiceControl(true)
+
+        createViewModel().state.value.voiceControl shouldBe true
+    }
+
     // region Mise en place
 
     private val prepRecipe =
