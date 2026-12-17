@@ -81,7 +81,7 @@ private struct StepList: View {
                 stepScroll(current: current, showIngredientsInline: true)
             }
 
-            HStack(spacing: ChefTheme.Spacing.normal) {
+            HStack(spacing: ChefTheme.Spacing.small) {
                 Button(action: bloc.onPreviousStepClicked) {
                     Text(ComposeStrings["cook_mode_step_back"]).frame(maxWidth: .infinity)
                 }
@@ -94,6 +94,16 @@ private struct StepList: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("cookMode.stepNext")
+                // The timers share this bar rather than floating over the step list.
+                CookTimersButton(
+                    timers: state.timers,
+                    activeRecipeId: state.activeRecipe?.id,
+                    onToggle: { bloc.onTimerClicked(id: $0) },
+                    onDismiss: { bloc.onTimerDismissed(id: $0) },
+                    onEdit: { bloc.onTimerEdited(id: $0, remainingMillis: $1) },
+                    inline: true
+                )
+                .fixedSize()
             }
             .controlSize(.large)
             .padding(.vertical, ChefTheme.Spacing.small)

@@ -1881,6 +1881,54 @@
         }
       }
     },
+    "cook_timer_edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Edit timer" }
+        }
+      }
+    },
+    "cook_timer_edit_cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Cancel" }
+        }
+      }
+    },
+    "cook_timer_edit_minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Minutes" }
+        }
+      }
+    },
+    "cook_timer_edit_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Save" }
+        }
+      }
+    },
+    "cook_timer_edit_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Seconds" }
+        }
+      }
+    },
+    "cook_timer_edit_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Edit timer" }
+        }
+      }
+    },
     "cook_timer_exact_alarm_allow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1910,6 +1958,38 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Ring timers on time?" }
+        }
+      }
+    },
+    "cook_timer_less_minute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "One minute less" }
+        }
+      }
+    },
+    "cook_timer_less_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "15 seconds less" }
+        }
+      }
+    },
+    "cook_timer_more_minute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "One minute more" }
+        }
+      }
+    },
+    "cook_timer_more_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "15 seconds more" }
         }
       }
     },
@@ -1990,6 +2070,22 @@
       "localizations" : {
         "en" : {
           "stringUnit" : { "state" : "translated", "value" : "Step %1$@" }
+        }
+      }
+    },
+    "cook_timers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Timers" }
+        }
+      }
+    },
+    "cook_timers_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "+%1$lld" }
         }
       }
     },
