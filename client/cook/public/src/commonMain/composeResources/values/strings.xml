@@ -26,6 +26,7 @@
     <string name="cook_mode_step_next">Next</string>
     <string name="cook_mode_step_done">Done</string>
     <string name="cook_mode_step_ingredients">For this step</string>
+    <string name="cook_mode_step_no_ingredients">Nothing to measure out for this step.</string>
     <string name="cook_mode_done_title">Done!</string>
     <string name="cook_mode_done_message">How did it turn out?</string>
     <string name="cook_mode_done_star">%1$d stars</string>

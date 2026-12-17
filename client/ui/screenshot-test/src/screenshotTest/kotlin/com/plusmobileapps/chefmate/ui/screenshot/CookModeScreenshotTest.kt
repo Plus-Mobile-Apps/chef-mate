@@ -227,7 +227,8 @@ fun CookModeTimersTabletScreenshot() {
 }
 
 // ── Guided walkthrough (step-by-step layout) ──────────────────────────────
-// Step 3 of 5: the step in big text, the ingredients it mentions (one struck out), Next/Back.
+// Step 3 of 5: every step in a list with the current one highlighted in big text, and the
+// ingredients it mentions (one struck out) inline on phones or in a side panel on tablets.
 
 @PreviewTest
 @Preview(showBackground = true, heightDp = 1100)

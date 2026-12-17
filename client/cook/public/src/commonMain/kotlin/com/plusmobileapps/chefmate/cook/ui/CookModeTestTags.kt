@@ -6,6 +6,7 @@ object CookModeTestTags {
     /** The control that opens the layout choices: the layout button, or on phones the overflow. */
     const val LAYOUT_MENU = "cookMode.layoutMenu"
     const val STEP_PROGRESS = "cookMode.stepProgress"
+    const val STEP_LIST = "cookMode.stepList"
     const val STEP_TEXT = "cookMode.stepText"
     const val STEP_INGREDIENTS = "cookMode.stepIngredients"
     const val STEP_BACK = "cookMode.stepBack"

@@ -306,17 +306,23 @@ class CookModeViewModel(
         scope.launch { sessionRepository.setCrossedOutIngredients(recipeId, next) }
     }
 
-    fun nextStep() = moveStep(by = 1)
+    fun nextStep() = moveStep { current, _ -> current + 1 }
 
-    fun previousStep() = moveStep(by = -1)
+    fun previousStep() = moveStep { current, _ -> current - 1 }
 
-    /** Moves the current step by [by], kept between the first step and the Done screen. */
-    private fun moveStep(by: Int) {
+    /** Jumps to the step at [index]: a real step, never the Done screen. */
+    fun goToStep(index: Int) = moveStep { _, stepCount -> index.coerceAtMost(stepCount - 1) }
+
+    /**
+     * Moves the current step to [target] (given the current step and the step count), kept between
+     * the first step and the Done screen.
+     */
+    private fun moveStep(target: (current: Int, stepCount: Int) -> Int) {
         val state = _state.value
         val recipe = state.activeRecipe ?: return
         val stepCount = cookModeLines(recipe.directions).size
         val current = state.progress.currentStep.coerceIn(0, stepCount)
-        val next = (current + by).coerceIn(0, stepCount)
+        val next = target(current, stepCount).coerceIn(0, stepCount)
         if (next == state.progress.currentStep) return
         _state.update { it.copy(progress = it.progress.copy(currentStep = next)) }
         scope.launch { sessionRepository.setCurrentStep(recipe.id, next) }
