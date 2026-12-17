@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
@@ -89,9 +90,10 @@ class CookModeRobot(private val test: ComposeUiTest) {
 
     /** Mise en place: taps the ingredient [text] in the list, making it the current one. */
     fun tapPrepIngredient(text: String): CookModeRobot = apply {
+        // The list is lazy: on a short screen the row isn't composed until the list scrolls to it.
+        test.onNode(tagged(CookModeTestTags.PREP_LIST)).performScrollToNode(hasText(text))
         test
             .onNode(hasText(text) and hasAnyAncestor(hasTestTag(CookModeTestTags.PREP_LIST)))
-            .performScrollTo()
             .performClick()
     }
 
