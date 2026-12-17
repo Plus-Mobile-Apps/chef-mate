@@ -18,7 +18,10 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(compose.components.resources)
         }
-        androidMain.dependencies { implementation(libs.androidx.activity.compose) }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.lifecycle.runtimeCompose)
+        }
     }
 }
 

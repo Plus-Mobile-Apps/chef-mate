@@ -299,6 +299,10 @@ val previewCookBlocMiseEnPlace: CookModeBloc =
         ),
     )
 
+// Step 3 with voice control on: the microphone toggle is filled while listening.
+val previewCookBlocStepsVoice: CookModeBloc =
+    cookBloc(previewCookBlocSteps.state.value.copy(voiceControl = true))
+
 // Stepped past the last step: the Done screen with rating, note and Finish.
 val previewCookBlocStepsDone: CookModeBloc =
     cookBloc(

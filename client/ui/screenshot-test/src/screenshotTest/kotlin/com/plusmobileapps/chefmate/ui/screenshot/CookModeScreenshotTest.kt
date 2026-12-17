@@ -19,6 +19,7 @@ import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplitLargeBoldTex
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStacked
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSteps
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStepsDone
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocStepsVoice
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithAiChat
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocWithLockedAiChat
 import com.plusmobileapps.chefmate.ui.Content
@@ -289,6 +290,14 @@ fun CookModeStepsTabletScreenshot() {
 @Composable
 fun CookModeStepsPhoneLandscapeScreenshot() {
     ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+// Voice control on: the microphone toggle in the Back/Next bar is filled while listening.
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeStepsVoiceControlScreenshot() {
+    ChefMateTheme { previewCookBlocStepsVoice.Content() }
 }
 
 // Mise en place: the ingredients one at a time before the first step, with the steps using each.
