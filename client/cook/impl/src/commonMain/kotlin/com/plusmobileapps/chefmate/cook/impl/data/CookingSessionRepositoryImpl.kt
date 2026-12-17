@@ -63,12 +63,18 @@ class CookingSessionRepositoryImpl(
                     CookingProgress(
                         currentStep = row.currentStep.toInt(),
                         crossedOutIngredients = decodeIndexes(row.crossedOutIngredients),
+                        prepIngredient = row.prepIngredient.toInt(),
+                        isPrepDone = row.isPrepDone,
                     )
             }
             .distinctUntilChanged()
 
     override suspend fun setCurrentStep(recipeId: Long, step: Int) {
         withContext(ioContext) { queries.setCurrentStep(step.toLong(), recipeId) }
+    }
+
+    override suspend fun setPrep(recipeId: Long, ingredient: Int, done: Boolean) {
+        withContext(ioContext) { queries.setPrep(ingredient.toLong(), done, recipeId) }
     }
 
     override suspend fun setCrossedOutIngredients(recipeId: Long, indexes: Set<Int>) {

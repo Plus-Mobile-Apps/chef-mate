@@ -4,6 +4,7 @@ import com.plusmobileapps.chefmate.ViewModel
 import com.plusmobileapps.chefmate.combineStates
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.cookModePrepIngredients
 import com.plusmobileapps.chefmate.cook.data.CookingProgress
 import com.plusmobileapps.chefmate.cook.data.CookingSessionRepository
 import com.plusmobileapps.chefmate.cook.timer.CookDirections
@@ -310,9 +311,78 @@ class CookModeViewModel(
         scope.launch { sessionRepository.setCrossedOutIngredients(recipeId, next) }
     }
 
-    fun nextStep() = moveStep { current, _ -> current + 1 }
+    /**
+     * Next ingredient during mise en place (on to the first step after the last), else next step.
+     */
+    fun nextStep() {
+        if (isPrepping()) movePrep(1) else moveStep { current, _ -> current + 1 }
+    }
 
-    fun previousStep() = moveStep { current, _ -> current - 1 }
+    /**
+     * Previous ingredient during mise en place, else previous step. From the first step of the
+     * step-by-step walkthrough, goes back to the last ingredient of mise en place.
+     */
+    fun previousStep() {
+        val state = state.value
+        val recipe = state.activeRecipe ?: return
+        val prep = prepIngredients(recipe)
+        when {
+            isPrepping() -> movePrep(-1)
+            state.layoutMode == CookModeBloc.LayoutMode.Steps &&
+                state.progress.currentStep <= 0 &&
+                prep.isNotEmpty() -> setPrep(recipe.id, prep.last(), done = false)
+            else -> moveStep { current, _ -> current - 1 }
+        }
+    }
+
+    /** Mise en place: jump to the ingredient line at [index], unless it's a section header. */
+    fun goToPrep(index: Int) {
+        val recipe = _state.value.activeRecipe ?: return
+        if (index !in prepIngredients(recipe)) return
+        setPrep(recipe.id, index, done = false)
+    }
+
+    /** Ends mise en place, leaving the first step current. */
+    fun skipPrep() {
+        val state = _state.value
+        val recipe = state.activeRecipe ?: return
+        setPrep(recipe.id, state.progress.prepIngredient, done = true)
+    }
+
+    /**
+     * True while the step-by-step walkthrough is on mise en place. The other layouts show every
+     * ingredient at once, so they never are.
+     */
+    private fun isPrepping(): Boolean {
+        val state = state.value
+        val recipe = state.activeRecipe ?: return false
+        return state.layoutMode == CookModeBloc.LayoutMode.Steps &&
+            state.progress.isPrepping(prepIngredients(recipe))
+    }
+
+    /** Moves mise en place [delta] ingredients; moving past the last one finishes it. */
+    private fun movePrep(delta: Int) {
+        val state = _state.value
+        val recipe = state.activeRecipe ?: return
+        val prep = prepIngredients(recipe)
+        val position = prep.indexOf(state.progress.prepIngredient).coerceAtLeast(0)
+        val next = position + delta
+        when {
+            next < 0 -> return
+            next >= prep.size -> setPrep(recipe.id, prep.last(), done = true)
+            else -> setPrep(recipe.id, prep[next], done = false)
+        }
+    }
+
+    private fun setPrep(recipeId: Long, ingredient: Int, done: Boolean) {
+        _state.update {
+            it.copy(progress = it.progress.copy(prepIngredient = ingredient, isPrepDone = done))
+        }
+        scope.launch { sessionRepository.setPrep(recipeId, ingredient, done) }
+    }
+
+    private fun prepIngredients(recipe: Recipe): List<Int> =
+        cookModePrepIngredients(cookModeLines(recipe.ingredients))
 
     /** Jumps to the step at [index]: a real step, never the Done screen. */
     fun goToStep(index: Int) = moveStep { _, stepCount -> index.coerceAtMost(stepCount - 1) }

@@ -80,11 +80,25 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
     /** Strike out (or restore) the ingredient line at [index]. Saved with the cooking session. */
     fun onIngredientToggled(index: Int)
 
-    /** Step-by-step mode: advance to the next step, or from the last step to the Done screen. */
+    /**
+     * Step-by-step mode: advance to the next step, or from the last step to the Done screen. During
+     * mise en place ([Model.isPrepping]) it moves to the next ingredient instead, and from the last
+     * one on to the first step.
+     */
     fun onNextStepClicked()
 
-    /** Step-by-step mode: go back one step (from the Done screen, back to the last step). */
+    /**
+     * Step-by-step mode: go back one step (from the Done screen, back to the last step). From the
+     * first step it goes back to the last ingredient of mise en place; during mise en place it
+     * moves to the previous ingredient.
+     */
     fun onPreviousStepClicked()
+
+    /** Mise en place: jump to the ingredient line at [index] (tapped in the ingredient list). */
+    fun onPrepIngredientClicked(index: Int)
+
+    /** Mise en place: skip the rest of it and go straight to the first step. */
+    fun onSkipPrepClicked()
 
     /** Step-by-step mode: jump straight to the step at [index] (tapped in the step list). */
     fun onStepClicked(index: Int)
@@ -124,8 +138,9 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         Stacked,
         Split,
         /**
-         * Guided walkthrough: every direction step in a scrolling list, the current one highlighted
-         * with the ingredients it mentions beside it (below it on phones).
+         * Guided walkthrough. It opens on mise en place, a pass through the ingredients one at a
+         * time (see [Model.isPrepping]), then shows every direction step in a scrolling list, the
+         * current one highlighted with the ingredients it mentions beside it (below it on phones).
          */
         Steps,
     }
@@ -186,7 +201,29 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         val currentStepIngredients: ImmutableList<Int> = persistentListOf(),
         /** True once a note from the Done screen has been saved to the active recipe. */
         val isNoteSaved: Boolean = false,
+        /**
+         * True while the cook is on mise en place, gathering and measuring the ingredients one at a
+         * time before the first step. Only the step-by-step layout shows it. False once they've
+         * finished or skipped it, past the first step, or when the recipe has no ingredients.
+         */
+        val isPrepping: Boolean = false,
+        /**
+         * Indexes into [ingredientLines] that mise en place walks through, in order: every line but
+         * section headers.
+         */
+        val prepIngredients: ImmutableList<Int> = persistentListOf(),
+        /** Index into [ingredientLines] of the ingredient being gathered in mise en place. */
+        val prepIngredient: Int = 0,
+        /**
+         * Indexes into [directionSteps] of the steps that use [prepIngredient], so the cook knows
+         * how to prep it (chopped for step 2, melted for step 5).
+         */
+        val prepIngredientSteps: ImmutableList<Int> = persistentListOf(),
     ) {
+        /** 0-based position of [prepIngredient] in [prepIngredients], for "Ingredient 3 of 9". */
+        val prepPosition: Int
+            get() = prepIngredients.indexOf(prepIngredient).coerceAtLeast(0)
+
         /** Step count, for the "Step 3 of 9" progress label. */
         val stepCount: Int
             get() = directionSteps.size

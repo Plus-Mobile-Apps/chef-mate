@@ -5,6 +5,7 @@ import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.cookModePrepIngredients
 import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.di.AppScope
 import com.plusmobileapps.chefmate.di.CoachMarkId
@@ -43,6 +44,21 @@ class CookModeBlocImpl(
             val directionSteps = active?.let { cookModeLines(it.directions) }.orEmpty()
             // A recipe edited mid-cook can have fewer lines than the saved progress points at.
             val currentStep = vm.progress.currentStep.coerceIn(0, directionSteps.size)
+            val prep = cookModePrepIngredients(ingredientLines)
+            val prepIngredient =
+                vm.progress.prepIngredient.takeIf { it in prep } ?: prep.firstOrNull() ?: 0
+            val isPrepping = vm.progress.copy(currentStep = currentStep).isPrepping(prep)
+            val aiIngredients =
+                vm.aiStepIngredients
+                    ?.takeIf { it.recipeId == active?.id && it.steps == directionSteps }
+                    ?.ingredients
+            // The ingredients step [index] uses: the AI's answer once it has one, else the
+            // ingredient names found in the step text.
+            fun stepIngredients(index: Int): List<Int> {
+                val step = directionSteps.getOrNull(index) ?: return emptyList()
+                return aiIngredients?.getOrNull(index)?.filter { it in ingredientLines.indices }
+                    ?: StepIngredientMatcher.match(step, ingredientLines)
+            }
             CookModeBloc.Model(
                 isLoading = vm.isLoading,
                 activeRecipe = active,
@@ -89,20 +105,20 @@ class CookModeBlocImpl(
                         .filter { it in ingredientLines.indices }
                         .toImmutableSet(),
                 currentStep = currentStep,
-                currentStepIngredients =
-                    directionSteps.getOrNull(currentStep)?.let { step ->
-                        val ai =
-                            vm.aiStepIngredients
-                                ?.takeIf {
-                                    it.recipeId == active?.id && it.steps == directionSteps
-                                }
-                                ?.ingredients
-                                ?.getOrNull(currentStep)
-                        (ai?.filter { it in ingredientLines.indices }
-                                ?: StepIngredientMatcher.match(step, ingredientLines))
-                            .toImmutableList()
-                    } ?: persistentListOf(),
+                currentStepIngredients = stepIngredients(currentStep).toImmutableList(),
                 isNoteSaved = vm.isNoteSaved,
+                isPrepping = isPrepping,
+                prepIngredients = prep.toImmutableList(),
+                prepIngredient = prepIngredient,
+                // Matching every step is only worth it while mise en place shows the answer.
+                prepIngredientSteps =
+                    if (isPrepping) {
+                        directionSteps.indices
+                            .filter { prepIngredient in stepIngredients(it) }
+                            .toImmutableList()
+                    } else {
+                        persistentListOf()
+                    },
             )
         }
 
@@ -178,6 +194,14 @@ class CookModeBlocImpl(
 
     override fun onStepClicked(index: Int) {
         viewModel.goToStep(index)
+    }
+
+    override fun onPrepIngredientClicked(index: Int) {
+        viewModel.goToPrep(index)
+    }
+
+    override fun onSkipPrepClicked() {
+        viewModel.skipPrep()
     }
 
     override fun onFinishRecipeClicked() {

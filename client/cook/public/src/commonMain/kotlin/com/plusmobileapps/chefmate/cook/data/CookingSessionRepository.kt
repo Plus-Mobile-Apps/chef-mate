@@ -29,6 +29,12 @@ interface CookingSessionRepository {
     /** Saves the step [recipeId]'s session is on. No-op when the recipe isn't being cooked. */
     suspend fun setCurrentStep(recipeId: Long, step: Int)
 
+    /**
+     * Saves mise en place progress: the ingredient line being gathered, and whether the cook has
+     * moved on to the directions. No-op when the recipe isn't being cooked.
+     */
+    suspend fun setPrep(recipeId: Long, ingredient: Int, done: Boolean)
+
     /** Saves which ingredient lines are struck out. No-op when the recipe isn't being cooked. */
     suspend fun setCrossedOutIngredients(recipeId: Long, indexes: Set<Int>)
 

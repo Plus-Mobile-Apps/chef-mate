@@ -1,0 +1,5 @@
+-- Mise en place progress for the guided cook mode walkthrough, saved per cooking session.
+-- prepIngredient is the ingredient line index being gathered; isPrepDone is set once the cook
+-- finishes (or skips) mise en place and moves on to the directions.
+ALTER TABLE CookingSession ADD COLUMN prepIngredient INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE CookingSession ADD COLUMN isPrepDone INTEGER NOT NULL DEFAULT 0;
