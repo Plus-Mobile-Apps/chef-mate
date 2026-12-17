@@ -1,13 +1,19 @@
 package com.plusmobileapps.chefmate.cook.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +29,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -87,6 +95,7 @@ internal fun CookTimersButton(
     onDismiss: (String) -> Unit,
     onEdit: (id: String, remainingMillis: Long) -> Unit,
     modifier: Modifier = Modifier,
+    inline: Boolean = false,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -96,8 +105,9 @@ internal fun CookTimersButton(
 
     AnimatedVisibility(
         visible = timers.isNotEmpty(),
-        enter = scaleIn(),
-        exit = scaleOut(),
+        // Inline, it slides open beside the step buttons; floating, it pops in from its corner.
+        enter = if (inline) expandHorizontally() + fadeIn() else scaleIn(),
+        exit = if (inline) shrinkHorizontally() + fadeOut() else scaleOut(),
         modifier = modifier,
     ) {
         val now = rememberTimerNow(ticking = timers.anyRunning())
@@ -110,6 +120,7 @@ internal fun CookTimersButton(
                 count = timers.size,
                 now = now,
                 anyFinished = anyFinished,
+                inline = inline,
                 onClick = { expanded = true },
             )
             DropdownMenu(
@@ -204,6 +215,7 @@ private fun TimersFab(
     count: Int,
     now: Long,
     anyFinished: Boolean,
+    inline: Boolean,
     onClick: () -> Unit,
 ) {
     val status =
@@ -213,27 +225,34 @@ private fun TimersFab(
             formatCountdown(next.remainingMillis(now))
         }
     val description = stringResource(Res.string.cook_timers)
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        shape = ChefMateTheme.shapes.extraLarge,
-        containerColor =
-            if (anyFinished) MaterialTheme.colorScheme.errorContainer
-            else MaterialTheme.colorScheme.primaryContainer,
-        contentColor =
-            if (anyFinished) MaterialTheme.colorScheme.onErrorContainer
-            else MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier =
-            Modifier.testTag(CookModeTestTags.TIMERS_BUTTON).semantics {
-                contentDescription = description
-            },
-    ) {
-        Icon(imageVector = timerIcon(next, now), contentDescription = null)
+    val containerColor =
+        if (anyFinished) MaterialTheme.colorScheme.errorContainer
+        else MaterialTheme.colorScheme.tertiaryContainer
+    val contentColor =
+        if (anyFinished) MaterialTheme.colorScheme.onErrorContainer
+        else MaterialTheme.colorScheme.onTertiaryContainer
+    val modifier =
+        Modifier.testTag(CookModeTestTags.TIMERS_BUTTON).semantics {
+            contentDescription = description
+        }
+    val content: @Composable RowScope.() -> Unit = {
+        // Inline it matches the Back and Next buttons' height, so it takes their icon and text
+        // size.
+        val iconSize = if (inline) ButtonDefaults.IconSize else 24.dp
+        val textStyle =
+            if (inline) MaterialTheme.typography.labelLarge
+            else MaterialTheme.typography.titleMedium
+        Icon(
+            imageVector = timerIcon(next, now),
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+        )
         Spacer(Modifier.width(ChefMateTheme.dimens.paddingSmall))
         Text(
             text = status,
             fontWeight = FontWeight.SemiBold,
             // Tabular digits keep the countdown from jittering as it ticks.
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            style = textStyle.copy(fontFeatureSettings = "tnum"),
         )
         if (count > 1) {
             Spacer(Modifier.width(ChefMateTheme.dimens.paddingSmall))
@@ -242,7 +261,34 @@ private fun TimersFab(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        Icon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null)
+        Icon(
+            imageVector = Icons.Default.ArrowDropDown,
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+    if (inline) {
+        // Sized like the Back and Next buttons it sits beside.
+        Button(
+            onClick = onClick,
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = containerColor,
+                    contentColor = contentColor,
+                ),
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
+            modifier = modifier,
+            content = content,
+        )
+    } else {
+        ExtendedFloatingActionButton(
+            onClick = onClick,
+            shape = ChefMateTheme.shapes.extraLarge,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            modifier = modifier,
+            content = content,
+        )
     }
 }
 

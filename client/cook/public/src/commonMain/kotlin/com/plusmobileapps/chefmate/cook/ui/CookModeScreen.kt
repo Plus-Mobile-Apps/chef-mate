@@ -139,7 +139,6 @@ import chefmate.client.cook.public.generated.resources.cook_mode_view_recipe
 import chefmate.client.cook.public.generated.resources.cook_mode_whats_cooking
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
-import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.recipe.data.IngredientScaler
 import com.plusmobileapps.chefmate.recipe.data.IngredientSection
@@ -470,7 +469,7 @@ private fun CookModeTabletLayout(
                 scale = scale,
                 textStyle = CookTextStyle(state.textScale, state.boldText),
                 bottomReserve =
-                    (if (isCompactHeight) 0.dp else BottomBarReserve) + timersReserve(state.timers),
+                    (if (isCompactHeight) 0.dp else BottomBarReserve) + timersReserve(state),
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -619,8 +618,7 @@ private fun CookModeMobileLayout(
                     windowSizeClass = windowSizeClass,
                     scale = scale,
                     textStyle = CookTextStyle(state.textScale, state.boldText),
-                    bottomReserve =
-                        bodyPadding.calculateBottomPadding() + timersReserve(state.timers),
+                    bottomReserve = bodyPadding.calculateBottomPadding() + timersReserve(state),
                     // The sheet peek already sits above the nav bar and covers it, so don't add the
                     // bottom system inset on top of the reserve — that's what left the clipped gap.
                     applyBottomInset = false,
@@ -645,6 +643,7 @@ private fun CookModeTimersButton(
     state: CookModeBloc.Model,
     modifier: Modifier = Modifier,
 ) {
+    if (timersInStepBar(state)) return
     CookTimersButton(
         timers = state.timers,
         activeRecipeId = state.activeRecipe?.id,
@@ -655,9 +654,16 @@ private fun CookModeTimersButton(
     )
 }
 
+/**
+ * True while the step-by-step layout shows its Back/Next bar, which holds the timers button itself
+ * in place of the floating one.
+ */
+private fun timersInStepBar(state: CookModeBloc.Model): Boolean =
+    state.layoutMode == CookModeBloc.LayoutMode.Steps && state.activeRecipe != null && !state.isDone
+
 /** Extra room at the bottom of the body so its last lines scroll clear of the timers button. */
-private fun timersReserve(timers: List<CookTimer>): Dp =
-    if (timers.isEmpty()) 0.dp else TimersButtonReserve
+private fun timersReserve(state: CookModeBloc.Model): Dp =
+    if (state.timers.isEmpty() || timersInStepBar(state)) 0.dp else TimersButtonReserve
 
 /**
  * Compact-width overflow menu holding every Cook Mode header control except Finish: view recipe

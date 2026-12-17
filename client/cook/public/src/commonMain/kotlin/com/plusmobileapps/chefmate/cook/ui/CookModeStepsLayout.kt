@@ -206,7 +206,8 @@ private fun StepListContent(
             modifier =
                 Modifier.fillMaxWidth()
                     .padding(top = dimens.paddingSmall, bottom = dimens.paddingNormal),
-            horizontalArrangement = Arrangement.spacedBy(dimens.paddingNormal),
+            horizontalArrangement = Arrangement.spacedBy(dimens.paddingSmall),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             PlusButton(
                 text = Res.string.cook_mode_step_back.asTextData(),
@@ -223,6 +224,15 @@ private fun StepListContent(
                         .asTextData(),
                 modifier = Modifier.weight(1f).testTag(CookModeTestTags.STEP_NEXT),
                 onClick = bloc::onNextStepClicked,
+            )
+            // The timers share this bar rather than floating over the step list.
+            CookTimersButton(
+                timers = state.timers,
+                activeRecipeId = state.activeRecipe?.id,
+                onToggle = bloc::onTimerClicked,
+                onDismiss = bloc::onTimerDismissed,
+                onEdit = bloc::onTimerEdited,
+                inline = true,
             )
         }
     }
