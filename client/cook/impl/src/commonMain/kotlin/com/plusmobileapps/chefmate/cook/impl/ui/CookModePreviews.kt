@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.plusmobileapps.chefmate.cook.CookModeBloc
 import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
+import com.plusmobileapps.chefmate.cook.cookModePrepIngredients
 import com.plusmobileapps.chefmate.cook.impl.StepIngredientMatcher
 import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.cook.timer.StepDuration
@@ -64,6 +65,11 @@ private fun CookModeBloc.Model.withRecipeLines(): CookModeBloc.Model {
                 .getOrNull(currentStep)
                 ?.let { StepIngredientMatcher.match(it, ingredients) }
                 .orEmpty()
+                .toImmutableList(),
+        prepIngredients = cookModePrepIngredients(ingredients).toImmutableList(),
+        prepIngredientSteps =
+            steps.indices
+                .filter { prepIngredient in StepIngredientMatcher.match(steps[it], ingredients) }
                 .toImmutableList(),
     )
 }
@@ -267,6 +273,24 @@ val previewCookBlocSteps: CookModeBloc =
             layoutMode = CookModeBloc.LayoutMode.Steps,
             currentStep = 2,
             crossedOutIngredients = persistentSetOf(2),
+        ),
+    )
+
+// Mise en place, ingredient 4 of 6: spaghetti, salt and guanciale gathered, the eggs current with
+// the steps that use them, and section headers labelling the list.
+val previewCookBlocMiseEnPlace: CookModeBloc =
+    cookBloc(
+        previewCookBlocStacked.state.value.copy(
+            activeRecipe =
+                sampleWithMarkdown.copy(
+                    ingredients =
+                        "For the pasta:\n200g **spaghetti**\nSalt\nFor the sauce:\n" +
+                            "100g _guanciale_\n2 large eggs\n50g pecorino romano\n" +
+                            "Freshly cracked **black pepper**",
+                ),
+            layoutMode = CookModeBloc.LayoutMode.Steps,
+            isPrepping = true,
+            prepIngredient = 5,
         ),
     )
 
@@ -485,4 +509,10 @@ internal fun CookModeStepsPreview() {
 @Composable
 internal fun CookModeStepsDonePreview() {
     ChefMateTheme { CookModeScreen(bloc = previewCookBlocStepsDone) }
+}
+
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+internal fun CookModeMiseEnPlacePreview() {
+    ChefMateTheme { CookModeScreen(bloc = previewCookBlocMiseEnPlace) }
 }

@@ -69,6 +69,37 @@ class CookModeRobot(private val test: ComposeUiTest) {
             .performClick()
     }
 
+    /** Asserts mise en place's progress label, e.g. `Mise en place · 3 of 6`. */
+    fun assertPrepProgress(text: String): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(tagged(CookModeTestTags.PREP_PROGRESS) and hasText(text))
+    }
+
+    /** Asserts mise en place's current ingredient is [text] (as rendered, e.g. scaled). */
+    fun assertPrepIngredient(text: String): CookModeRobot = apply {
+        test.waitUntilExactlyOneExists(tagged(CookModeTestTags.PREP_INGREDIENT) and hasText(text))
+    }
+
+    /** Asserts the steps listed as using the current ingredient include one reading [stepText]. */
+    fun assertPrepUsedIn(stepText: String): CookModeRobot = apply {
+        test
+            .onNode(hasText(stepText) and hasAnyAncestor(hasTestTag(CookModeTestTags.PREP_USED_IN)))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    /** Mise en place: taps the ingredient [text] in the list, making it the current one. */
+    fun tapPrepIngredient(text: String): CookModeRobot = apply {
+        test
+            .onNode(hasText(text) and hasAnyAncestor(hasTestTag(CookModeTestTags.PREP_LIST)))
+            .performScrollTo()
+            .performClick()
+    }
+
+    /** Mise en place: skips straight to the first step. */
+    fun skipPrep(): CookModeRobot = apply {
+        test.onNode(tagged(CookModeTestTags.PREP_SKIP)).performClick()
+    }
+
     fun tapNext(): CookModeRobot = apply {
         test.onNode(tagged(CookModeTestTags.STEP_NEXT)).performClick()
     }

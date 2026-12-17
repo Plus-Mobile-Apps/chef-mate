@@ -27,6 +27,13 @@
     <string name="cook_mode_step_done">Done</string>
     <string name="cook_mode_step_ingredients">For this step</string>
     <string name="cook_mode_step_no_ingredients">Nothing to measure out for this step.</string>
+    <!-- Mise en place: the walkthrough's first part, gathering the ingredients one at a time -->
+    <string name="cook_mode_prep_progress">Mise en place · %1$d of %2$d</string>
+    <string name="cook_mode_prep_skip">Skip to steps</string>
+    <string name="cook_mode_prep_start">Start cooking</string>
+    <string name="cook_mode_prep_used_in">Used in</string>
+    <string name="cook_mode_prep_used_in_step">Step %1$d</string>
+    <string name="cook_mode_prep_not_used">Not mentioned in the steps.</string>
     <string name="cook_mode_done_title">Done!</string>
     <string name="cook_mode_done_message">How did it turn out?</string>
     <string name="cook_mode_done_star">%1$d stars</string>

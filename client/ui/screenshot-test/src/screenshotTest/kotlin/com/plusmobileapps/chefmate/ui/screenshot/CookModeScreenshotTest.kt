@@ -12,6 +12,7 @@ import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocEmpty
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLargeBoldText
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLoading
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocLongTitle
+import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocMiseEnPlace
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSections
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplit
 import com.plusmobileapps.chefmate.cook.impl.ui.previewCookBlocSplitLargeBoldText
@@ -288,6 +289,28 @@ fun CookModeStepsTabletScreenshot() {
 @Composable
 fun CookModeStepsPhoneLandscapeScreenshot() {
     ChefMateTheme { previewCookBlocSteps.Content() }
+}
+
+// Mise en place: the ingredients one at a time before the first step, with the steps using each.
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100)
+@Composable
+fun CookModeMiseEnPlacePhoneLightScreenshot() {
+    ChefMateTheme { previewCookBlocMiseEnPlace.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, heightDp = 1100, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun CookModeMiseEnPlacePhoneDarkScreenshot() {
+    ChefMateTheme(darkTheme = true) { previewCookBlocMiseEnPlace.Content() }
+}
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 800, heightDp = 1100)
+@Composable
+fun CookModeMiseEnPlaceTabletScreenshot() {
+    ChefMateTheme { previewCookBlocMiseEnPlace.Content() }
 }
 
 // Past the last step: the Done screen offers a rating, a note and Finish.
