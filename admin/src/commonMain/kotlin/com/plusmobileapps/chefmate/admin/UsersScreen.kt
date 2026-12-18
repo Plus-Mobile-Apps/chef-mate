@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -58,6 +59,7 @@ private const val SEARCH_DEBOUNCE_MS = 300L
 fun UsersScreen(
     repo: UsersAdminRepository,
     grantsRepo: PremiumGrantsAdminRepository,
+    onViewRecipes: (AdminUser) -> Unit,
     onSignOut: suspend () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -192,7 +194,11 @@ fun UsersScreen(
                         }
                     else -> {
                         items(users, key = { it.id }) { user ->
-                            UserRow(user = user, onGrant = { granting = user })
+                            UserRow(
+                                user = user,
+                                onGrant = { granting = user },
+                                onViewRecipes = { onViewRecipes(user) },
+                            )
                         }
                         if (AdminUserPage(users, total).hasMore(users.size)) {
                             item(key = "more") {
@@ -238,7 +244,7 @@ fun UsersScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UserRow(user: AdminUser, onGrant: () -> Unit) {
+private fun UserRow(user: AdminUser, onGrant: () -> Unit, onViewRecipes: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier =
@@ -284,6 +290,11 @@ private fun UserRow(user: AdminUser, onGrant: () -> Unit) {
                 user.lastSignInAt?.let { Pill("Last sign-in ${it.take(10)}") }
             }
         }
+        AdminPlainIconButton(
+            icon = Icons.Outlined.RestaurantMenu,
+            label = "View recipes",
+            onClick = onViewRecipes,
+        )
         if (!user.premiumActive) {
             AdminButton(
                 text = "Grant premium",

@@ -22,12 +22,14 @@ fun AdminApp() {
     val releaseNotesRepo = remember { SupabaseReleaseNotesAdminRepository(client) }
     val premiumGrantsRepo = remember { SupabasePremiumGrantsAdminRepository(client) }
     val usersRepo = remember { SupabaseUsersAdminRepository(client) }
+    val recipesRepo = remember { SupabaseRecipesAdminRepository(client) }
     AdminRoot(
         auth = auth,
         repo = repo,
         releaseNotesRepo = releaseNotesRepo,
         premiumGrantsRepo = premiumGrantsRepo,
         usersRepo = usersRepo,
+        recipesRepo = recipesRepo,
     )
 }
 
@@ -38,6 +40,7 @@ fun AdminRoot(
     releaseNotesRepo: ReleaseNotesAdminRepository,
     premiumGrantsRepo: PremiumGrantsAdminRepository,
     usersRepo: UsersAdminRepository,
+    recipesRepo: RecipesAdminRepository,
 ) {
     AdminTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
@@ -48,6 +51,9 @@ fun AdminRoot(
                     is SessionStatus.Authenticated ->
                         AdminAccessGate(auth = auth, userId = current.session.user?.id) {
                             var section by remember { mutableStateOf(AdminSection.FeatureFlags) }
+                            // Hoisted so Users → "View recipes" can filter to one user and the
+                            // search survives switching sections.
+                            var recipesQuery by remember { mutableStateOf("") }
                             AdminShell(section = section, onSectionChange = { section = it }) {
                                 when (section) {
                                     AdminSection.FeatureFlags ->
@@ -66,6 +72,17 @@ fun AdminRoot(
                                         UsersScreen(
                                             repo = usersRepo,
                                             grantsRepo = premiumGrantsRepo,
+                                            onViewRecipes = { user ->
+                                                recipesQuery = user.id
+                                                section = AdminSection.Recipes
+                                            },
+                                            onSignOut = { auth.signOut() },
+                                        )
+                                    AdminSection.Recipes ->
+                                        RecipesScreen(
+                                            repo = recipesRepo,
+                                            query = recipesQuery,
+                                            onQueryChange = { recipesQuery = it },
                                             onSignOut = { auth.signOut() },
                                         )
                                 }
