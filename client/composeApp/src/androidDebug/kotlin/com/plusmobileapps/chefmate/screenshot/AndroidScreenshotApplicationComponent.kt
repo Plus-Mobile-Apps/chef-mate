@@ -15,7 +15,7 @@ import com.plusmobileapps.chefmate.featureflag.impl.FeatureFlagRepositoryImpl
 import com.plusmobileapps.chefmate.grocery.data.impl.FamilyGroceryListRepositoryImpl
 import com.plusmobileapps.chefmate.recipebook.data.impl.FamilyRecipeBookRepositoryImpl
 import com.plusmobileapps.chefmate.releasenotes.impl.SupabaseReleaseNotesRepository
-import com.plusmobileapps.chefmate.subscription.impl.StubSubscriptionRepository
+import com.plusmobileapps.chefmate.subscription.impl.RevenueCatSubscriptionRepository
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
 import dev.zacsweers.metro.DependencyGraph
@@ -43,7 +43,7 @@ import dev.zacsweers.metro.SingleIn
             FamilyRecipeBookRepositoryImpl::class,
             FamilyGroceryListRepositoryImpl::class,
             FeatureFlagRepositoryImpl::class,
-            StubSubscriptionRepository::class,
+            RevenueCatSubscriptionRepository::class,
             SupabaseReleaseNotesRepository::class,
         ],
 )

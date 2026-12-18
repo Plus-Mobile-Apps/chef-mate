@@ -36,6 +36,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         super.init()
         if !screenshotMode {
             BugsnagStartup_iosKt.initializeBugsnag()
+            // Before `root` builds the DI graph: the subscription repository resolves its
+            // RevenueCat gateway on creation. Screenshot runs use a fake repository instead.
+            SubscriptionStartup_iosKt.initializeSubscriptions()
             // Apple's on-device model for Kotlin (cook mode step ingredients). Left out of
             // screenshot runs so captures never depend on the simulator's Apple Intelligence.
             RootBlocProvider.shared.registerOnDeviceTextGenerator(

@@ -8,6 +8,7 @@ import com.plusmobileapps.chefmate.cook.timer.CookTimerRepository
 import com.plusmobileapps.chefmate.di.AndroidAppGraph
 import com.plusmobileapps.chefmate.di.AndroidApplicationComponent
 import com.plusmobileapps.chefmate.screenshot.ScreenshotMode
+import com.plusmobileapps.chefmate.subscription.impl.SubscriptionInitializer
 import dev.zacsweers.metro.createGraphFactory
 
 class MyApplication : Application(), CookTimerRepositoryOwner {
@@ -37,6 +38,9 @@ class MyApplication : Application(), CookTimerRepositoryOwner {
 
     private fun createAppGraph(): AndroidAppGraph {
         BugsnagInitializer(this).initialize(BuildConfig.BUGSNAG_API_KEY)
+        // Before the graph: the subscription repository resolves its RevenueCat gateway on
+        // creation.
+        SubscriptionInitializer.initialize()
         return createGraphFactory<AndroidApplicationComponent.Factory>().create(this)
     }
 }
