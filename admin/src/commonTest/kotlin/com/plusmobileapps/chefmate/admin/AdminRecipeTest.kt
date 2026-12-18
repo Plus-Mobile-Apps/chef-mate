@@ -83,4 +83,27 @@ class AdminRecipeTest {
             .copy(servings = 4, prepTime = 15, cookTime = 90, totalTime = 120, calories = 350)
             .facts shouldBe listOf("Serves 4", "Prep 15m", "Cook 1h 30m", "Total 2h", "350 cal")
     }
+
+    @Test
+    fun filters_count_only_active_ones() {
+        RecipeFilters.None.activeCount shouldBe 0
+        RecipeFilters(public = false, photo = true, favoritesOnly = true, ownerPremiumOnly = true)
+            .activeCount shouldBe 4
+    }
+
+    @Test
+    fun tri_state_filters_toggle_off_when_reselected() {
+        val publicOnly = RecipeFilters.None.togglePublic(true)
+        publicOnly.public shouldBe true
+        publicOnly.togglePublic(false).public shouldBe false
+        publicOnly.togglePublic(true).public shouldBe null
+        RecipeFilters.None.togglePhoto(false).togglePhoto(false).photo shouldBe null
+    }
+
+    @Test
+    fun avatar_initial_uses_first_letter_or_digit() {
+        avatarInitial("cook@example.com") shouldBe "C"
+        avatarInitial("  _9lives") shouldBe "9"
+        avatarInitial("") shouldBe "?"
+    }
 }
