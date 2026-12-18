@@ -15,10 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,6 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -290,9 +293,10 @@ private fun UserRow(user: AdminUser, onGrant: () -> Unit, onViewRecipes: () -> U
                 user.lastSignInAt?.let { Pill("Last sign-in ${it.take(10)}") }
             }
         }
-        AdminPlainIconButton(
-            icon = Icons.Outlined.RestaurantMenu,
-            label = "View recipes",
+        CopyUserIdButton(user.id)
+        AdminButton(
+            text = "Recipes",
+            variant = AdminButtonVariant.SECONDARY,
             onClick = onViewRecipes,
         )
         if (!user.premiumActive) {
@@ -383,3 +387,28 @@ private fun GrantPremiumDialog(
         },
     )
 }
+
+/** Copies [userId] to the clipboard; the icon flips to a check for a moment as confirmation. */
+@Composable
+private fun CopyUserIdButton(userId: String) {
+    // LocalClipboard's suspend API needs a platform ClipEntry per target; the text-only manager
+    // works the same on desktop and web.
+    @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
+    var copied by remember(userId) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(COPIED_FEEDBACK_MS)
+            copied = false
+        }
+    }
+    AdminPlainIconButton(
+        icon = if (copied) Icons.Filled.Check else Icons.Outlined.ContentCopy,
+        label = if (copied) "Copied" else "Copy user id",
+        onClick = {
+            clipboard.setText(AnnotatedString(userId))
+            copied = true
+        },
+    )
+}
+
+private const val COPIED_FEEDBACK_MS = 1_500L

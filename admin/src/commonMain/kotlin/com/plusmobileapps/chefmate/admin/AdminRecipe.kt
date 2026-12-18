@@ -10,16 +10,47 @@ data class AdminRecipe(
     val title: String,
     @SerialName("image_url") val imageUrl: String? = null,
     @SerialName("is_public") val isPublic: Boolean = false,
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("owner_id") val ownerId: String,
     @SerialName("owner_email") val ownerEmail: String? = null,
+    @SerialName("owner_avatar_url") val ownerAvatarUrl: String? = null,
     /** Every recipe matching the search, not just this page. Repeated on each row. */
     @SerialName("total_count") val totalCount: Long = 0,
 ) {
     /** The owner's email, or their bare uid when they have none (anonymous / deleted). */
     val ownerLabel: String
         get() = ownerEmail?.takeIf { it.isNotBlank() } ?: ownerId
+}
+
+/**
+ * Narrows `admin_list_recipes`. `null` tri-states mean "either"; the toggles are off by default, so
+ * [None] lists every recipe.
+ */
+data class RecipeFilters(
+    /** `true` public only, `false` private only. */
+    val public: Boolean? = null,
+    /** `true` with a photo only, `false` without. */
+    val photo: Boolean? = null,
+    val favoritesOnly: Boolean = false,
+    /** Owners with an active admin premium grant (store subscriptions aren't visible). */
+    val ownerPremiumOnly: Boolean = false,
+) {
+    /** How many filters are narrowing the list, for the "Clear filters (n)" action. */
+    val activeCount: Int
+        get() = listOf(public != null, photo != null, favoritesOnly, ownerPremiumOnly).count { it }
+
+    /** Tapping a tri-state chip that's already selected clears it; otherwise selects it. */
+    fun togglePublic(value: Boolean): RecipeFilters =
+        copy(public = if (public == value) null else value)
+
+    fun togglePhoto(value: Boolean): RecipeFilters =
+        copy(photo = if (photo == value) null else value)
+
+    companion object {
+        val None = RecipeFilters()
+    }
 }
 
 /** One page of [AdminRecipe]s plus the total number matching the search. */
@@ -56,6 +87,7 @@ data class AdminRecipeDetail(
     @SerialName("owner_id") val ownerId: String,
     @SerialName("owner_email") val ownerEmail: String? = null,
     @SerialName("owner_name") val ownerName: String? = null,
+    @SerialName("owner_avatar_url") val ownerAvatarUrl: String? = null,
     @SerialName("owner_is_anonymous") val ownerIsAnonymous: Boolean = false,
     /** `null` when the owner's auth account no longer exists. */
     @SerialName("owner_created_at") val ownerCreatedAt: String? = null,

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,17 +25,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
@@ -49,9 +53,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -61,8 +70,8 @@ private const val SEARCH_DEBOUNCE_MS = 300L
 /**
  * Every user's recipes, most recently updated first, searchable by owner email / uid or recipe
  * title / id. Selecting one shows it in full with its owner's account info: beside the list on wide
- * windows, full-screen otherwise. [query] is hoisted so the Users section can jump here filtered to
- * one user, and so the search survives switching sections.
+ * windows, full-screen otherwise. [query] and [filters] are hoisted so the Users section can jump
+ * here filtered to one user, and so they survive switching sections.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +79,8 @@ fun RecipesScreen(
     repo: RecipesAdminRepository,
     query: String,
     onQueryChange: (String) -> Unit,
+    filters: RecipeFilters,
+    onFiltersChange: (RecipeFilters) -> Unit,
     onSignOut: suspend () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -83,12 +94,12 @@ fun RecipesScreen(
     var reloadKey by remember { mutableStateOf(0) }
     var selectedId by remember { mutableStateOf<String?>(null) }
 
-    // Reloads the first page whenever the search changes (debounced) or Refresh is pressed.
-    LaunchedEffect(query, reloadKey) {
+    // Reloads the first page whenever the search (debounced) or filters change, or on Refresh.
+    LaunchedEffect(query, filters, reloadKey) {
         if (reloadKey == 0 || query.isNotEmpty()) delay(SEARCH_DEBOUNCE_MS)
         loading = true
         error = null
-        runCatching { repo.list(query, PAGE_SIZE, 0) }
+        runCatching { repo.list(query, filters, PAGE_SIZE, 0) }
             .onSuccess {
                 recipes = it.recipes
                 total = it.total
@@ -99,12 +110,13 @@ fun RecipesScreen(
 
     fun loadMore() {
         val search = query
+        val applied = filters
         val offset = recipes.size
         scope.launch {
             loadingMore = true
-            runCatching { repo.list(search, PAGE_SIZE, offset) }
+            runCatching { repo.list(search, applied, PAGE_SIZE, offset) }
                 .onSuccess { page ->
-                    if (search == query) {
+                    if (search == query && applied == filters) {
                         val seen = recipes.mapTo(HashSet()) { it.id }
                         recipes = recipes + page.recipes.filter { it.id !in seen }
                         total = page.total
@@ -157,6 +169,8 @@ fun RecipesScreen(
             RecipeList(
                 query = query,
                 onQueryChange = onQueryChange,
+                filters = filters,
+                onFiltersChange = onFiltersChange,
                 recipes = recipes,
                 total = total,
                 loading = loading,
@@ -175,6 +189,7 @@ fun RecipesScreen(
                 reloadKey = reloadKey,
                 onShowOwnerRecipes = { ownerId ->
                     onQueryChange(ownerId)
+                    onFiltersChange(RecipeFilters.None)
                     if (!listDetail) selectedId = null
                 },
             )
@@ -200,6 +215,8 @@ fun RecipesScreen(
 private fun RecipeList(
     query: String,
     onQueryChange: (String) -> Unit,
+    filters: RecipeFilters,
+    onFiltersChange: (RecipeFilters) -> Unit,
     recipes: List<AdminRecipe>,
     total: Long,
     loading: Boolean,
@@ -241,6 +258,7 @@ private fun RecipeList(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        item(key = "filters") { RecipeFilterChips(filters, onFiltersChange) }
         error?.let { message ->
             item(key = "error") { Text(message, color = MaterialTheme.colorScheme.error) }
         }
@@ -260,8 +278,11 @@ private fun RecipeList(
             recipes.isEmpty() ->
                 item(key = "empty") {
                     EmptyMessage(
-                        if (query.isBlank()) "No recipes yet."
-                        else "No recipes match “${query.trim()}”.",
+                        when {
+                            query.isNotBlank() -> "No recipes match “${query.trim()}”."
+                            filters.activeCount > 0 -> "No recipes match these filters."
+                            else -> "No recipes yet."
+                        },
                     )
                 }
             else -> {
@@ -293,35 +314,95 @@ private fun RecipeList(
 @Composable
 private fun RecipeRow(recipe: AdminRecipe, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(
+    Row(
         modifier =
             Modifier.fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
                 .background(if (selected) colors.secondaryContainer else Color.Transparent)
                 .clickable(onClick = onClick)
                 .padding(AdminDimens.paddingNormal),
-        verticalArrangement = Arrangement.spacedBy(AdminDimens.paddingSmall),
+        horizontalArrangement = Arrangement.spacedBy(AdminDimens.paddingNormal),
     ) {
-        Text(
-            recipe.title.ifBlank { "Untitled" },
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            recipe.ownerLabel,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = if (recipe.ownerEmail.isNullOrBlank()) FontFamily.Monospace else null,
-            color = colors.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        RecipePhoto(recipe.imageUrl, Modifier.size(72.dp))
+        Column(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(AdminDimens.paddingSmall),
         ) {
-            if (recipe.isPublic) Pill("Public", colors.primary, colors.onPrimary)
-            Pill("Updated ${recipe.updatedAt.take(10)}")
+            Text(
+                recipe.title.ifBlank { "Untitled" },
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                UserAvatar(recipe.ownerAvatarUrl, recipe.ownerLabel, size = 20.dp)
+                Text(
+                    recipe.ownerLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily =
+                        if (recipe.ownerEmail.isNullOrBlank()) FontFamily.Monospace else null,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (recipe.isPublic) Pill("Public", colors.primary, colors.onPrimary)
+                if (recipe.isFavorite) Pill("Favorite")
+                Pill("Updated ${recipe.updatedAt.take(10)}")
+            }
+        }
+    }
+}
+
+/** Visibility / photo / favorite / premium-owner chips under the search box. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecipeFilterChips(filters: RecipeFilters, onChange: (RecipeFilters) -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = AdminDimens.paddingSmall),
+        horizontalArrangement = Arrangement.spacedBy(AdminDimens.paddingSmall),
+    ) {
+        FilterChip(
+            selected = filters.public == true,
+            onClick = { onChange(filters.togglePublic(true)) },
+            label = { Text("Public") },
+        )
+        FilterChip(
+            selected = filters.public == false,
+            onClick = { onChange(filters.togglePublic(false)) },
+            label = { Text("Private") },
+        )
+        FilterChip(
+            selected = filters.photo == true,
+            onClick = { onChange(filters.togglePhoto(true)) },
+            label = { Text("Has photo") },
+        )
+        FilterChip(
+            selected = filters.photo == false,
+            onClick = { onChange(filters.togglePhoto(false)) },
+            label = { Text("No photo") },
+        )
+        FilterChip(
+            selected = filters.favoritesOnly,
+            onClick = { onChange(filters.copy(favoritesOnly = !filters.favoritesOnly)) },
+            label = { Text("Favorites") },
+        )
+        FilterChip(
+            selected = filters.ownerPremiumOnly,
+            onClick = { onChange(filters.copy(ownerPremiumOnly = !filters.ownerPremiumOnly)) },
+            label = { Text("Premium owners") },
+        )
+        if (filters.activeCount > 0) {
+            TextButton(onClick = { onChange(RecipeFilters.None) }) {
+                Text("Clear (${filters.activeCount})")
+            }
         }
     }
 }
@@ -387,6 +468,10 @@ private fun RecipeDetailContent(
     ) {
         error?.let { Text(it, color = colors.error) }
 
+        recipe.imageUrl
+            ?.takeIf { it.isNotBlank() }
+            ?.let { RecipePhoto(it, Modifier.fillMaxWidth().height(280.dp)) }
+
         OwnerSection(recipe = recipe, onShowOwnerRecipes = onShowOwnerRecipes)
 
         SelectionContainer {
@@ -420,17 +505,7 @@ private fun RecipeDetailContent(
                     Text(it, style = MaterialTheme.typography.bodyLarge)
                 }
             }
-        recipe.sourceUrl
-            ?.takeIf { it.isNotBlank() }
-            ?.let { url ->
-                SelectionContainer {
-                    Text(
-                        "Source: $url",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.primary,
-                    )
-                }
-            }
+        recipe.sourceUrl?.takeIf { it.isNotBlank() }?.let { url -> SourceLink(url) }
 
         AdminOutlinedSection("Ingredients") {
             val lines = recipe.ingredientLines
@@ -475,23 +550,29 @@ private fun RecipeDetailContent(
 private fun OwnerSection(recipe: AdminRecipeDetail, onShowOwnerRecipes: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     AdminOutlinedSection("Owner") {
-        SelectionContainer {
-            Column(verticalArrangement = Arrangement.spacedBy(AdminDimens.paddingExtraSmall)) {
-                Text(
-                    recipe.ownerLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = if (recipe.ownerHasEmail) null else FontFamily.Monospace,
-                )
-                recipe.ownerName
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                if (recipe.ownerHasEmail) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AdminDimens.paddingNormal),
+        ) {
+            UserAvatar(recipe.ownerAvatarUrl, recipe.ownerName ?: recipe.ownerLabel, size = 56.dp)
+            SelectionContainer {
+                Column(verticalArrangement = Arrangement.spacedBy(AdminDimens.paddingExtraSmall)) {
                     Text(
-                        recipe.ownerId,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = colors.onSurfaceVariant,
+                        recipe.ownerLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = if (recipe.ownerHasEmail) null else FontFamily.Monospace,
                     )
+                    recipe.ownerName
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    if (recipe.ownerHasEmail) {
+                        Text(
+                            recipe.ownerId,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -548,5 +629,61 @@ private fun EmptyRecipeDetail() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = AdminDimens.paddingExtraSmall),
         )
+    }
+}
+
+/**
+ * The recipe's source URL, opened in the device's browser on click (the system browser on desktop,
+ * a new tab on web). A malformed URL is ignored rather than crashing the dashboard.
+ */
+@Composable
+private fun SourceLink(url: String) {
+    val uriHandler = LocalUriHandler.current
+    Row(
+        modifier =
+            Modifier.clip(MaterialTheme.shapes.medium)
+                .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+                .padding(vertical = AdminDimens.paddingExtraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AdminDimens.paddingSmall),
+    ) {
+        Icon(
+            Icons.AutoMirrored.Outlined.OpenInNew,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            url,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textDecoration = TextDecoration.Underline,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A recipe photo, cropped to fill [modifier]'s bounds, with an icon placeholder when absent. */
+@Composable
+private fun RecipePhoto(url: String?, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier.clip(MaterialTheme.shapes.large).background(colors.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Outlined.RestaurantMenu,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+        )
+        if (!url.isNullOrBlank()) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
     }
 }
