@@ -123,6 +123,13 @@ internal fun StepsLayout(
                 ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Hands-free: "next", "back" and "skip" move the walkthrough, Done screen included.
+        if (state.voiceControl && isVoiceControlSupported()) {
+            ListenForVoiceCommands(
+                onCommand = bloc::onVoiceCommand,
+                onAccessLost = { bloc.onVoiceControlChanged(false) },
+            )
+        }
         if (state.isPrepping) {
             MiseEnPlaceContent(
                 bloc = bloc,
@@ -227,7 +234,10 @@ private fun StepListContent(
     }
 }
 
-/** Back and Next, with the timers button at the end, under the walkthrough's list. */
+/**
+ * Back and Next under the walkthrough's list, between the voice control toggle and the timers
+ * button.
+ */
 @Composable
 internal fun StepNavBar(
     bloc: CookModeBloc,
@@ -243,6 +253,10 @@ internal fun StepNavBar(
         horizontalArrangement = Arrangement.spacedBy(dimens.paddingSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        VoiceControlButton(
+            enabled = state.voiceControl,
+            onEnabledChange = bloc::onVoiceControlChanged,
+        )
         PlusButton(
             text = Res.string.cook_mode_step_back.asTextData(),
             variant = PlusButtonVariant.SECONDARY,

@@ -7,6 +7,7 @@ import com.plusmobileapps.chefmate.cook.WhatsCookingBloc
 import com.plusmobileapps.chefmate.cook.cookModeLines
 import com.plusmobileapps.chefmate.cook.cookModePrepIngredients
 import com.plusmobileapps.chefmate.cook.timer.StepDuration
+import com.plusmobileapps.chefmate.cook.voice.CookVoiceCommand
 import com.plusmobileapps.chefmate.di.AppScope
 import com.plusmobileapps.chefmate.di.CoachMarkId
 import com.plusmobileapps.chefmate.di.CookTextPreferencesRepository
@@ -92,6 +93,7 @@ class CookModeBlocImpl(
                 canDecreaseTextSize =
                     vm.textScale > CookTextPreferencesRepository.TEXT_SCALES.first(),
                 boldText = vm.boldText,
+                voiceControl = vm.voiceControl,
                 activeCoachMark = vm.activeCoachMark,
                 // Only offer AI chat once a recipe is active — it's the context handed to the chat.
                 showAiChat = vm.showAiChat && active != null,
@@ -202,6 +204,18 @@ class CookModeBlocImpl(
 
     override fun onSkipPrepClicked() {
         viewModel.skipPrep()
+    }
+
+    override fun onVoiceControlChanged(enabled: Boolean) {
+        viewModel.setVoiceControl(enabled)
+    }
+
+    override fun onVoiceCommand(command: CookVoiceCommand) {
+        when (command) {
+            CookVoiceCommand.Next -> viewModel.nextStep()
+            CookVoiceCommand.Back -> viewModel.previousStep()
+            CookVoiceCommand.Skip -> if (viewModel.isPrepping()) viewModel.skipPrep()
+        }
     }
 
     override fun onFinishRecipeClicked() {

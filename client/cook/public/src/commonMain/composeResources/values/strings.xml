@@ -34,6 +34,10 @@
     <string name="cook_mode_prep_used_in">Used in</string>
     <string name="cook_mode_prep_used_in_step">Step %1$d</string>
     <string name="cook_mode_prep_not_used">Not mentioned in the steps.</string>
+    <!-- Hands-free voice control of the walkthrough -->
+    <string name="cook_mode_voice_control">Voice control</string>
+    <string name="cook_mode_voice_listening">Listening. Say next, back or skip.</string>
+    <string name="cook_mode_voice_off">Off</string>
     <string name="cook_mode_done_title">Done!</string>
     <string name="cook_mode_done_message">How did it turn out?</string>
     <string name="cook_mode_done_star">%1$d stars</string>

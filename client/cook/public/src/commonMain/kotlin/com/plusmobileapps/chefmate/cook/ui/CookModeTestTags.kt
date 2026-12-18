@@ -19,6 +19,8 @@ object CookModeTestTags {
     /** Mise en place: the steps that use the current ingredient. */
     const val PREP_USED_IN = "cookMode.prepUsedIn"
     const val PREP_SKIP = "cookMode.prepSkip"
+    /** The microphone toggle in the walkthrough's Back/Next bar. */
+    const val VOICE_CONTROL = "cookMode.voiceControl"
     const val DONE = "cookMode.done"
     const val DONE_FINISH = "cookMode.doneFinish"
     const val DONE_NOTE = "cookMode.doneNote"

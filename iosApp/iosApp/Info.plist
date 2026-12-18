@@ -15,6 +15,10 @@
 	<string>Chef Mate rings your Cook Mode timers like an alarm when they're done, even on silent.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>With voice control on, Chef Mate listens for "next" and "back" so you can move through a recipe without touching your phone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Chef Mate recognizes "next", "back" and "skip" while you cook, on your device where it can.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Chefmate uses the camera to scan recipes from cookbook pages and recipe cards.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

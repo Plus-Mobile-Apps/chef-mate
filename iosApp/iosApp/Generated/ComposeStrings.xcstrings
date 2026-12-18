@@ -1873,6 +1873,30 @@
         }
       }
     },
+    "cook_mode_voice_control" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Voice control" }
+        }
+      }
+    },
+    "cook_mode_voice_listening" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Listening. Say next, back or skip." }
+        }
+      }
+    },
+    "cook_mode_voice_off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Off" }
+        }
+      }
+    },
     "cook_mode_whats_cooking" : {
       "extractionState" : "manual",
       "localizations" : {

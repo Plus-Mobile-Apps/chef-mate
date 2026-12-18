@@ -8,6 +8,7 @@ import com.plusmobileapps.chefmate.Consumer
 import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.cook.timer.StepDuration
 import com.plusmobileapps.chefmate.cook.ui.CookModeScreen
+import com.plusmobileapps.chefmate.cook.voice.CookVoiceCommand
 import com.plusmobileapps.chefmate.recipe.data.DEFAULT_INGREDIENT_SCALE
 import com.plusmobileapps.chefmate.recipe.data.Recipe
 import com.plusmobileapps.chefmate.ui.ComposeScreen
@@ -100,6 +101,19 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
     /** Mise en place: skip the rest of it and go straight to the first step. */
     fun onSkipPrepClicked()
 
+    /**
+     * Turn hands-free voice control of the step-by-step walkthrough on or off (see
+     * [Model.voiceControl]). The screen asks for microphone access before turning it on, and turns
+     * it off again if that access is lost.
+     */
+    fun onVoiceControlChanged(enabled: Boolean)
+
+    /**
+     * The cook said [command] with voice control on: Next and Back move like the buttons, and Skip
+     * leaves mise en place (it does nothing once the steps have started).
+     */
+    fun onVoiceCommand(command: CookVoiceCommand)
+
     /** Step-by-step mode: jump straight to the step at [index] (tapped in the step list). */
     fun onStepClicked(index: Int)
 
@@ -166,6 +180,11 @@ interface CookModeBloc : BackClickBloc, ComposeScreen {
         val canDecreaseTextSize: Boolean = false,
         /** Bold, full-contrast ingredient and direction text. */
         val boldText: Boolean = false,
+        /**
+         * Hands-free control of the step-by-step walkthrough: while on, the screen listens for
+         * "next", "back" and "skip" (see [CookVoiceCommand]). Persisted app-wide.
+         */
+        val voiceControl: Boolean = false,
         /** Id of the first-run coach mark currently allowed to show, or null when none. */
         val activeCoachMark: String? = null,
         /** Gated on the AI Chat feature flag — hides the chat button entirely when off. */
