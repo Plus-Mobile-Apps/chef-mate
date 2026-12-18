@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -109,7 +108,7 @@ internal constructor(
 
     init {
         scope.launch { gateway.entitlementUpdates().collect { entitled.value = it } }
-        scope.launch { currentUserId.distinctUntilChanged().collect { userId -> syncIdentity(userId) } }
+        scope.launch { currentUserId.collect { userId -> syncIdentity(userId) } }
     }
 
     override suspend fun refresh() {
