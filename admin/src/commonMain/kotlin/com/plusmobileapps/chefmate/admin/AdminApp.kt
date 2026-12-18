@@ -11,23 +11,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.github.jan.supabase.auth.status.SessionStatus
 
 /** No-arg entry point used by both the wasmJs and JVM `main()`. Builds dependencies once. */
 @Composable
 fun AdminApp() {
+    // Recipe photos / avatars: fetch over Ktor (CIO on desktop, fetch() on web).
+    setSingletonImageLoaderFactory { context ->
+        ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory()) }.build()
+    }
     val client = remember { createAdminSupabaseClient() }
     val auth = remember { AdminAuth(client) }
     val repo = remember { SupabaseFeatureFlagAdminRepository(client) }
     val releaseNotesRepo = remember { SupabaseReleaseNotesAdminRepository(client) }
     val premiumGrantsRepo = remember { SupabasePremiumGrantsAdminRepository(client) }
     val usersRepo = remember { SupabaseUsersAdminRepository(client) }
+    val recipesRepo = remember { SupabaseRecipesAdminRepository(client) }
     AdminRoot(
         auth = auth,
         repo = repo,
         releaseNotesRepo = releaseNotesRepo,
         premiumGrantsRepo = premiumGrantsRepo,
         usersRepo = usersRepo,
+        recipesRepo = recipesRepo,
     )
 }
 
@@ -38,6 +47,7 @@ fun AdminRoot(
     releaseNotesRepo: ReleaseNotesAdminRepository,
     premiumGrantsRepo: PremiumGrantsAdminRepository,
     usersRepo: UsersAdminRepository,
+    recipesRepo: RecipesAdminRepository,
 ) {
     AdminTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
@@ -48,6 +58,10 @@ fun AdminRoot(
                     is SessionStatus.Authenticated ->
                         AdminAccessGate(auth = auth, userId = current.session.user?.id) {
                             var section by remember { mutableStateOf(AdminSection.FeatureFlags) }
+                            // Hoisted so Users → "View recipes" can filter to one user and the
+                            // search survives switching sections.
+                            var recipesQuery by remember { mutableStateOf("") }
+                            var recipeFilters by remember { mutableStateOf(RecipeFilters.None) }
                             AdminShell(section = section, onSectionChange = { section = it }) {
                                 when (section) {
                                     AdminSection.FeatureFlags ->
@@ -66,6 +80,20 @@ fun AdminRoot(
                                         UsersScreen(
                                             repo = usersRepo,
                                             grantsRepo = premiumGrantsRepo,
+                                            onViewRecipes = { user ->
+                                                recipesQuery = user.id
+                                                recipeFilters = RecipeFilters.None
+                                                section = AdminSection.Recipes
+                                            },
+                                            onSignOut = { auth.signOut() },
+                                        )
+                                    AdminSection.Recipes ->
+                                        RecipesScreen(
+                                            repo = recipesRepo,
+                                            query = recipesQuery,
+                                            onQueryChange = { recipesQuery = it },
+                                            filters = recipeFilters,
+                                            onFiltersChange = { recipeFilters = it },
                                             onSignOut = { auth.signOut() },
                                         )
                                 }

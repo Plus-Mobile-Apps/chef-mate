@@ -39,6 +39,10 @@ kotlin {
             implementation(libs.supabase.postgrest)
             implementation(libs.kotlin.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
+            // Recipe photos + owner avatars. Network fetches go through Ktor, whose engine comes
+            // from the per-target dependencies below (CIO on JVM, JS fetch on wasm).
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
