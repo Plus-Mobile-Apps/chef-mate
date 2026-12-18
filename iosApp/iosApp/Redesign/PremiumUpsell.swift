@@ -9,14 +9,19 @@ extension View {
     ///
     /// `isPresented` is the screen BLoC's "premium prompt visible" flag; its setter must tell the
     /// BLoC the prompt was dismissed. A purchase needs no handling here — it reaches every gate
-    /// through `SubscriptionRepository.isSubscribed`.
-    func premiumUpsell(isPresented: Binding<Bool>) -> some View {
-        modifier(PremiumUpsell(isPresented: isPresented))
+    /// through `SubscriptionRepository.isSubscribed`. `messageKey` is the `ComposeStrings` key
+    /// describing the gated feature; it defaults to the AI cooking assistant pitch.
+    func premiumUpsell(
+        isPresented: Binding<Bool>,
+        messageKey: String = "premium_required_message"
+    ) -> some View {
+        modifier(PremiumUpsell(isPresented: isPresented, messageKey: messageKey))
     }
 }
 
 private struct PremiumUpsell: ViewModifier {
     @Binding var isPresented: Bool
+    let messageKey: String
     @State private var showPaywall = false
 
     func body(content: Content) -> some View {
@@ -26,7 +31,7 @@ private struct PremiumUpsell: ViewModifier {
                 Button(ComposeStrings["premium_required_dismiss"], role: .cancel) {}
                 Button(ComposeStrings["premium_required_confirm"]) { showPaywall = true }
             } message: {
-                Text(ComposeStrings["premium_required_message"])
+                Text(ComposeStrings[messageKey])
             }
             .fullScreenCover(isPresented: $showPaywall) {
                 PremiumPaywallHost { showPaywall = false }
