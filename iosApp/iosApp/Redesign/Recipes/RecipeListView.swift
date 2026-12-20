@@ -105,19 +105,13 @@ struct RecipeListView: View {
             } message: {
                 Text(ComposeStrings["recipe_list_done_cooking_message"])
             }
-            .alert(
-                ComposeStrings["premium_required_title"],
+            .premiumUpsell(
                 isPresented: blocFlag(
                     state.showScanPremiumRequiredDialog,
                     onDismiss: bloc.onScanPremiumRequiredDismissed
-                )
-            ) {
-                Button(ComposeStrings["premium_required_confirm"], role: .cancel) {
-                    bloc.onScanPremiumRequiredDismissed()
-                }
-            } message: {
-                Text(ComposeStrings["recipe_list_scan_premium_message"])
-            }
+                ),
+                messageKey: "recipe_list_scan_premium_message"
+            )
             .confirmationDialog(
                 pendingDelete.map { "Delete “\($0.title)”?" } ?? "",
                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
