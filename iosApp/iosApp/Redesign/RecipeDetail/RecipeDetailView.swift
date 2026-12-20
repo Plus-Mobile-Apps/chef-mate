@@ -53,9 +53,19 @@ struct RecipeDetailView: View {
         // A native large title is single-line and truncates long recipe names, so the full title
         // is drawn wrapping at the top of the content; the inline bar title only appears (and may
         // truncate) once that header scrolls away.
-        .navigationTitle(titleScrolledAway || state.isLoading ? recipe.title : "")
+        //
+        // The navigation title string stays a constant "": swapping it between "" and the title
+        // made UIKit rebuild the bar title on every change, which flickered while the screen
+        // settled (the inline title showed for the whole push, then vanished). Instead the visible
+        // bar title is a principal item that is always present and only fades in and out.
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { navigationActions(recipe) }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                InlineTitle(title: recipe.title, isVisible: titleScrolledAway && !state.isLoading)
+            }
+            navigationActions(recipe)
+        }
         .safeAreaInset(edge: .bottom) {
             if !state.isLoading { actionBar(state) }
         }
@@ -337,15 +347,37 @@ private struct RecipeDetailContent: View {
             .padding(.bottom, ChefTheme.Spacing.large)
         }
         .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > max(titleHeight - 8, 0)
+            // Until the title is measured there is no threshold: without this guard, sub-point
+            // offsets during the push transition briefly read as "scrolled away".
+            titleHeight > 0 && geometry.contentOffset.y + geometry.contentInsets.top > titleHeight - 8
         } action: { _, scrolledAway in
-            withAnimation(.snappy) { titleScrolledAway = scrolledAway }
+            guard scrolledAway != titleScrolledAway else { return }
+            withAnimation(.easeInOut(duration: 0.2)) { titleScrolledAway = scrolledAway }
         }
         // A different recipe (e.g. via a recipe link) starts with a clean slate.
         .onChange(of: recipe.id) {
             crossedOut = []
             highlightedStep = nil
         }
+    }
+}
+
+/// The navigation bar's title, which fades and slides in as the in-content title scrolls under the
+/// bar (like UIKit's large-title collapse) instead of popping in. It stays in the hierarchy while
+/// hidden, so showing it never re-lays out the bar.
+private struct InlineTitle: View {
+    let title: String
+    let isVisible: Bool
+
+    var body: some View {
+        Text(title)
+            .font(.headline)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .opacity(isVisible ? 1 : 0)
+            .offset(y: isVisible ? 0 : 6)
+            .accessibilityHidden(!isVisible)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
