@@ -75,7 +75,7 @@ class RecipeExtractorServiceImpl(
                 val response = httpClient.get(url) { header("User-Agent", USER_AGENT) }
                 if (!response.status.isSuccess()) {
                     throw IllegalStateException(
-                        "Could not load the page (HTTP ${response.status.value})"
+                        "Could not load the page (HTTP ${response.status.value})",
                     )
                 }
                 response.bodyAsText()
@@ -121,14 +121,40 @@ class RecipeExtractorServiceImpl(
     private fun String.splitLines(): List<String> = split("\n").filter { it.isNotBlank() }
 
     /**
-     * Recovers grouped ingredients (with their sub-section headers) from WP Recipe Maker markup,
-     * the most common WordPress recipe plugin. Returns `null` when the markup is absent or has no
-     * named groups, so the caller can fall back to the flat JSON-LD ingredient list.
+     * Recovers grouped ingredients (with their sub-section headers) from recipe-plugin markup.
+     * Returns `null` when the markup is absent or has no named groups, so the caller can fall back
+     * to the flat JSON-LD ingredient list.
      */
     internal fun parseIngredientSections(html: String): List<String>? =
         parseIngredientSections(Ksoup.parse(html))
 
-    private fun parseIngredientSections(document: Element): List<String>? {
+    private fun parseIngredientSections(document: Element): List<String>? =
+        parseWprmIngredientSections(document) ?: parseDotdashIngredientSections(document)
+
+    /**
+     * Dotdash Meredith sites (Serious Eats, Allrecipes, Simply Recipes, …) list each group as a
+     * heading `<p>` ("For the Marinade:") followed by a sibling `<ul>` of its ingredients. Older
+     * pages use the same class names without the `mm-recipes-` prefix. Walking heading and item
+     * elements together in document order keeps each item under the heading that precedes it.
+     */
+    private fun parseDotdashIngredientSections(document: Element): List<String>? {
+        val lines = mutableListOf<String>()
+        var sawHeader = false
+        for (element in document.select(DOTDASH_INGREDIENT_SELECTOR)) {
+            val text = element.text().collapseWhitespace()
+            if (text.isEmpty()) continue
+            if (element.className().contains("__list-heading")) {
+                lines += IngredientSection.header(text)
+                sawHeader = true
+            } else {
+                lines += text
+            }
+        }
+        return if (sawHeader && lines.isNotEmpty()) lines else null
+    }
+
+    /** WP Recipe Maker, the most common WordPress recipe plugin. */
+    private fun parseWprmIngredientSections(document: Element): List<String>? {
         val groups = document.select("div.wprm-recipe-ingredient-group")
         if (groups.isEmpty()) return null
 
@@ -368,7 +394,7 @@ class RecipeExtractorServiceImpl(
                         // publishers that put the step body there instead.
                         else ->
                             listOfNotNull(
-                                element["text"].stringOrNull() ?: element["name"].stringOrNull()
+                                element["text"].stringOrNull() ?: element["name"].stringOrNull(),
                             )
                     }.map { it.decodeHtmlEntities() }
                 }
@@ -418,6 +444,12 @@ class RecipeExtractorServiceImpl(
         private const val TOTAL_TIME_SELECTOR =
             "[itemprop=totalTime], .totaltime, .dt-totaltime, .duration, .dt-duration"
         private const val CALORIES_SELECTOR = "[itemprop=calories]"
+
+        private const val DOTDASH_INGREDIENT_SELECTOR =
+            ".mm-recipes-structured-ingredients__list-heading, " +
+                ".mm-recipes-structured-ingredients__list-item, " +
+                ".structured-ingredients__list-heading, " +
+                ".structured-ingredients__list-item"
 
         private val BLOCK_TAGS =
             setOf("p", "li", "div", "br", "tr", "h1", "h2", "h3", "h4", "h5", "h6")

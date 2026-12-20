@@ -120,7 +120,7 @@ class RecipeExtractorServiceTest {
     fun When_HowToStep_direction_has_html_entity_Then_decoded() {
         val json =
             recipeJson(
-                instructions = """[{"@type":"HowToStep","text":"Don&#39;t overcook the sauce"}]"""
+                instructions = """[{"@type":"HowToStep","text":"Don&#39;t overcook the sauce"}]""",
             )
         val recipe = service.parseRecipeJsonText(json, SOURCE_URL)
         recipe?.directions shouldBe listOf("Don't overcook the sauce")
@@ -131,7 +131,7 @@ class RecipeExtractorServiceTest {
         val json =
             recipeJson(
                 instructions =
-                    """[{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"It&#39;s step one"}]}]"""
+                    """[{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"It&#39;s step one"}]}]""",
             )
         val recipe = service.parseRecipeJsonText(json, SOURCE_URL)
         recipe?.directions shouldBe listOf("It's step one")
@@ -275,7 +275,7 @@ class RecipeExtractorServiceTest {
     fun When_no_group_is_named_Then_returns_null_to_fall_back_to_json_ld() {
         val html =
             wprmIngredients(
-                group(name = "", ingredients = listOf(amountUnitName("1", "cup", "flour")))
+                group(name = "", ingredients = listOf(amountUnitName("1", "cup", "flour"))),
             )
         service.parseIngredientSections(html) shouldBe null
     }
@@ -295,11 +295,65 @@ class RecipeExtractorServiceTest {
                         listOf(
                             """<span class="wprm-recipe-ingredient-amount">1</span>""" +
                                 """<span class="wprm-recipe-ingredient-name">tofu</span>""" +
-                                """<span class="wprm-recipe-ingredient-notes">16 oz</span>"""
+                                """<span class="wprm-recipe-ingredient-notes">16 oz</span>""",
                         ),
-                )
+                ),
             )
         service.parseIngredientSections(html) shouldBe listOf("Sauce:", "1 tofu, 16 oz")
+    }
+
+    @Test
+    fun When_dotdash_markup_has_list_headings_Then_headers_are_extracted() {
+        val html =
+            dotdashIngredients(
+                prefix = "mm-recipes-",
+                "For the Marinade:" to
+                    listOf(
+                        """<span data-ingredient-quantity="true">1</span> """ +
+                            """<span data-ingredient-unit="true">large</span> """ +
+                            """<span data-ingredient-name="true">egg white</span>""",
+                        "2 tablespoons (30ml) Shaoxing wine (see note)",
+                    ),
+                "For the Sauce:" to listOf("4 tablespoons (50g) sugar"),
+            )
+        service.parseIngredientSections(html) shouldBe
+            listOf(
+                "For the Marinade:",
+                "1 large egg white",
+                "2 tablespoons (30ml) Shaoxing wine (see note)",
+                "For the Sauce:",
+                "4 tablespoons (50g) sugar",
+            )
+    }
+
+    @Test
+    fun When_legacy_dotdash_markup_has_headings_without_colon_Then_colon_is_added() {
+        val html =
+            dotdashIngredients(prefix = "", "Dough" to listOf("2 cups flour"), "" to listOf("Salt"))
+        service.parseIngredientSections(html) shouldBe listOf("Dough:", "2 cups flour", "Salt")
+    }
+
+    @Test
+    fun When_dotdash_markup_has_no_headings_Then_returns_null_to_fall_back_to_json_ld() {
+        val html = dotdashIngredients(prefix = "mm-recipes-", "" to listOf("1 cup flour"))
+        service.parseIngredientSections(html) shouldBe null
+    }
+
+    private fun dotdashIngredients(
+        prefix: String,
+        vararg groups: Pair<String, List<String>>,
+    ): String {
+        val cls = "${prefix}structured-ingredients"
+        val body =
+            groups.joinToString("") { (heading, items) ->
+                val head =
+                    if (heading.isEmpty()) ""
+                    else """<p class="${cls}__list-heading">$heading</p>"""
+                val list =
+                    items.joinToString("") { """<li class="${cls}__list-item "><p>$it</p></li>""" }
+                """$head<ul class="${cls}__list">$list</ul>"""
+            }
+        return """<html><body><div class="$cls"><h2>Ingredients</h2>$body</div></body></html>"""
     }
 
     private fun amountUnitName(amount: String, unit: String, name: String): String =
