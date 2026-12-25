@@ -36,6 +36,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.plusmobileapps.chefmate.text.TextData
 import com.plusmobileapps.chefmate.ui.theme.ChefMateTheme
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+
+/** How long after the last edit a matching `value` is still treated as that edit's echo. */
+private val ECHO_TIMEOUT = 1.seconds
 
 object PlusTextFieldDefaults {
     /**
@@ -85,17 +91,39 @@ fun PlusTextField(
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
 
-    // Push local edits out to the caller. The guard means the value catching up to what the user
-    // just typed (the Bloc round-trip echo) never re-notifies or loops.
+    // Edits already sent to the caller whose round trip hasn't come back as `value` yet. Typing can
+    // outrun that round trip, so `value` may still be an older edit while the field holds a newer
+    // one.
+    val pendingEchoes = remember { ArrayDeque<String>() }
+
+    // Push local edits out to the caller. Comparing against the last edit sent (or the hoisted
+    // value
+    // when none is in flight) means the value catching up to what the user just typed (the Bloc
+    // round-trip echo) never re-notifies or loops.
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }
-            .collect { text -> if (text != currentValue) currentOnValueChange(text) }
+            .collectLatest { text ->
+                if (text != (pendingEchoes.lastOrNull() ?: currentValue)) {
+                    pendingEchoes.addLast(text)
+                    currentOnValueChange(text)
+                }
+                // An edit the caller rejected or conflated away never echoes. Forget it once input
+                // settles, so a later upstream change to that same text isn't mistaken for an echo.
+                delay(ECHO_TIMEOUT)
+                pendingEchoes.clear()
+            }
     }
 
     // Adopt genuine upstream changes (clearing the query, a form reset, autofill) without moving
-    // the cursor on ordinary keystroke round-trips.
+    // the cursor on ordinary keystroke round-trips. A late echo of an earlier edit is not an
+    // upstream change: adopting it would drop everything typed since.
     LaunchedEffect(value) {
-        if (value != state.text.toString()) {
+        val echoIndex = pendingEchoes.indexOf(value)
+        if (echoIndex >= 0) {
+            // Values arrive in order, so edits sent before this one were conflated away.
+            repeat(echoIndex + 1) { pendingEchoes.removeFirst() }
+        } else if (value != state.text.toString()) {
+            pendingEchoes.clear()
             state.setTextAndPlaceCursorAtEnd(value)
         }
     }
