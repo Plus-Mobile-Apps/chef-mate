@@ -29,12 +29,18 @@ struct RecipeListView: View {
         let screen = ZStack {
             browse(state)
             if isSearchPresented {
-                RecipeSearchView(state: state, bloc: bloc, isFocused: $isSearchFocused, onCancel: closeSearch)
-                    .transition(.asymmetric(
-                        insertion: .opacity.combined(with: .offset(y: 32)),
-                        removal: .opacity
-                    ))
-                    .zIndex(1)
+                RecipeSearchView(
+                    state: state,
+                    bloc: bloc,
+                    isFocused: $isSearchFocused,
+                    onQueryChange: updateSearchQuery,
+                    onCancel: closeSearch
+                )
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .offset(y: 32)),
+                    removal: .opacity
+                ))
+                .zIndex(1)
             }
         }
         .navigationTitle(title(state))
@@ -376,6 +382,14 @@ struct RecipeListView: View {
         isSearchPresented = true
         // Focus once the field is in the hierarchy so the keyboard comes up with the screen.
         DispatchQueue.main.async { isSearchFocused = true }
+    }
+
+    /// The text field writes its text back once more as it loses focus, which happens after
+    /// `closeSearch` has cleared the query. Edits are dropped once search is closed so that write
+    /// can't bring the filter back.
+    private func updateSearchQuery(_ query: String) {
+        guard isSearchPresented else { return }
+        bloc.onSearchQueryChanged(query: query)
     }
 
     /// Leaving search clears the query and puts back the list's filters and book from before it

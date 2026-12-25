@@ -12,10 +12,11 @@ struct RecipeSearchView: View {
     let state: RecipeListBlocModel
     let bloc: RecipeListBloc
     var isFocused: FocusState<Bool>.Binding
+    let onQueryChange: (String) -> Void
     let onCancel: () -> Void
 
     private var query: Binding<String> {
-        Binding(get: { state.searchQuery }, set: { bloc.onSearchQueryChanged(query: $0) })
+        Binding(get: { state.searchQuery }, set: { onQueryChange($0) })
     }
 
     /// Typing or picking any filter switches from the browse layout to live results.
@@ -56,7 +57,7 @@ struct RecipeSearchView: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     if !state.searchQuery.isEmpty {
-                        Button { bloc.onSearchQueryChanged(query: "") } label: {
+                        Button { onQueryChange("") } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
                         }
