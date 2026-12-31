@@ -6,12 +6,15 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.plusmobileapps.chefmate.recipe.list.RecipeListTestTags
 import com.plusmobileapps.chefmate.subscription.SubscriptionTestTags
@@ -137,6 +140,33 @@ class RecipeListRobot(private val test: ComposeUiTest) {
     fun tapCreateBook(): RecipeListRobot = apply {
         test.onNodeWithTag(RecipeListTestTags.BOOK_PICKER_CREATE).performClick()
     }
+
+    // region Search
+
+    private val searchField =
+        hasSetTextAction() and hasAnyAncestor(hasTestTag(RecipeListTestTags.SEARCH_SCREEN))
+
+    fun openSearch(): RecipeListRobot = apply {
+        test.onNodeWithTag(RecipeListTestTags.SEARCH_BUTTON).performClick()
+        test.waitUntilExactlyOneExists(searchField)
+    }
+
+    fun typeSearch(query: String): RecipeListRobot = apply {
+        test.onNode(searchField).performTextInput(query)
+        test.waitUntilExactlyOneExists(searchField and hasText(query))
+    }
+
+    /** Taps the search screen's Cancel button and waits for the list to be uncovered. */
+    fun cancelSearch(): RecipeListRobot = apply {
+        test.onNodeWithTag(RecipeListTestTags.SEARCH_CANCEL).performClick()
+        test.waitUntilDoesNotExist(hasTestTag(RecipeListTestTags.SEARCH_SCREEN))
+    }
+
+    fun awaitRecipeNotListed(title: String): RecipeListRobot = apply {
+        test.waitUntilDoesNotExist(hasText(title) and onScreen)
+    }
+
+    // endregion
 
     // region Multi-select
 
