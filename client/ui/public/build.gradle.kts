@@ -12,7 +12,6 @@ kotlin {
             api(libs.compose.material.expressive)
             api(libs.coil.compose)
             api(libs.coil.network.ktor3)
-            api(libs.richeditor.compose)
             implementation(compose.components.resources)
             // Backdrop blur for the glass navigation surfaces and the frosted
             // header/toolbar chrome. Kept as `implementation` (not `api`) —
@@ -21,6 +20,12 @@ kotlin {
             implementation(libs.haze)
             implementation(libs.haze.blur)
             implementation(libs.haze.glass)
+        }
+        // compose-rich-editor publishes no macOS artifact, so the targets that have it share the
+        // implementation of RichMarkdownField from src/richEditorMain; macosMain has its own.
+        listOf(androidMain.get(), jvmMain.get(), getByName("iosMain")).forEach { sourceSet ->
+            sourceSet.kotlin.srcDir("src/richEditorMain/kotlin")
+            sourceSet.dependencies { implementation(libs.richeditor.compose) }
         }
         jvmTest.dependencies {
             @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
