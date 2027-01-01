@@ -159,3 +159,31 @@ struct CookingSessionBar: View {
         }
     }
 }
+
+/// Full-width pages, numbered from 0. Swiped between on iOS; a Mac has no page swipe, so it shows
+/// just the selected page and the screen's own buttons move between them.
+struct SwipePager<Page: View>: View {
+    @Binding var selection: Int
+    let count: Int
+    @ViewBuilder let page: (Int) -> Page
+
+    var body: some View {
+        #if os(iOS)
+        TabView(selection: $selection) {
+            ForEach(0..<count, id: \.self) { page($0).tag($0) }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        #else
+        ZStack {
+            // A removed page can leave `selection` past the end until the owner catches up.
+            if count > 0 {
+                let index = min(max(selection, 0), count - 1)
+                page(index)
+                    .id(index)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #endif
+    }
+}

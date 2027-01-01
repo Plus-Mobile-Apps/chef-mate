@@ -53,10 +53,7 @@ struct AiChatView: View {
             webPage = WebPage(url: url)
             return .handled
         })
-        .sheet(item: $webPage) { page in
-            SafariView(url: page.url)
-                .ignoresSafeArea()
-        }
+        .safariSheet(item: $webPage)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             photoItem = nil
@@ -400,8 +397,10 @@ enum ChatMarkdown {
     }
 }
 
+#if os(iOS)
 extension UIApplication {
     func dismissKeyboard() {
         sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
+#endif

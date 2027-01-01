@@ -1,6 +1,8 @@
 import SwiftUI
 import PhotosUI
+#if canImport(UIKit)
 import UIKit
+#endif
 import ComposeApp
 
 /// The redesigned "Scan from photo" screen, mirroring the Compose `ScanRecipeScreen`: photos taken
@@ -26,7 +28,13 @@ struct ScanRecipeView: View {
         _model = StateObject(wrappedValue: ObservedFlow(bloc.state))
     }
 
-    private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+    private var hasCamera: Bool {
+        #if os(iOS)
+        UIImagePickerController.isSourceTypeAvailable(.camera)
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
         let state = model.value
@@ -429,6 +437,7 @@ private final class ScanImageCache {
     }
 }
 
+#if os(iOS)
 /// The system camera, returning the captured photo (or nil when cancelled).
 private struct CameraCaptureView: UIViewControllerRepresentable {
     let onFinish: (UIImage?) -> Void
@@ -459,6 +468,14 @@ private struct CameraCaptureView: UIViewControllerRepresentable {
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onFinish(nil) }
     }
 }
+#else
+/// Macs scan from picked photos only: `hasCamera` is false, so this is never presented.
+private struct CameraCaptureView: View {
+    let onFinish: (UIImage?) -> Void
+
+    var body: some View { EmptyView() }
+}
+#endif
 
 private extension UIImage {
     /// This image drawn upright at 1x, its longest side at most `maxDimension`, as JPEG.

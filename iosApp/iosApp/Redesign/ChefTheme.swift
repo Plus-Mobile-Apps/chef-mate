@@ -34,7 +34,7 @@ extension View {
     /// standard bars, tab bars, and sheets get glass from the system.
     @ViewBuilder
     func chefGlass<S: Shape>(in shape: S = Capsule()) -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             glassEffect(.regular.interactive(), in: shape)
         } else {
             background(.regularMaterial, in: shape)

@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 import WebKit
 import ComposeApp
 
@@ -11,23 +13,39 @@ import ComposeApp
 /// The web view itself lives in the BLoC's `InstanceKeeper` (see `BrowserWebViewHolder`), not in
 /// the SwiftUI view, so switching tabs and coming back keeps the page and its history, and it is
 /// torn down exactly when the BLoC is.
-struct BrowserWebView: UIViewRepresentable {
+struct BrowserWebView: PlatformViewRepresentable {
     let bloc: BrowserBloc
     let model: BrowserBlocModel
     /// Lets the user swipe from the edge to go back and forward through the page history. Off
     /// where that would fight the navigation stack's own swipe-back.
     var allowsHistoryGestures = true
 
-    func makeUIView(context: Context) -> WKWebView {
+    private func makeWebView() -> WKWebView {
         let holder = BrowserWebViewHolder.of(bloc)
         holder.webView.allowsBackForwardNavigationGestures = allowsHistoryGestures
         return holder.webView
     }
 
+    #if os(iOS)
+    func makeUIView(context: Context) -> WKWebView { makeWebView() }
+
     func updateUIView(_ webView: WKWebView, context: Context) {
         BrowserWebViewHolder.of(bloc).apply(model)
     }
+    #else
+    func makeNSView(context: Context) -> WKWebView { makeWebView() }
+
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        BrowserWebViewHolder.of(bloc).apply(model)
+    }
+    #endif
 }
+
+#if os(iOS)
+private typealias PlatformViewRepresentable = UIViewRepresentable
+#else
+private typealias PlatformViewRepresentable = NSViewRepresentable
+#endif
 
 /// Owns one BLoC's `WKWebView` and the bookkeeping that turns the model's commands into one-shot
 /// actions. Stored in the BLoC's `InstanceKeeper`, so it is destroyed with the BLoC.
@@ -69,7 +87,9 @@ final class BrowserWebViewHolder: NSObject, Instance_keeperInstanceKeeperInstanc
         webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         // Opaque so a page that doesn't paint its own background shows the web view's white
         // canvas, like Safari, instead of the app's (possibly dark) background.
+        #if os(iOS)
         webView.isOpaque = true
+        #endif
         webView.customUserAgent = Self.safariUserAgent()
         super.init()
         webView.navigationDelegate = self
@@ -151,7 +171,11 @@ final class BrowserWebViewHolder: NSObject, Instance_keeperInstanceKeeperInstanc
         if ["http", "https", "about", "data", "blob", "file"].contains(scheme) {
             decisionHandler(.allow)
         } else {
+            #if os(iOS)
             UIApplication.shared.open(url)
+            #else
+            NSWorkspace.shared.open(url)
+            #endif
             decisionHandler(.cancel)
         }
     }
@@ -161,6 +185,7 @@ final class BrowserWebViewHolder: NSObject, Instance_keeperInstanceKeeperInstanc
     /// tokens, which is how sites spot an embedded web view — and Google answers that with
     /// CAPTCHAs. iPads get the desktop-class form, as iPad Safari sends.
     private static func safariUserAgent() -> String {
+        #if os(iOS)
         let device = UIDevice.current
         let osVersion = device.systemVersion
         let safariVersion = osVersion.split(separator: ".").prefix(2).joined(separator: ".")
@@ -171,5 +196,10 @@ final class BrowserWebViewHolder: NSObject, Instance_keeperInstanceKeeperInstanc
         return "Mozilla/5.0 (iPhone; CPU iPhone OS \(osVersion.replacingOccurrences(of: ".", with: "_")) like Mac OS X) "
             + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/\(safariVersion) "
             + "Mobile/15E148 Safari/604.1"
+        #else
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+            + "(KHTML, like Gecko) Version/\(version.majorVersion).\(version.minorVersion) Safari/605.1.15"
+        #endif
     }
 }

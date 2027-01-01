@@ -1,4 +1,8 @@
+#if canImport(UIKit)
 import UIKit
+#else
+import AppKit
+#endif
 
 /// Native lookups into the Compose drawables, so native screens and the Compose UI share one copy
 /// of every image. The Kotlin framework's build copies each module's `composeResources` into the

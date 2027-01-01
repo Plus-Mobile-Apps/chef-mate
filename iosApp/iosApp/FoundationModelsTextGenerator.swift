@@ -13,7 +13,7 @@ final class FoundationModelsTextGenerator: NSObject, OnDeviceTextGenerator {
 
     func isAvailable() -> Bool {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             return SystemLanguageModel.default.availability == .available
         }
         #endif
@@ -22,7 +22,7 @@ final class FoundationModelsTextGenerator: NSObject, OnDeviceTextGenerator {
 
     func generate(prompt: String, callback: OnDeviceTextCallback) {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             Task {
                 do {
                     // A fresh session per request: each prompt is self-contained, and a shared

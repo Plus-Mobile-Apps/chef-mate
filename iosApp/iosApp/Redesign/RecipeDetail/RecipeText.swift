@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 import ComposeApp
 
 extension Array where Element == TextRun {
@@ -78,6 +80,7 @@ struct FlowLayout: Layout {
     }
 }
 
+#if os(iOS)
 /// Presents the system share sheet for content that arrives asynchronously (e.g. a share link the
 /// BLoC emits once the recipe is public), where SwiftUI's `ShareLink` can't be triggered.
 enum SharePresenter {
@@ -95,6 +98,7 @@ enum SharePresenter {
         top.present(controller, animated: true)
     }
 }
+#endif
 
 /// One ingredient line; tap to cross it off. Shared by recipe detail and cook mode.
 struct IngredientLine: View {

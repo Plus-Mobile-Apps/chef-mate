@@ -45,10 +45,7 @@ struct PublicRecipeView: View {
         .tint(ChefTheme.primary)
         .navigationTitle(ComposeStrings["public_recipe_title"])
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $webPage) { page in
-            SafariView(url: page.url)
-                .ignoresSafeArea()
-        }
+        .safariSheet(item: $webPage)
     }
 
     private func saveButton(isSaving: Bool) -> some View {
