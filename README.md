@@ -36,7 +36,7 @@ This is a [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplat
   * [ui](./client/ui/) - shared Compose UI components, theme, robots, and screenshot tests
   * [util](./client/util/) - shared utility APIs and implementations
 * [admin](./admin/) - Compose Multiplatform admin app for managing feature flags
-* [iosApp](./iosApp/) - iOS application shell, share extension, and watchOS companion app
+* [iosApp](./iosApp/) - iOS application shell, share extension, watchOS companion app, and the [native SwiftUI macOS app](docs/macos-swiftui-app.md)
 * [supabase](./supabase/) - Supabase migrations and backend configuration
 * [docs](./docs/) - architecture, deployment, deep linking, and feature documentation
 * [build-logic](./build-logic/) - all the convention plugins to share logic of modular libraries
