@@ -5,7 +5,7 @@ kotlin {
         commonMain.dependencies { api(projects.client.database.core) }
         jvmMain.dependencies { implementation(libs.sqldelight.drivers.jvm) }
         androidMain.dependencies { implementation(libs.sqldelight.drivers.jvm) }
-        iosMain.dependencies { implementation(libs.sqldelight.drivers.native) }
+        appleMain.dependencies { implementation(libs.sqldelight.drivers.native) }
     }
 }
 

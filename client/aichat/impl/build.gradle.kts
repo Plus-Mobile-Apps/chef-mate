@@ -38,7 +38,7 @@ kotlin {
             implementation(libs.mlkit.genai.prompt)
         }
         getByName("jvmMain").dependencies { implementation(libs.ktor.client.cio) }
-        getByName("iosMain").dependencies { implementation(libs.ktor.client.darwin) }
+        appleMain.dependencies { implementation(libs.ktor.client.darwin) }
     }
 }
 
