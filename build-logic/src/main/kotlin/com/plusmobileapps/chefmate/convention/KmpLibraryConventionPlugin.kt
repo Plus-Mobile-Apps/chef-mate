@@ -65,7 +65,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                         namespace = "com.plusmobileapps.chefmate.${project.name}"
                     }
                 """
-                                .trimIndent()
+                                .trimIndent(),
                         )
             }
 
@@ -106,6 +106,11 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                         isStatic = true
                     }
                 }
+
+                // Native macOS, for the SwiftUI Mac app (iosApp/ChefMateMac). Only composeApp
+                // builds
+                // a framework for it. Darwin code shared with iOS belongs in `appleMain`.
+                macosArm64()
 
                 // Configure JVM target
                 jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_11) } }

@@ -54,8 +54,10 @@ kotlin {
         }
     }
 
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { iosTarget ->
-        iosTarget.binaries.framework {
+    // iosApp/ links these into the iOS app and, for macosArm64, the native SwiftUI Mac app
+    // (ChefMateMac). The JVM target below is the separate Compose desktop app.
+    listOf(iosArm64(), iosSimulatorArm64(), macosArm64()).forEach { appleTarget ->
+        appleTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
             linkerOpts.add("-lsqlite3")
@@ -101,7 +103,7 @@ kotlin {
             export(projects.client.review.public)
             export(projects.client.releasenotes.public)
         }
-        iosTarget.binaries.withType(
+        appleTarget.binaries.withType(
             org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable::class.java,
         ) {
             linkerOpts.add("-lsqlite3")
@@ -211,7 +213,7 @@ kotlin {
             implementation("org.openjfx:javafx-swing:$fxVersion:$fxClassifier")
             implementation("org.openjfx:javafx-web:$fxVersion:$fxClassifier")
         }
-        iosMain.dependencies {
+        appleMain.dependencies {
             // Exported to Swift for the SwiftUI redesign — `export` needs an api dependency.
             api(projects.client.text.public)
             api(projects.client.bottomnav.public)
@@ -238,14 +240,17 @@ kotlin {
             api(projects.client.featureflag.public)
             implementation(libs.kotlinx.datetime)
             implementation(libs.ktor.client.darwin)
-            implementation(libs.bugsnag.kmp)
-            implementation(libs.kermit.bugsnag)
 
-            // Screenshot mode (IosScreenshotApplicationComponent): the shared fakes and seeder +
-            // an in-memory database for the fastlane `snapshot` UI tests. Only reachable in debug
-            // binaries.
+            // Screenshot mode (IosScreenshotApplicationComponent and its macOS twin): the shared
+            // fakes and seeder + an in-memory database for the fastlane `snapshot` UI tests. Only
+            // reachable in debug binaries.
             implementation(projects.client.screenshotMode)
             implementation(projects.client.database.testing)
+        }
+        iosMain.dependencies {
+            // Bugsnag publishes no macOS artifact.
+            implementation(libs.bugsnag.kmp)
+            implementation(libs.kermit.bugsnag)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -671,3 +676,24 @@ val generateIosStringCatalog by
 tasks
     .matching { it.name == "embedAndSignAppleFrameworkForXcode" }
     .configureEach { dependsOn(generateIosStringCatalog) }
+
+// The Compose plugin copies `composeResources` into the app bundle for iOS frameworks only. The
+// SwiftUI Mac app reads them from the same bundle folder (onboarding images, timer notification
+// text), so do the equivalent when Xcode builds for macOS.
+val syncComposeResourcesForMac by
+    tasks.registering(Sync::class) {
+        val builtProductsDir = providers.environmentVariable("BUILT_PRODUCTS_DIR")
+        val resourcesPath = providers.environmentVariable("UNLOCALIZED_RESOURCES_FOLDER_PATH")
+        from(tasks.named("macosArm64AggregateResources"))
+        into(
+            builtProductsDir.zip(resourcesPath) { products, resources ->
+                "$products/$resources/compose-resources"
+            },
+        )
+    }
+
+if (providers.environmentVariable("PLATFORM_NAME").orNull == "macosx") {
+    tasks
+        .matching { it.name == "embedAndSignAppleFrameworkForXcode" }
+        .configureEach { dependsOn(syncComposeResourcesForMac) }
+}

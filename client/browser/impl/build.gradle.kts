@@ -34,7 +34,7 @@ kotlin {
         }
         getByName("androidMain").dependencies { implementation(libs.ktor.client.cio) }
         getByName("jvmMain").dependencies { implementation(libs.ktor.client.cio) }
-        getByName("iosMain").dependencies { implementation(libs.ktor.client.darwin) }
+        appleMain.dependencies { implementation(libs.ktor.client.darwin) }
     }
 }
 

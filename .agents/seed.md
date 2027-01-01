@@ -37,7 +37,7 @@ This file provides shared guidance to Claude Code and Codex when working with co
 ./gradlew :client:ui:screenshot-test:validateDebugScreenshotTest
 ```
 
-For iOS, open `/iosApp` in Xcode or use the IDE run configuration.
+For iOS, open `/iosApp` in Xcode or use the IDE run configuration. The native SwiftUI macOS app is the `ChefMateMac` scheme in the same project; it compiles the iOS SwiftUI screens (`iosApp/iosApp/Redesign`) too, so check both when changing them. See `docs/macos-swiftui-app.md`.
 
 ## Git workflow
 

@@ -128,6 +128,7 @@ struct MealPlanView: View {
                 Text(ComposeStrings["meal_plan_month"]).tag(MealPlanBlocViewMode.month)
             }
             .pickerStyle(.segmented)
+            .labelsHidden()
             .padding(.horizontal, ChefTheme.Spacing.normal)
 
             HStack {

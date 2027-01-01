@@ -399,8 +399,13 @@ struct CookLineText: ViewModifier {
     @SwiftUI.Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func body(content: Content) -> some View {
+        #if os(iOS)
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
         let base = UIFont.preferredFont(forTextStyle: textStyle, compatibleWith: traits).pointSize
+        #else
+        // Mac text styles are sized for reading at a desk; cook mode is read from across the counter.
+        let base = NSFont.preferredFont(forTextStyle: textStyle).pointSize * 1.3
+        #endif
         return content.font(.system(size: base * style.scale, weight: style.bold ? .bold : .regular))
     }
 }
@@ -421,11 +426,13 @@ private struct SplitCompactBody: View {
             .padding(.horizontal, ChefTheme.Spacing.normal)
             .padding(.vertical, ChefTheme.Spacing.small)
 
-            TabView(selection: $page) {
-                pageContent { lines.ingredientRows }.tag(0)
-                pageContent { lines.directionRows }.tag(1)
+            SwipePager(selection: $page, count: 2) { index in
+                if index == 0 {
+                    pageContent { lines.ingredientRows }
+                } else {
+                    pageContent { lines.directionRows }
+                }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
         }
     }
 
@@ -631,7 +638,7 @@ private extension View {
     /// Apple recommends for content with pinned headers.
     @ViewBuilder
     func pinnedHeaderEdgeEffect() -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, macOS 26.0, *) {
             scrollEdgeEffectStyle(.hard, for: .top)
         } else {
             self
@@ -639,6 +646,7 @@ private extension View {
     }
 }
 
+#if os(iOS)
 extension View {
     /// Keeps the display awake while this view is on screen and `enabled` is true — the native
     /// counterpart of Compose's `KeepScreenOn()`.
@@ -648,3 +656,4 @@ extension View {
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
+#endif

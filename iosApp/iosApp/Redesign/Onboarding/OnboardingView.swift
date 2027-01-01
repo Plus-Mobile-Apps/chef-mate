@@ -25,13 +25,9 @@ struct OnboardingView: View {
     var body: some View {
         let items = stack.value.items
         let currentStep = items.count - 1
-        TabView(selection: $page) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                OnboardingStepView(child: item.instance)
-                    .tag(index)
-            }
+        SwipePager(selection: $page, count: items.count) { index in
+            OnboardingStepView(child: items[index].instance)
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
         .background(Color(.systemBackground))
         .onChange(of: currentStep) { _, step in
             if step > page {

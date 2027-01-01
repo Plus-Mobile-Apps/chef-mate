@@ -98,6 +98,7 @@
 		E84435B955C3CE5732B9C29B /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000001 /* iosAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0C0710000000000000000A2 /* CookTimerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CookTimerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAC0DE000000000000000002 /* Chef Mate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Chef Mate.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -122,6 +123,36 @@
 			);
 			target = C0C0710000000000000000A1 /* CookTimerWidget */;
 		};
+		AAC0DE000000000000000004 /* Exceptions for "iosApp" folder in "ChefMateMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AddGroceryItemIntent.swift,
+				AppSchemas/CreateGroceryItemSchemaIntent.swift,
+				AppSchemas/GroceryItemSchemaEntity.swift,
+				AppSchemas/GroceryListSchemaEntity.swift,
+				AppSchemas/GrocerySchemaSupport.swift,
+				ContentView.swift,
+				CookTimers/CookTimerAlarms.swift,
+				CookTimers/CookTimerLiveActivityManager.swift,
+				Info.plist,
+				Redesign/BottomNavView.swift,
+				Redesign/ComposeScreenHost.swift,
+				Redesign/PremiumUpsell.swift,
+				Redesign/RedesignRootView.swift,
+				Redesign/SafariView.swift,
+				Redesign/TabBarPushTransition.swift,
+				WatchDataSender.swift,
+				iOSApp.swift,
+			);
+			target = AAC0DE000000000000000001 /* ChefMateMac */;
+		};
+		AAC0DE000000000000000005 /* Exceptions for "ChefMateMac" folder in "ChefMateMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = AAC0DE000000000000000001 /* ChefMateMac */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -142,6 +173,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				CF48117DF9A320092E93C628 /* Exceptions for "iosApp" folder in "iosApp" target */,
+				AAC0DE000000000000000004 /* Exceptions for "iosApp" folder in "ChefMateMac" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -162,6 +194,14 @@
 		C0C0710000000000000000A4 /* CookTimerShared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = CookTimerShared;
+			sourceTree = "<group>";
+		};
+		AAC0DE000000000000000003 /* ChefMateMac */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				AAC0DE000000000000000005 /* Exceptions for "ChefMateMac" folder in "ChefMateMac" target */,
+			);
+			path = ChefMateMac;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -205,6 +245,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AAC0DE000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -241,6 +288,7 @@
 				C0C0710000000000000000A2 /* CookTimerWidget.appex */,
 				A1C0FFEE0000000000000001 /* iosAppUITests.xctest */,
 				8725AFBF3A257499229E57E1 /* ChefMateWatch.app */,
+				AAC0DE000000000000000002 /* Chef Mate.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -257,6 +305,7 @@
 				1529A7F27D2B97A5C4E2D981 /* Frameworks */,
 				A1C0FFEE0000000000000002 /* iosAppUITests */,
 				27347867344F580F81BD0966 /* ChefMateWatch */,
+				AAC0DE000000000000000003 /* ChefMateMac */,
 			);
 			sourceTree = "<group>";
 		};
@@ -381,6 +430,28 @@
 			productReference = C0C0710000000000000000A2 /* CookTimerWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		AAC0DE000000000000000001 /* ChefMateMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAC0DE00000000000000000C /* Build configuration list for PBXNativeTarget "ChefMateMac" */;
+			buildPhases = (
+				AAC0DE000000000000000009 /* Compile Kotlin Framework */,
+				AAC0DE000000000000000008 /* Sources */,
+				AAC0DE000000000000000006 /* Frameworks */,
+				AAC0DE000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F940F28EAB4E596F4D32FBD2 /* iosApp */,
+				AAC0DE000000000000000003 /* ChefMateMac */,
+			);
+			name = ChefMateMac;
+			productName = ChefMateMac;
+			productReference = AAC0DE000000000000000002 /* Chef Mate.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -391,6 +462,9 @@
 				LastSwiftUpdateCheck = 2640;
 				LastUpgradeCheck = 2640;
 				TargetAttributes = {
+					AAC0DE000000000000000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 					5342D87862510584B561D3EB = {
 						CreatedOnToolsVersion = 16.2;
 					};
@@ -428,6 +502,7 @@
 				C0C0710000000000000000A1 /* CookTimerWidget */,
 				A1C0FFEE0000000000000008 /* iosAppUITests */,
 				CBF9AFC8E8726D886BBB926C /* ChefMateWatch */,
+				AAC0DE000000000000000001 /* ChefMateMac */,
 			);
 		};
 /* End PBXProject section */
@@ -469,10 +544,36 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AAC0DE000000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		E61EFD183216E09BDCB678AC /* Compile Kotlin Framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile Kotlin Framework";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\nif [ -z \"$JAVA_HOME\" ]; then\n  export JAVA_HOME=\"$HOME/.sdkman/candidates/java/current\"\nfi\n./gradlew :client:composeApp:embedAndSignAppleFrameworkForXcode\n";
+		};
+		AAC0DE000000000000000009 /* Compile Kotlin Framework */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -531,6 +632,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0C0710000000000000000A6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAC0DE000000000000000008 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -995,6 +1103,87 @@
 			};
 			name = Release;
 		};
+		AAC0DE00000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 847E4258837F74B255B86409 /* Configuration */;
+			baseConfigurationReferenceRelativePath = Config.xcconfig;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconMac;
+				CODE_SIGN_ENTITLEMENTS = ChefMateMac/ChefMateMac.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../client/composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ChefMateMac/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Chef Mate";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				OTHER_LDFLAGS = (
+					"-lsqlite3",
+					"-weak_framework",
+					FoundationModels,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.plusmobileapps.chefmate.ChefMate.mac;
+				PRODUCT_NAME = "Chef Mate";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AAC0DE00000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 847E4258837F74B255B86409 /* Configuration */;
+			baseConfigurationReferenceRelativePath = Config.xcconfig;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconMac;
+				CODE_SIGN_ENTITLEMENTS = ChefMateMac/ChefMateMac.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				EXCLUDED_SOURCE_FILE_NAMES = "screenshot_fixture_*";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../client/composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ChefMateMac/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Chef Mate";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				OTHER_LDFLAGS = (
+					"-lsqlite3",
+					"-weak_framework",
+					FoundationModels,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.plusmobileapps.chefmate.ChefMate.mac;
+				PRODUCT_NAME = "Chef Mate";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1048,6 +1237,15 @@
 			buildConfigurations = (
 				C0C0710000000000000000A9 /* Debug */,
 				C0C0710000000000000000AA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAC0DE00000000000000000C /* Build configuration list for PBXNativeTarget "ChefMateMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAC0DE00000000000000000A /* Debug */,
+				AAC0DE00000000000000000B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

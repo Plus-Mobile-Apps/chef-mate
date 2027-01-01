@@ -29,8 +29,10 @@ struct BottomNavOrderView: View {
             .onMove(perform: move)
         }
         .listStyle(.insetGrouped)
-        // Always editing, so the drag handles show like the Android screen's.
+        #if os(iOS)
+        // Always editing, so the drag handles show like the Android screen's. Mac rows just drag.
         .environment(\.editMode, .constant(.active))
+        #endif
         .navigationTitle(ComposeStrings["bottom_nav_order_title"])
         .toolbar {
             if state.hasUnsavedChanges {

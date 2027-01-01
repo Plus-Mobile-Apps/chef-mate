@@ -128,7 +128,7 @@ asset-catalog copies. A `_dark` sibling is picked by the caller from `colorSchem
   `NavigationStack`; a swipe-down pops it through its BLoC. So far: EditRecipeBook, EditGroceryList.
 - **Nested stacks** (RecipeRoot, SettingsRoot, MealPlanner, ManageFamily, AiChat, Browser,
   Onboarding) start out hosted, nested navigation included. When one goes native, its children get
-  flattened into the same root path (`RootStackModel` in `RedesignRootView.swift`, which also
+  flattened into the same root path (`RootStackModel` in `RootStackModel.swift`, which also
   subscribes to each flattened child's own `routerState`). Each `StackEntry` records which BLoC pops
   it: a nested child pops through its stack's `onBackClicked`, except the nested stack's first
   child, which pops the whole root child through `RootBloc.onBackClicked` (a Decompose stack can't

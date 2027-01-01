@@ -45,7 +45,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -53,10 +52,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -70,8 +66,6 @@ import chefmate.client.ui.public.generated.resources.markdown_editor_numbered_li
 import chefmate.client.ui.public.generated.resources.markdown_editor_preview_empty
 import chefmate.client.ui.public.generated.resources.markdown_editor_resize_handle_a11y
 import chefmate.client.ui.public.generated.resources.markdown_editor_tab_preview
-import com.mohamedrejeb.richeditor.model.rememberRichTextState
-import com.mohamedrejeb.richeditor.ui.material3.OutlinedRichTextEditor
 import com.plusmobileapps.chefmate.ui.text.BOLD_MARKER
 import com.plusmobileapps.chefmate.ui.text.ITALIC_MARKER
 import com.plusmobileapps.chefmate.ui.text.insertMarkdownLink
@@ -165,7 +159,7 @@ fun PlusMarkdownEditor(
     }
 
     // ── Rich-text-mode editing state ──────────────────────────────────────────────────────────
-    val richTextState = rememberRichTextState()
+    val richTextState = rememberRichMarkdownState()
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     // Seed the initial content synchronously so it's present on the first frame (no empty flash).
@@ -189,35 +183,32 @@ fun PlusMarkdownEditor(
     }
     LaunchedEffect(richTextMode, richTextState) {
         if (!richTextMode) return@LaunchedEffect
-        snapshotFlow { richTextState.annotatedString }
-            .collect {
-                // Blank paragraphs serialize to `<br>`, which is meaningless in the plain
-                // one-item-per-line text the caller stores — normalize it back to a blank line.
-                val markdown = richTextState.toMarkdown().withoutLineBreakTags()
-                richTextMarkdown = markdown
-                // Compare against the normalized caller value so a recipe saved with a stray
-                // `<br>` by an older build isn't reported as an edit the moment it's opened.
-                if (markdown != latestValue.withoutLineBreakTags()) latestOnValueChange(markdown)
-            }
+        richTextState.edits.collect {
+            // Blank paragraphs serialize to `<br>`, which is meaningless in the plain
+            // one-item-per-line text the caller stores — normalize it back to a blank line.
+            val markdown = richTextState.toMarkdown().withoutLineBreakTags()
+            richTextMarkdown = markdown
+            // Compare against the normalized caller value so a recipe saved with a stray
+            // `<br>` by an older build isn't reported as an edit the moment it's opened.
+            if (markdown != latestValue.withoutLineBreakTags()) latestOnValueChange(markdown)
+        }
     }
 
     fun onBold() {
-        if (richTextMode) richTextState.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold))
-        else applyMarkdownMarker(BOLD_MARKER)
+        if (richTextMode) richTextState.toggleBold() else applyMarkdownMarker(BOLD_MARKER)
     }
 
     fun onItalic() {
-        if (richTextMode) richTextState.toggleSpanStyle(SpanStyle(fontStyle = FontStyle.Italic))
-        else applyMarkdownMarker(ITALIC_MARKER)
+        if (richTextMode) richTextState.toggleItalic() else applyMarkdownMarker(ITALIC_MARKER)
     }
 
     fun onBulletList() {
-        if (richTextMode) richTextState.toggleUnorderedList()
+        if (richTextMode) richTextState.toggleBulletList()
         else applyMarkdownTransform { it.toggleBulletList() }
     }
 
     fun onNumberedList() {
-        if (richTextMode) richTextState.toggleOrderedList()
+        if (richTextMode) richTextState.toggleNumberedList()
         else applyMarkdownTransform { it.toggleNumberedList() }
     }
 
@@ -225,7 +216,7 @@ fun PlusMarkdownEditor(
     // always closes over the current mode and field state.
     controller?.insertLinkImpl = { label, url ->
         if (richTextMode) {
-            richTextState.addLink(text = label, url = url)
+            richTextState.addLink(label = label, url = url)
         } else {
             updateMarkdown(fieldValue.insertMarkdownLink(label, url))
         }
@@ -271,7 +262,7 @@ fun PlusMarkdownEditor(
 
         Box(modifier = Modifier.fillMaxWidth().height(heightDp.dp)) {
             if (richTextMode) {
-                OutlinedRichTextEditor(
+                RichMarkdownField(
                     state = richTextState,
                     placeholder = { Text(placeholder) },
                     modifier = Modifier.fillMaxSize(),

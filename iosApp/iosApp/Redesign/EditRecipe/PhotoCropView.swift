@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 
 /// The native `CropPhotoOverlay`: pan and pinch a picked photo inside a square frame, then crop it
 /// to that square. The result is JPEG, capped at 2048px, the same output Compose hands the BLoC.

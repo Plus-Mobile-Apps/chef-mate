@@ -107,10 +107,12 @@ final class CookVoiceListener {
         self.onCommand = onCommand
         guard !isRunning, let recognizer, recognizer.isAvailable else { return }
         do {
+            #if os(iOS)
             let session = AVAudioSession.sharedInstance()
             // Mixes with music or a video recipe playing alongside instead of stopping it.
             try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
             try session.setActive(true)
+            #endif
             let input = engine.inputNode
             // The tap runs on an audio thread, so it reads the request through the lock.
             let current = self.current
@@ -136,7 +138,9 @@ final class CookVoiceListener {
         isRunning = false
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
+        #if os(iOS)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
     }
 
     private func startRecognition() {
