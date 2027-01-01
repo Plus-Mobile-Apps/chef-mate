@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>With voice control on, Chef Mate listens for "next" and "back" so you can move through a recipe without touching your Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Chef Mate recognizes "next", "back" and "skip" while you cook, on your device where it can.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.plusmobileapps.chefmate</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>chefmate</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
