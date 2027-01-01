@@ -1,6 +1,6 @@
 package com.plusmobileapps.chefmate
 
-import com.plusmobileapps.chefmate.cook.impl.timer.IosSystemAlarms
+import com.plusmobileapps.chefmate.cook.impl.timer.AppleSystemAlarms
 import com.plusmobileapps.chefmate.cook.timer.CookTimer
 import com.plusmobileapps.chefmate.cook.timer.CookTimerRepository
 import com.plusmobileapps.chefmate.di.AppScope
@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 @SingleIn(AppScope::class)
 class CookTimerBridge(
     private val repository: CookTimerRepository,
-    private val systemAlarms: IosSystemAlarms,
+    private val systemAlarms: AppleSystemAlarms,
     @Main mainContext: CoroutineContext,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + mainContext)

@@ -1,7 +1,7 @@
 package com.plusmobileapps.chefmate
 
 import com.arkivanov.decompose.ComponentContext
-import com.plusmobileapps.chefmate.aichat.impl.IosOnDeviceLanguageModel
+import com.plusmobileapps.chefmate.aichat.impl.AppleOnDeviceLanguageModel
 import com.plusmobileapps.chefmate.di.IosAppGraph
 import com.plusmobileapps.chefmate.di.IosApplicationComponent
 import com.plusmobileapps.chefmate.ondevice.OnDeviceTextGenerator
@@ -97,7 +97,7 @@ object RootBlocProvider {
      * it the app falls back to the cloud model or to plain word matching.
      */
     fun registerOnDeviceTextGenerator(generator: OnDeviceTextGenerator) {
-        IosOnDeviceLanguageModel.delegate = SwiftOnDeviceLanguageModel(generator)
+        AppleOnDeviceLanguageModel.delegate = SwiftOnDeviceLanguageModel(generator)
     }
 
     /**
